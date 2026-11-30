@@ -5,67 +5,67 @@
 
       <!-- Only the top info bar collapses on scroll-down; the main header + mega-menu stay sticky. -->
       <div class="sf-chrome" :class="{ 'sf-chrome--collapsed': chromeHidden }">
-      <!-- ===== Top info bar ===== -->
-      <div class="sf-topbar">
-        <div class="sf-container row items-center justify-between q-py-xs">
-          <div class="row items-center q-gutter-md">
-            <a v-if="branding.supportPhone" :href="`tel:${branding.supportPhone}`" class="sf-topbar__item gt-xs">
-              <q-icon name="o_call" size="16px" /> {{ branding.supportPhone }}
-            </a>
-            <a v-if="branding.supportEmail" :href="`mailto:${branding.supportEmail}`" class="sf-topbar__item gt-sm">
-              <q-icon name="o_mail" size="16px" /> {{ branding.supportEmail }}
-            </a>
-            <span v-if="!branding.supportPhone && !branding.supportEmail" class="sf-topbar__item">
-              Welcome to HKParts Pro
-            </span>
-          </div>
+        <!-- ===== Top info bar ===== -->
+        <div class="sf-topbar">
+          <div class="sf-container row items-center justify-between q-py-xs">
+            <div class="row items-center q-gutter-md">
+              <a v-if="branding.supportPhone" :href="`tel:${branding.supportPhone}`" class="sf-topbar__item gt-xs">
+                <q-icon name="o_call" size="16px" /> {{ branding.supportPhone }}
+              </a>
+              <a v-if="branding.supportEmail" :href="`mailto:${branding.supportEmail}`" class="sf-topbar__item gt-sm">
+                <q-icon name="o_mail" size="16px" /> {{ branding.supportEmail }}
+              </a>
+              <span v-if="!branding.supportPhone && !branding.supportEmail" class="sf-topbar__item">
+                Welcome to HKParts Pro
+              </span>
+            </div>
 
-          <div class="row items-center q-gutter-sm no-wrap">
-            <!-- <CurrencySelector /> -->
-            <LanguageSelector class="gt-xs" />
-            <router-link :to="{ name: 'shop-compare' }" class="sf-topbar__item gt-xs">
-              Compare<span v-if="compareIds.length">&nbsp;({{ compareIds.length }})</span>
-            </router-link>
+            <div class="row items-center q-gutter-sm no-wrap">
+              <!-- <CurrencySelector /> -->
+              <LanguageSelector class="gt-xs" />
+              <router-link :to="{ name: 'shop-compare' }" class="sf-topbar__item gt-xs">
+                Compare<span v-if="compareIds.length">&nbsp;({{ compareIds.length }})</span>
+              </router-link>
 
-            <span v-if="!customerAuth.isAuthenticated" class="row items-center no-wrap">
-              <router-link :to="{ name: 'shop-login' }" class="sf-topbar__item">Sign in</router-link>
-              <span class="q-mx-xs">/</span>
-              <router-link :to="{ name: 'shop-register' }" class="sf-topbar__item">Register</router-link>
-            </span>
-            <a v-else class="sf-topbar__item cursor-pointer">
-              <q-icon name="o_account_circle" size="16px" /> {{ accountLabel }}
-              <q-menu>
-                <q-list style="min-width: 180px">
-                  <template v-if="isAdmin">
-                    <q-item clickable v-close-popup :to="{ name: 'dashboard' }">
-                      <q-item-section avatar><q-icon name="o_admin_panel_settings" color="primary" /></q-item-section>
-                      <q-item-section class="text-primary text-weight-medium">Admin Portal</q-item-section>
+              <span v-if="!customerAuth.isAuthenticated" class="row items-center no-wrap">
+                <router-link :to="{ name: 'shop-login' }" class="sf-topbar__item">Sign in</router-link>
+                <span class="q-mx-xs">/</span>
+                <router-link :to="{ name: 'shop-register' }" class="sf-topbar__item">Register</router-link>
+              </span>
+              <a v-else class="sf-topbar__item cursor-pointer">
+                <q-icon name="o_account_circle" size="16px" /> {{ accountLabel }}
+                <q-menu>
+                  <q-list style="min-width: 180px">
+                    <template v-if="isAdmin">
+                      <q-item clickable v-close-popup :to="{ name: 'dashboard' }">
+                        <q-item-section avatar><q-icon name="o_admin_panel_settings" color="primary" /></q-item-section>
+                        <q-item-section class="text-primary text-weight-medium">Admin Portal</q-item-section>
+                      </q-item>
+                      <q-separator />
+                    </template>
+                    <q-item clickable v-close-popup :to="{ name: 'shop-account-profile' }">
+                      <q-item-section avatar><q-icon name="o_person" /></q-item-section>
+                      <q-item-section>My profile</q-item-section>
+                    </q-item>
+                    <q-item clickable v-close-popup :to="{ name: 'shop-account-addresses' }">
+                      <q-item-section avatar><q-icon name="o_location_on" /></q-item-section>
+                      <q-item-section>Addresses</q-item-section>
+                    </q-item>
+                    <q-item clickable v-close-popup :to="{ name: 'shop-account-orders' }">
+                      <q-item-section avatar><q-icon name="o_receipt_long" /></q-item-section>
+                      <q-item-section>Orders</q-item-section>
                     </q-item>
                     <q-separator />
-                  </template>
-                  <q-item clickable v-close-popup :to="{ name: 'shop-account-profile' }">
-                    <q-item-section avatar><q-icon name="o_person" /></q-item-section>
-                    <q-item-section>My profile</q-item-section>
-                  </q-item>
-                  <q-item clickable v-close-popup :to="{ name: 'shop-account-addresses' }">
-                    <q-item-section avatar><q-icon name="o_location_on" /></q-item-section>
-                    <q-item-section>Addresses</q-item-section>
-                  </q-item>
-                  <q-item clickable v-close-popup :to="{ name: 'shop-account-orders' }">
-                    <q-item-section avatar><q-icon name="o_receipt_long" /></q-item-section>
-                    <q-item-section>Orders</q-item-section>
-                  </q-item>
-                  <q-separator />
-                  <q-item clickable v-close-popup @click="onLogout">
-                    <q-item-section avatar><q-icon name="o_logout" /></q-item-section>
-                    <q-item-section>Sign out</q-item-section>
-                  </q-item>
-                </q-list>
-              </q-menu>
-            </a>
+                    <q-item clickable v-close-popup @click="onLogout">
+                      <q-item-section avatar><q-icon name="o_logout" /></q-item-section>
+                      <q-item-section>Sign out</q-item-section>
+                    </q-item>
+                  </q-list>
+                </q-menu>
+              </a>
+            </div>
           </div>
         </div>
-      </div>
       </div>
 
       <!-- ===== Main header (stays sticky with the mega-menu) ===== -->
@@ -229,8 +229,7 @@
               class="sf-header__icon"
               icon="o_menu"
               aria-label="Shop by category"
-              :class="$q.screen.width > 1023 ? 'hidden' : ''"
-              @click="megaMenuRef?.openMobileDrawer()"
+              @click="toggleDrawer"
             >
               <q-tooltip>Shop by category</q-tooltip>
             </q-btn>
@@ -240,8 +239,8 @@
 
       <!-- ===== Mega-menu (stays sticky at top on scroll) ===== -->
       <!-- <MegaMenu :quick-pages="topBarPages" /> -->
-      <MegaMenu ref="megaMenuRef" :quick-pages="topBarPages"
-/>
+      <MegaMenu ref="megaMenuRef" :quick-pages="topBarPages" :class="{ 'sf-megaMenu--collapsed': chromeHidden }" />
+      <MobileCategoryDrawer v-model="mobileDrawerOpen" :quick-pages="topBarPages" />
     </q-header>
 
     <CartDrawer v-model="cartDrawer" />
@@ -278,19 +277,6 @@
             <div class="text-center">
               <q-img src="~modules/storefront/heckler-koch-logo.png" width="100px" height="64px" />
             </div>
-            <div class="row q-gutter-sm q-mt-md">
-              <a
-                v-for="s in branding.social"
-                :key="s.platform"
-                :href="s.url"
-                target="_blank"
-                rel="noopener"
-                class="sf-footer__social"
-                :aria-label="s.platform"
-              >
-                <q-icon :name="s.icon" size="16px" />
-              </a>
-            </div>
           </div>
 
           <!-- Information — CMS Page Groups (WO-54). Falls back to the static links
@@ -298,6 +284,9 @@
           <template v-if="cmsNavGroups.length">
             <div v-for="group in cmsNavGroups" :key="group.groupSlug || group.groupName" class="col-6 col-md-3">
               <div class="sf-footer__title">{{ group.groupName }}</div>
+              <a href="/shop/category/hk-parts"
+                class="sf-footer__link"
+              >Products</a>
               <router-link
                 v-for="pg in group.pages"
                 :key="pg.slug"
@@ -313,7 +302,7 @@
 
           <!-- Quick links -->
           <div class="col-6 col-md-3">
-            <div class="sf-footer__title">Quick Links</div>
+            <div class="sf-footer__title">More Links</div>
             <router-link class="sf-footer__link" :to="{ name: 'shop-account-profile' }">My Account</router-link>
             <!-- <router-link class="sf-footer__link" :to="{ name: 'shop-wishlist' }">Wishlist</router-link> -->
             <router-link class="sf-footer__link" :to="{ name: 'shop-cart' }">Cart</router-link>
@@ -327,6 +316,19 @@
             <div class="sf-footer__title">Stay in touch</div>
             <div v-if="branding.supportPhone" class="q-mb-xs"><q-icon name="o_call" size="16px" class="q-mr-xs" />{{ branding.supportPhone }}</div>
             <div v-if="branding.supportEmail" class="q-mb-md"><q-icon name="o_mail" size="16px" class="q-mr-xs" />{{ branding.supportEmail }}</div>
+            <div class="row q-gutter-sm q-mb-md">
+              <a
+                v-for="s in branding.social"
+                :key="s.platform"
+                :href="s.url"
+                target="_blank"
+                rel="noopener"
+                class="sf-footer__social"
+                :aria-label="s.platform"
+              >
+                <q-icon :name="s.icon" size="16px" />
+              </a>
+            </div>
             <NewsletterForm compact />
           </div>
         </div>
@@ -379,6 +381,7 @@ import MegaMenu from 'modules/storefront/components/MegaMenu.vue'
 import CartDrawer from 'modules/storefront/components/CartDrawer.vue'
 import NewsletterForm from 'modules/storefront/components/NewsletterForm.vue'
 import MobileSearchDialog from 'modules/storefront/components/MobileSearchDialog.vue'
+import MobileCategoryDrawer from 'modules/storefront/components/MobileCategoryDrawer.vue'
 
 const router = useRouter()
 const { compareIds } = useCompare()
@@ -395,12 +398,9 @@ const accountLabel = computed(() => customerAuth.displayName || 'Account')
 const isAdmin = computed(() => customerAuth.isAuthenticated && auth.isStaff)
 const cartCount = computed(() => itemCount.value)
 const topCategories = computed(() => categories.value.slice(0, 12))
-
+const mobileDrawerOpen = ref(false)
 const cartDrawer = ref(false)
 const catMenu = ref(false)
-
-console.log("Branding Data:", branding);
-
 const mobileSearchOpen = ref(false)
 const megaMenuRef = ref(null)
 const showSearch = ref(false);
@@ -519,6 +519,10 @@ function selectSuggestion (name) {
 function onLogout () {
   customerAuth.logout()
   router.push({ name: 'shop-home' })
+}
+
+function toggleDrawer () {
+  mobileDrawerOpen.value = !mobileDrawerOpen.value
 }
 
 onMounted(async () => {
