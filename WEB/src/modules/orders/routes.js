@@ -18,6 +18,25 @@ export default [
     component: () => import('modules/orders/pages/orders.vue')
   },
   {
+    // Before 'orders/:id' so these paths are never read as an order id.
+    path: 'orders/settings',
+    name: 'admin-order-settings',
+    meta: { title: 'Orders Config', permissions: ['Orders.Read'] },
+    component: () => import('modules/orders/pages/order-settings.vue')
+  },
+  {
+    path: 'orders/country-settings',
+    name: 'admin-country-settings',
+    meta: { title: 'Country Settings', permissions: ['Orders.Read'] },
+    component: () => import('modules/orders/pages/country-settings.vue')
+  },
+  {
+    path: 'orders/attributes',
+    name: 'admin-order-attributes',
+    meta: { title: 'Order Attributes', permissions: ['Orders.Read'] },
+    component: () => import('modules/orders/pages/order-attributes.vue')
+  },
+  {
     path: 'orders/:id',
     name: 'admin-order-detail',
     meta: { title: 'Order', permissions: ['Orders.Read'] },

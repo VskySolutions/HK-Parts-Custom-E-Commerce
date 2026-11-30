@@ -109,7 +109,7 @@ public class ExportBackorderQueueQueryHandler : IRequestHandler<ExportBackorderQ
 internal static class BackorderQueueBuilder
 {
     private static readonly OrderStatus[] OpenStatuses =
-        { OrderStatus.Pending, OrderStatus.Processing, OrderStatus.Accepted, OrderStatus.Preparing };
+        { OrderStatus.Pending, OrderStatus.Processing, OrderStatus.Backorder, OrderStatus.Accepted, OrderStatus.Preparing };
 
     public static async Task<List<BackorderQueueRowDto>> BuildAsync(
         IApplicationDbContext db, Guid? productId, Guid? storeId, DateTime? restockBy, CancellationToken ct)

@@ -18,6 +18,10 @@ export const orderApi = {
   get (id) {
     return api.get(`${ORDERS}/${id}`).then(unwrap)
   },
+  /* Active carriers only (on in Shipping → Configuration + active credential): [{ value, label }]. */
+  shipmentCarriers () {
+    return api.get(`${ORDERS}/shipment-carriers`).then(unwrap)
+  },
   // Guest checkout A-22: fix a guest order's email; payload { email, resendConfirmation }. Returns the order.
   updateGuestEmail (id, payload) {
     return api.patch(`${ORDERS}/${id}/email`, payload).then(unwrap)
@@ -170,19 +174,24 @@ async function downloadPdf (url, filename) {
 export const orderStatusColor = (status) => {
   const s = (status || '').toLowerCase()
   if (s.includes('cancel') || s.includes('reject') || s.includes('unrouted')) return 'negative'
+  if (s === 'refunded') return 'deep-orange'
   if (s.includes('deliver') || s.includes('complete')) return 'positive'
   if (s.includes('ship')) return 'teal'
   if (s.includes('process') || s.includes('prepar') || s.includes('pending') || s.includes('routing')) return 'orange'
   if (s.includes('readyforpickup')) return 'purple'
   if (s === 'paymentreview') return 'amber-9'
+  if (s === 'backorder') return 'brown'
   return 'grey'
 }
 
 // Lifecycle transitions the advance endpoint accepts, by current status.
-export const allowedTransitions = (status) => {
+// A refunded order is finished: the server rejects every further step.
+export const allowedTransitions = (status, refunded = false) => {
+  if (refunded) return []
   switch (status) {
-    case 'Pending': return ['Processing', 'Cancelled']
-    case 'Processing': return ['Shipped', 'Cancelled']
+    case 'Pending': return ['Processing', 'Backorder', 'Cancelled']
+    case 'Processing': return ['Shipped', 'Backorder', 'Cancelled']
+    case 'Backorder': return ['Processing', 'Shipped', 'Cancelled']
     case 'Shipped': return ['Delivered', 'Cancelled']
     // Released by "Check gateway status" on the payment, never by hand.
     case 'PaymentReview': return ['Cancelled']
@@ -210,7 +219,12 @@ const PAYMENT_METHOD_LABELS = {
   Square: 'Square',
   AuthorizeNet: 'Authorize.Net',
   CashOnDelivery: 'Cash on Delivery',
-  BankTransfer: 'Bank Transfer'
+  BankTransfer: 'Bank Transfer',
+  PurchaseOrder: 'Purchase Order',
+  Affirm: 'Affirm',
+  HostedPci: 'Hosted PCI',
+  FortisPay: 'FortisPay',
+  CardPointe: 'CardPointe'
 }
 export const paymentMethodLabel = (method) => PAYMENT_METHOD_LABELS[method] || method || '—'
 
@@ -228,9 +242,9 @@ export const shipmentCarrierOptions = [
 ]
 
 /* The order's placed carrier when it is one of the options (case-insensitive), else ''. */
-export function defaultShipmentCarrier (order) {
+export function defaultShipmentCarrier (order, options = shipmentCarrierOptions) {
   const placed = order?.shippingCarrier || order?.shippings?.[0]?.carrier || ''
-  return shipmentCarrierOptions.find((o) => o.value.toLowerCase() === placed.toLowerCase())?.value || ''
+  return options.find((o) => o.value.toLowerCase() === placed.toLowerCase())?.value || ''
 }
 
 export const rmaStatusColor = (status) => {

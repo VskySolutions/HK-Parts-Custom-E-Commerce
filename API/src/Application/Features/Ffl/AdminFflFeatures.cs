@@ -191,7 +191,7 @@ public class ChangeOrderFflDealerCommandHandler : IRequestHandler<ChangeOrderFfl
             .FirstOrDefaultAsync(o => o.Id == request.OrderId, ct)
             ?? throw new NotFoundException(nameof(Order), request.OrderId);
 
-        if (order.Status is OrderStatus.Shipped or OrderStatus.Delivered or OrderStatus.Cancelled)
+        if (order.Status is OrderStatus.Shipped or OrderStatus.Delivered or OrderStatus.Cancelled or OrderStatus.Refunded)
             throw new ConflictException($"The FFL dealer cannot be changed on an order that is {order.Status}.");
 
         var shipment = order.Shippings.FirstOrDefault(s => s.ShipmentType == OrderShipmentType.Ffl)

@@ -242,6 +242,7 @@ function humanize (s) {
 function statusColor (status) {
   const s = (status || '').toLowerCase()
   if (s.includes('cancel')) return 'negative'
+  if (s === 'refunded') return 'deep-orange'
   if (s.includes('deliver') || s.includes('complete')) return 'positive'
   if (s.includes('ship')) return 'teal'
   if (s.includes('process') || s.includes('pending')) return 'orange'

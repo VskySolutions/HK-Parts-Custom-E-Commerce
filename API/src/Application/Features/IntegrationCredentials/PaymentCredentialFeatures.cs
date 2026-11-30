@@ -68,7 +68,10 @@ public static class StripeCardTypes
     };
 
     public static readonly string[] TransactionTypes = { "AuthCapture", "AuthOnly" };
-    public static readonly string[] OrderStatuses = { "Pending", "Processing" };
+    /// <summary>PHP "Default Order Status": the statuses an approved payment may place an order in.</summary>
+    public static readonly string[] OrderStatuses = { "Pending", "Processing", "Backorder", "Shipped", "Cancelled" };
+
+    public const string OrderStatusesMessage = "Default order status must be Pending, Processing, Backorder, Shipped or Cancelled.";
 
     public static List<string> Split(string? csv) =>
         string.IsNullOrWhiteSpace(csv)
@@ -137,7 +140,7 @@ public class SaveStripeCredentialCommandValidator : AbstractValidator<SaveStripe
             .WithMessage("Maximum order amount must be at least the minimum.");
         RuleFor(x => x.DefaultOrderStatus)
             .Must(s => string.IsNullOrWhiteSpace(s) || StripeCardTypes.OrderStatuses.Contains(s.Trim()))
-            .WithMessage("Default order status must be Pending or Processing.");
+            .WithMessage(StripeCardTypes.OrderStatusesMessage);
         RuleFor(x => x.SortOrder).InclusiveBetween(-1000, 1000).When(x => x.SortOrder.HasValue);
     }
 }
@@ -285,7 +288,7 @@ public class SavePayPalCredentialCommandValidator : AbstractValidator<SavePayPal
             .WithMessage("Maximum order amount must be at least the minimum.");
         RuleFor(x => x.DefaultOrderStatus)
             .Must(s => string.IsNullOrWhiteSpace(s) || StripeCardTypes.OrderStatuses.Contains(s.Trim()))
-            .WithMessage("Default order status must be Pending or Processing.");
+            .WithMessage(StripeCardTypes.OrderStatusesMessage);
         RuleFor(x => x.SortOrder).InclusiveBetween(-1000, 1000).When(x => x.SortOrder.HasValue);
     }
 }
@@ -535,7 +538,7 @@ public class SaveSquareCredentialCommandValidator : AbstractValidator<SaveSquare
             .WithMessage("Maximum order amount must be at least the minimum.");
         RuleFor(x => x.DefaultOrderStatus)
             .Must(s => string.IsNullOrWhiteSpace(s) || StripeCardTypes.OrderStatuses.Contains(s.Trim()))
-            .WithMessage("Default order status must be Pending or Processing.");
+            .WithMessage(StripeCardTypes.OrderStatusesMessage);
         RuleFor(x => x.SortOrder).InclusiveBetween(-1000, 1000).When(x => x.SortOrder.HasValue);
     }
 }

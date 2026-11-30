@@ -18,6 +18,10 @@ public class ShippingRulesDto
     public bool InsuranceEnabled { get; set; }
     public List<InsuranceBand> InsuranceBands { get; set; } = new();
     public decimal InsuranceExcessFeePer100 { get; set; }
+    /// <summary>Liability note under the insurance question (the legacy wording until changed; empty = none).</summary>
+    public string InsuranceNote { get; set; } = string.Empty;
+    /// <summary>Fee schedule HTML under the non-FFL insurance question (the legacy table until changed; empty = none).</summary>
+    public string InsuranceScheduleHtml { get; set; } = string.Empty;
     public bool StateRestrictionEnabled { get; set; }
     public List<string> RestrictedStates { get; set; } = new();
     public bool InternationalRestrictionEnabled { get; set; }
@@ -35,6 +39,8 @@ public class ShippingRulesDto
         InsuranceEnabled = s.InsuranceEnabled,
         InsuranceBands = ShippingRulesEngine.ParseBands(s.InsuranceBandsJson).ToList(),
         InsuranceExcessFeePer100 = s.InsuranceExcessFeePer100,
+        InsuranceNote = ShippingRulesEngine.InsuranceNote(s),
+        InsuranceScheduleHtml = ShippingRulesEngine.InsuranceScheduleHtml(s),
         StateRestrictionEnabled = s.StateRestrictionEnabled,
         RestrictedStates = ShippingRulesEngine.SplitCodes(s.RestrictedStates),
         InternationalRestrictionEnabled = s.InternationalRestrictionEnabled,
@@ -68,6 +74,14 @@ public static class ShippingRulesEngine
 
     /// <summary>Product spec "Restrict Non High Capacity Mags States": "Yes" refuses the restricted states (SR-92).</summary>
     public const string StateRestrictedAttribute = "Restrict Non High Capacity Mags States";
+
+    /// <summary>The insurance liability note to show: the saved text, or the legacy wording when never set.</summary>
+    public static string InsuranceNote(ShippingRuleSettings rules) =>
+        rules.InsuranceNote ?? ShippingRuleSettings.DefaultInsuranceNote;
+
+    /// <summary>The insurance fee schedule HTML to show: the saved HTML, or the legacy table when never set.</summary>
+    public static string InsuranceScheduleHtml(ShippingRuleSettings rules) =>
+        rules.InsuranceScheduleHtml ?? ShippingRuleSettings.DefaultInsuranceScheduleHtml;
 
     /// <summary>The settings row, or the legacy defaults when the admin has never saved one. Read-only.</summary>
     public static async Task<ShippingRuleSettings> LoadAsync(IApplicationDbContext db, CancellationToken ct) =>

@@ -17,7 +17,8 @@ public record UpdateCouponCommand(
     int? MaxRedemptions = null,
     DateTime? StartDateUtc = null,
     DateTime? EndDateUtc = null,
-    bool IsActive = true) : IRequest<CouponDto>;
+    bool IsActive = true,
+    bool FreeShipping = false) : IRequest<CouponDto>;
 
 public class UpdateCouponCommandValidator : AbstractValidator<UpdateCouponCommand>
 {
@@ -62,6 +63,7 @@ public class UpdateCouponCommandHandler : IRequestHandler<UpdateCouponCommand, C
         entity.StartDateUtc = request.StartDateUtc;
         entity.EndDateUtc = request.EndDateUtc;
         entity.IsActive = request.IsActive;
+        entity.FreeShipping = request.FreeShipping;
 
         await _db.SaveChangesAsync(cancellationToken);
         return CouponDto.From(entity);

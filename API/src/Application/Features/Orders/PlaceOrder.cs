@@ -48,14 +48,17 @@ public class PlaceOrderCommandHandler : IRequestHandler<PlaceOrderCommand, Order
     private readonly IInventoryService _inventory;
     private readonly ICurrentUserService _current;
     private readonly IDateTimeProvider _clock;
+    private readonly ISettingsService? _settings;
 
     public PlaceOrderCommandHandler(
         IApplicationDbContext db,
         IOrderRoutingEngine routing,
         IInventoryService inventory,
         ICurrentUserService current,
-        IDateTimeProvider clock)
+        IDateTimeProvider clock,
+        ISettingsService? settings = null)
     {
+        _settings = settings;
         _db = db;
         _routing = routing;
         _inventory = inventory;
@@ -121,7 +124,7 @@ public class PlaceOrderCommandHandler : IRequestHandler<PlaceOrderCommand, Order
 
         var order = new Order
         {
-            OrderNumber = $"ORD-{now:yyyyMMddHHmmssfff}",
+            OrderNumber = await OrderSettingsStore.NextOrderNumberAsync(_db, _settings, cancellationToken),
             CustomerId = customerId,
             ShippingAddress = new Address
             {

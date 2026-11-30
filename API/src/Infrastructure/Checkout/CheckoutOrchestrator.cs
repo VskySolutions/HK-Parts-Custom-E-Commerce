@@ -9,8 +9,10 @@ using HKPartsEcommerce.Application.Features.Checkout;
 using HKPartsEcommerce.Application.Features.Customers;
 using HKPartsEcommerce.Application.Features.Ffl;
 using HKPartsEcommerce.Application.Features.GiftCertificates;
+using HKPartsEcommerce.Application.Features.IntegrationCredentials;
 using HKPartsEcommerce.Application.Features.Inventory;
 using HKPartsEcommerce.Application.Features.OrderRouting;
+using HKPartsEcommerce.Application.Features.Orders;
 using HKPartsEcommerce.Application.Features.Payments;
 using HKPartsEcommerce.Application.Features.Shipping;
 using HKPartsEcommerce.Domain.Common;
@@ -51,6 +53,9 @@ public class CheckoutOrchestrator : ICheckoutOrchestrator
 
     /// <summary>The ship-to verification of the order being placed (AV-15), copied onto its shipping row. Set by PlaceAsync.</summary>
     private (AddressVerificationStatus Status, bool Overridden)? _placementAddressCheck;
+
+    /// <summary>The validated order-attribute answers for the order being placed (Order Attributes).</summary>
+    private List<OrderAttributeValue> _placementAttributeValues = new();
 
     public CheckoutOrchestrator(
         IApplicationDbContext db,
@@ -169,6 +174,9 @@ public class CheckoutOrchestrator : ICheckoutOrchestrator
                 ? await _db.SquareCredentials.AsNoTracking().Where(c => c.Active).OrderByDescending(c => c.UpdatedOnUtc)
                     .Select(c => c.DisplayName).FirstOrDefaultAsync(ct)
                 : null;
+            var rowNames = new Dictionary<PaymentMethodType, string?>();
+            foreach (var m in methods.Where(m => PaymentMethodCredentials.Methods.Contains(m.Method)))
+                rowNames[m.Method] = (await PaymentMethodCredentials.ActiveAsync(_db, m.Method, ct))?.DisplayName;
             quote.AvailablePaymentMethods = methods
                 .Select(m => new PaymentMethodOption
                 {
@@ -179,7 +187,7 @@ public class CheckoutOrchestrator : ICheckoutOrchestrator
                     {
                         PaymentMethodType.AuthorizeNet => authNetName,
                         PaymentMethodType.Square => string.IsNullOrWhiteSpace(squareName) ? null : squareName.Trim(),
-                        _ => null,
+                        _ => rowNames.GetValueOrDefault(m.Method),
                     },
                 })
                 .ToList();
@@ -287,6 +295,13 @@ public class CheckoutOrchestrator : ICheckoutOrchestrator
             throw CheckoutErrorCodes.Conflict(CheckoutErrorCodes.TermsRequired,
                 "You must accept our terms and conditions to place your order.");
         EnsureBillingAddress(req, priced);
+        await EnsureCountriesAllowedAsync(req, priced, ct);
+        // Order Attributes: required answers present, dropdown answers one of the choices (400 otherwise).
+        _placementAttributeValues = await OrderAttributeAnswers.BuildAsync(_db, req.OrderAttributes, ct);
+        // PHP checked the pickup method's countries against the buyer's; a pickup order's only buyer address is the billing one.
+        if (priced.IsPickup && (await PickupMethodDto.LoadAsync(_db, ct)).ShipToCountries is { Count: > 0 } pickupCountries
+            && !pickupCountries.Contains((EffectiveBillTo(req, priced)?.CountryCode ?? string.Empty).Trim().ToUpperInvariant()))
+            throw new ConflictException("Pickup in store is not available for your billing country.");
         await EnsureNotBlacklistedAsync(req, priced, settings, ct);
         await AcquireCheckoutLocksAsync(priced, ct);
         await TouchCheckoutActivityAsync(priced.Cart.Id, ct);
@@ -395,6 +410,26 @@ public class CheckoutOrchestrator : ICheckoutOrchestrator
         if (req.BillTo is not null) return req.BillTo;
         var shipsToDealerOnly = priced.Ffl is { HasNonFflItems: false };
         return priced.IsPickup || shipsToDealerOnly || string.IsNullOrWhiteSpace(req.ShipTo?.Line1) ? null : req.ShipTo;
+    }
+
+    /// <summary>
+    /// Country Settings (PHP <c>allow_billing</c> / <c>allow_shipping</c>): the storefront only offers the allowed
+    /// countries, and placement refuses a switched-off one so a crafted request cannot get round it. The ship-to
+    /// is judged only when it is the buyer's own address (not pickup, not an FFL-dealer-only shipment).
+    /// </summary>
+    private async Task EnsureCountriesAllowedAsync(PlaceCheckoutRequest req, PricedCheckout priced, CancellationToken ct)
+    {
+        var countries = await CountrySettingsStore.LoadAsync(_settings, ct);
+        if (countries.BillingDisallowed.Count == 0 && countries.ShippingDisallowed.Count == 0)
+            return;
+
+        var shipsToBuyer = !priced.IsPickup && priced.Ffl is not { HasNonFflItems: false };
+        if (shipsToBuyer && !CountrySettingsStore.ShippingAllowed(countries, req.ShipTo?.CountryCode))
+            throw CheckoutErrorCodes.Conflict(CheckoutErrorCodes.CountryNotAllowed,
+                "We do not ship to the selected country. Please choose a different shipping address.");
+        if (!CountrySettingsStore.BillingAllowed(countries, EffectiveBillTo(req, priced)?.CountryCode))
+            throw CheckoutErrorCodes.Conflict(CheckoutErrorCodes.CountryNotAllowed,
+                "We cannot accept a billing address in the selected country. Please choose a different billing address.");
     }
 
     /// <summary>
@@ -727,6 +762,10 @@ public class CheckoutOrchestrator : ICheckoutOrchestrator
             throw CheckoutErrorCodes.Conflict(CheckoutErrorCodes.PaymentMethodNotAllowed,
                 "The selected payment method is not available for this order.");
 
+        var poNumber = req.PaymentMethod == PaymentMethodType.PurchaseOrder ? req.PoNumber?.Trim() : null;
+        if (req.PaymentMethod == PaymentMethodType.PurchaseOrder && (string.IsNullOrEmpty(poNumber) || poNumber.Length > 50))
+            throw new ConflictException("Please enter your PO number (up to 50 characters).");
+
         // Payment transaction fee: the chosen gateway's configured fee (% of what it collects) is added as an
         // additional charge the buyer pays (WO-fee). Resolved authoritatively here from the active credential —
         // never from the client — and 0 when the method has no fee. Applied to the amount the gateway charges,
@@ -750,7 +789,9 @@ public class CheckoutOrchestrator : ICheckoutOrchestrator
         // 8a. Create the order + its shared delivery Address + line snapshots + the initial status marker.
         var order = new Order
         {
-            OrderNumber = $"ORD-{now:yyyyMMddHHmmssfff}",
+            // Order Settings (PHP parity): prefix + zero-padded running number.
+            OrderNumber = await OrderSettingsStore.NextOrderNumberAsync(_db, _settings, ct),
+            AttributeValues = _placementAttributeValues,
             Status = OrderStatus.Pending,
             CustomerId = customerId,
             ShippingAddress = new Address
@@ -827,6 +868,7 @@ public class CheckoutOrchestrator : ICheckoutOrchestrator
             Method = req.PaymentMethod,
             GatewayName = req.PaymentMethod.ToString(),
             PaymentInstrument = instrument,
+            PoNumber = poNumber,
             // With a gift certificate the gateway collects only the remainder (+ its fee); it stays the master payment.
             Amount = gatewayAmount,
             CurrencyCode = order.CurrencyCode,
@@ -838,7 +880,7 @@ public class CheckoutOrchestrator : ICheckoutOrchestrator
         var payResult = await _payments.AuthorizeAsync(
             new PaymentRequest(order.Id, req.PaymentMethod, gatewayAmount, order.CurrencyCode, req.PaymentToken,
                 OrderNumber: order.OrderNumber, Metadata: InstrumentMetadata(instrument),
-                Customer: BuildPaymentCustomer(req.ShipTo, EffectiveBillTo(req, priced), customerId)),
+                Customer: BuildPaymentCustomer(req.ShipTo, EffectiveBillTo(req, priced), customerId) with { PoNumber = poNumber }),
             ct);
 
         payment.Status = payResult.Status;
@@ -882,16 +924,16 @@ public class CheckoutOrchestrator : ICheckoutOrchestrator
                 Note = "Payment held for review by the gateway's fraud filters. Approve or decline it in the gateway, then check the gateway status on this order.",
             });
         }
-        // §4 / PHP parity "Default order status": Authorize.Net and Square charge on the page, so it applies here.
-        else if (payResult.Success && payResult.Status != PaymentStatus.HeldForReview && req.PaymentMethod is PaymentMethodType.AuthorizeNet or PaymentMethodType.Square
-                 && (req.PaymentMethod == PaymentMethodType.AuthorizeNet ? await AuthorizeNetDefaultOrderStatusAsync(ct) : await MethodDefaultOrderStatusAsync(req.PaymentMethod, ct)) is OrderStatus.Processing)
+        // §4 / PHP parity "Default order status": the methods that finish on the page. The others get it once confirmed.
+        else if (payResult.Success && (req.PaymentMethod is PaymentMethodType.AuthorizeNet or PaymentMethodType.Square || PaymentMethodCredentials.Methods.Contains(req.PaymentMethod))
+                 && PlacementDefaultStatus(req.PaymentMethod == PaymentMethodType.AuthorizeNet ? await AuthorizeNetDefaultOrderStatusAsync(ct) : await MethodDefaultOrderStatusAsync(req.PaymentMethod, ct)) is { } defaultStatus)
         {
-            // §4 "Default order status": the method row may place approved orders straight into Processing.
-            order.Status = OrderStatus.Processing;
+            // §4 "Default order status": the method row may place approved orders straight into another status.
+            ApplyDefaultOrderStatus(order, defaultStatus, now);
             order.StatusHistory.Add(new OrderStatusHistory
             {
                 FromStatus = OrderStatus.Pending,
-                ToStatus = OrderStatus.Processing,
+                ToStatus = defaultStatus,
                 ChangedOnUtc = now,
                 Note = "Default order status for the payment method.",
             });
@@ -991,6 +1033,14 @@ public class CheckoutOrchestrator : ICheckoutOrchestrator
                 .Select(c => new { c.MinOrderAmount, c.MaxOrderAmount, c.AllowedCustomerGroupIds, c.SortOrder })
                 .FirstOrDefaultAsync(ct) is { } square)
             rules.Add((PaymentMethodType.Square, square.MinOrderAmount, square.MaxOrderAmount, square.AllowedCustomerGroupIds, square.SortOrder));
+        // Authorize.Net's min / max / groups are applied by its own rules; only its sort order is added here.
+        if (methods.Any(m => m.Method == PaymentMethodType.AuthorizeNet)
+            && await _db.AuthorizeNetCredentials.AsNoTracking().Where(c => c.Active).OrderByDescending(c => c.UpdatedOnUtc)
+                .Select(c => (int?)c.SortOrder).FirstOrDefaultAsync(ct) is int authorizeNetSort)
+            rules.Add((PaymentMethodType.AuthorizeNet, null, null, null, authorizeNetSort));
+        foreach (var m in methods.Where(m => PaymentMethodCredentials.Methods.Contains(m.Method)))
+            if (await PaymentMethodCredentials.ActiveAsync(_db, m.Method, ct) is { } row)
+                rules.Add((m.Method, row.MinOrderAmount, row.MaxOrderAmount, row.AllowedCustomerGroupIds, row.SortOrder));
         if (rules.Count == 0)
             return methods;
 
@@ -1022,6 +1072,27 @@ public class CheckoutOrchestrator : ICheckoutOrchestrator
             .ToList();
     }
 
+    /// <summary>
+    /// The statuses a payment method's "Default Order Status" may place an approved order in, or null to leave
+    /// it Pending. Anything else stored is ignored.
+    /// </summary>
+    private static OrderStatus? PlacementDefaultStatus(OrderStatus? status) => status switch
+    {
+        OrderStatus.Processing or OrderStatus.Backorder or OrderStatus.Shipped or OrderStatus.Cancelled => status,
+        _ => null,
+    };
+
+    /// <summary>
+    /// Sets the method's default status as PHP did, as a label: Shipped stamps the shipped date, and Cancelled
+    /// does NOT refund the payment or restock — the admin refunds the order when that is wanted.
+    /// </summary>
+    private static void ApplyDefaultOrderStatus(Order order, OrderStatus status, DateTime now)
+    {
+        order.Status = status;
+        if (status == OrderStatus.Shipped)
+            order.ShippedOnUtc ??= now;
+    }
+
     /// <summary>The Stripe or PayPal row's "default order status" for approved payments (null = Pending).</summary>
     private async Task<OrderStatus?> MethodDefaultOrderStatusAsync(PaymentMethodType method, CancellationToken ct)
     {
@@ -1033,7 +1104,7 @@ public class CheckoutOrchestrator : ICheckoutOrchestrator
                 .OrderByDescending(c => c.UpdatedOnUtc).Select(c => c.DefaultOrderStatus).FirstOrDefaultAsync(ct),
             PaymentMethodType.Square => await _db.SquareCredentials.AsNoTracking().Where(c => c.Active)
                 .OrderByDescending(c => c.UpdatedOnUtc).Select(c => c.DefaultOrderStatus).FirstOrDefaultAsync(ct),
-            _ => null,
+            _ => (await PaymentMethodCredentials.ActiveAsync(_db, method, ct))?.DefaultOrderStatus,
         };
         return Enum.TryParse<OrderStatus>(raw, ignoreCase: true, out var s) ? s : null;
     }
@@ -1169,7 +1240,9 @@ public class CheckoutOrchestrator : ICheckoutOrchestrator
 
         var order = new Order
         {
-            OrderNumber = $"ORD-{now:yyyyMMddHHmmssfff}",
+            // Order Settings (PHP parity): prefix + zero-padded running number.
+            OrderNumber = await OrderSettingsStore.NextOrderNumberAsync(_db, _settings, ct),
+            AttributeValues = _placementAttributeValues,
             Status = OrderStatus.Processing,
             PaymentStatus = PaymentStatus.Captured,
             CustomerId = customerId,
@@ -1464,8 +1537,8 @@ public class CheckoutOrchestrator : ICheckoutOrchestrator
         if (order.IsInquiry)
             throw new ConflictException("This record is an inquiry, not a paid order.");
 
-        // Idempotent: already captured (e.g. the buyer's widget result was submitted twice).
-        if (order.PaymentStatus == PaymentStatus.Captured)
+        // Idempotent: already confirmed (e.g. the buyer's widget result was submitted twice).
+        if (order.PaymentStatus is PaymentStatus.Captured or PaymentStatus.Authorized)
             return OrderResult(order, success: true, error: null, redirectUrl: null,
                 transactionId: await CapturedTransactionIdAsync(orderId, ct));
 
@@ -1478,7 +1551,8 @@ public class CheckoutOrchestrator : ICheckoutOrchestrator
 
         // Verify the on-site widget's tokens (order match + signature + settled amount) and capture.
         var result = await _payments.VerifyClientPaymentAsync(payment, gatewayData, ct);
-        if (!result.Success || result.Status != PaymentStatus.Captured)
+        PaymentLedger.ApplyDetails(payment, result);
+        if (!result.Success || result.Status is not (PaymentStatus.Captured or PaymentStatus.Authorized))
         {
             payment.ErrorMessage = result.ErrorMessage;
             await _db.SaveChangesAsync(ct);
@@ -1512,17 +1586,18 @@ public class CheckoutOrchestrator : ICheckoutOrchestrator
         order.PaymentStatus = payment.Status;
 
         // PHP parity "Default Order Status": the Stripe / PayPal method may place approved orders straight into Processing.
-        if (payment.Method is PaymentMethodType.Stripe or PaymentMethodType.PayPal && order.Status == OrderStatus.Pending
-            && await MethodDefaultOrderStatusAsync(payment.Method, ct) is OrderStatus.Processing)
+        if ((payment.Method is PaymentMethodType.Stripe or PaymentMethodType.PayPal || PaymentMethodCredentials.Methods.Contains(payment.Method))
+            && order.Status == OrderStatus.Pending
+            && PlacementDefaultStatus(await MethodDefaultOrderStatusAsync(payment.Method, ct)) is { } defaultStatus)
         {
-            order.Status = OrderStatus.Processing;
+            ApplyDefaultOrderStatus(order, defaultStatus, now);
             _db.OrderStatusHistory.Add(new OrderStatusHistory
             {
                 OrderId = order.Id,
                 FromStatus = OrderStatus.Pending,
-                ToStatus = OrderStatus.Processing,
+                ToStatus = defaultStatus,
                 ChangedOnUtc = now,
-                Note = $"Payment approved; moved to Processing by the {payment.Method} method's default order status.",
+                Note = $"Payment approved; moved to {defaultStatus} by the {payment.Method} method's default order status.",
             });
         }
 
@@ -1572,6 +1647,7 @@ public class CheckoutOrchestrator : ICheckoutOrchestrator
             CustomerName = string.IsNullOrWhiteSpace(name) ? null : name,
             CustomerEmail = email,
             CustomerPhone = phone,
+            Data = new Dictionary<string, string>(action),
         };
     }
 
@@ -1589,7 +1665,7 @@ public class CheckoutOrchestrator : ICheckoutOrchestrator
             throw new ConflictException("This record is an inquiry, not a paid order.");
 
         // Already paid — nothing to retry.
-        if (order.PaymentStatus == PaymentStatus.Captured)
+        if (order.PaymentStatus is PaymentStatus.Captured or PaymentStatus.Authorized)
             return OrderResult(order, success: true, error: null, redirectUrl: null,
                 transactionId: await CapturedTransactionIdAsync(orderId, ct));
 
@@ -1598,6 +1674,14 @@ public class CheckoutOrchestrator : ICheckoutOrchestrator
             .OrderByDescending(p => p.CreatedOnUtc)
             .FirstOrDefaultAsync(ct);
         var method = payment?.Method ?? PaymentMethodType.Stripe;
+
+        // The pay form may have been paid although the page never heard back: check before taking a second payment.
+        if (method == PaymentMethodType.FortisPay && payment is not null)
+        {
+            var earlier = await ConfirmClientPaymentAsync(orderId, new Dictionary<string, string>(), ct);
+            if (earlier.Success)
+                return earlier;
+        }
 
         // Re-open a payment session for the same pending order (carry the original instrument forward).
         var payResult = await _payments.AuthorizeAsync(
@@ -1710,37 +1794,45 @@ public class CheckoutOrchestrator : ICheckoutOrchestrator
 
         if (!string.IsNullOrWhiteSpace(toEmail))
         {
+            var customerVars = new Dictionary<string, string>
+            {
+                ["customerName"] = displayName,
+                ["orderNumber"] = order.OrderNumber,
+                ["orderDate"] = orderDateText,
+                ["orderTotal"] = orderTotalText,
+            };
+            await OrderAttributeAnswers.AddEmailVariablesAsync(_db, order.Id, customerVars, ct);
             await _templates.SendAsync(
                 "order.confirmation",
                 toEmail,
                 string.IsNullOrWhiteSpace(contactName) ? null : contactName,
-                new Dictionary<string, string>
-                {
-                    ["customerName"] = displayName,
-                    ["orderNumber"] = order.OrderNumber,
-                    ["orderDate"] = orderDateText,
-                    ["orderTotal"] = orderTotalText,
-                },
+                customerVars,
                 ct);
         }
 
-        if (order.AssignedStoreId is Guid notifyStoreId)
+        // New-order notification: the assigned store's address, plus Order Settings → "New order notification"
+        // (PHP order_new_notification: every listed address gets a copy, whichever store the order is routed to).
+        Domain.Entities.Store? notifyStore = order.AssignedStoreId is Guid notifyStoreId
+            ? await _db.Stores.AsNoTracking().FirstOrDefaultAsync(s => s.Id == notifyStoreId, ct)
+            : null;
+        var notifyRecipients = (notifyStore is null ? Enumerable.Empty<string>() : ResolveStoreRecipients(notifyStore))
+            .Concat(OrderSettingsStore.NotificationRecipients(await OrderSettingsStore.LoadAsync(_settings, ct)))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+        if (notifyRecipients.Count > 0)
         {
-            var store = await _db.Stores.AsNoTracking().FirstOrDefaultAsync(s => s.Id == notifyStoreId, ct);
-            if (store is not null)
+            var storeVars = new Dictionary<string, string>
             {
-                var storeVars = new Dictionary<string, string>
-                {
-                    ["orderNumber"] = order.OrderNumber,
-                    ["storeName"] = store.Name,
-                    ["customerName"] = displayName,
-                    ["customerEmail"] = toEmail ?? string.Empty,
-                    ["orderTotal"] = orderTotalText,
-                    ["orderDate"] = orderDateText,
-                };
-                foreach (var to in ResolveStoreRecipients(store))
-                    await _templates.SendAsync("order.store-notification", to, store.Name, storeVars, ct);
-            }
+                ["orderNumber"] = order.OrderNumber,
+                ["storeName"] = notifyStore?.Name ?? string.Empty,
+                ["customerName"] = displayName,
+                ["customerEmail"] = toEmail ?? string.Empty,
+                ["orderTotal"] = orderTotalText,
+                ["orderDate"] = orderDateText,
+            };
+            await OrderAttributeAnswers.AddEmailVariablesAsync(_db, order.Id, storeVars, ct);
+            foreach (var to in notifyRecipients)
+                await _templates.SendAsync("order.store-notification", to, notifyStore?.Name, storeVars, ct);
         }
     }
 
@@ -2009,6 +2101,17 @@ public class CheckoutOrchestrator : ICheckoutOrchestrator
                 fflDealerIssue = fflDealer is null
                     ? FflMessages.DealerLoadFailed
                     : FflDirectory.IneligibleReason(fflDealer, _clock.UtcNow);
+
+                // The firearms ship to the dealer, so the destination rules (restricted states) judge the dealer's
+                // address. A dealer they refuse is an ineligible dealer: shown on the dealer step, blocking only
+                // placement, never the buyer's own address step.
+                if (fflDealerIssue is null)
+                {
+                    var refusal = await DestinationRefusalAsync(rules, DealerAddress(fflDealer!, shipTo), fflRateLines, ct);
+                    if (refusal is not null)
+                        fflDealerIssue = $"{refusal} Please choose an FFL dealer in another state.";
+                }
+
                 if (fflDealerIssue is not null)
                     fflDealer = null;
             }
@@ -2023,11 +2126,36 @@ public class CheckoutOrchestrator : ICheckoutOrchestrator
                 dealerAddress = DealerAddress(fflDealer, shipTo);
         }
 
-        // Destination rules: the buyer's items against the buyer's address, the firearms against the dealer's.
+        // Destination rules: the buyer's items against the buyer's address (the firearms were checked against the
+        // dealer's address above).
         if (otherRateLines.Count > 0)
             await EnsureDestinationAllowedAsync(rules, shipTo, otherRateLines, ct);
-        if (dealerAddress is not null)
-            await EnsureDestinationAllowedAsync(rules, dealerAddress, fflRateLines, ct);
+
+        // 5. Coupon + discounts. Validate it before rating (a coupon can activate free shipping) and first so its bound discount is "unlocked" for the
+        // engine: coupon-gated rules (RequiresCoupon) apply only when a valid code carrying them is present,
+        // while auto-apply rules stack as normal. An invalid coupon is ignored (not applied, not recorded)
+        // so checkout stays resilient; cart-applied coupons were already validated at apply time.
+        var couponCode = FirstNonEmpty(requestCouponCode, cart.AppliedCouponCode);
+        var couponValid = false;
+        var couponFreeShipping = false;
+        var unlockedDiscountIds = new List<Guid>();
+        if (couponCode is not null)
+        {
+            var validation = await _coupons.ValidateAsync(couponCode, ct);
+            couponValid = validation.IsValid;
+            couponFreeShipping = validation.IsValid && validation.FreeShipping;
+            if (validation.IsValid && validation.DiscountId is Guid unlockedId)
+                unlockedDiscountIds.Add(unlockedId);
+        }
+
+        // Discounts depend only on the lines and subtotal, so they are evaluated before rating: PHP checks a
+        // shipping method's minimum order amount (and so the free-shipping threshold) against the total after
+        // the coupon, not the gross subtotal.
+        var discountLines = lines
+            .Select(l => new DiscountCartLine(l.ProductId, l.CategoryIds, l.LineTotal, l.Quantity))
+            .ToList();
+        var discountResult = await _discounts.EvaluateAsync(discountLines, subtotal, unlockedDiscountIds, ct);
+        var minimumOrderBasis = Math.Max(0m, subtotal - discountResult.TotalDiscount);
 
         IReadOnlyList<ShippingRateOption> shippingOptions = Array.Empty<ShippingRateOption>();
         ShippingRateOption? selected = null;
@@ -2035,7 +2163,8 @@ public class CheckoutOrchestrator : ICheckoutOrchestrator
         if (otherRateLines.Count > 0)
         {
             (shippingOptions, selected) = await RateShipmentAsync(
-                store, shipTo, otherRateLines, subtotal, shippingMethodId, forPlacement, isFfl: false, ct);
+                store, shipTo, otherRateLines, subtotal, shippingMethodId, forPlacement, isFfl: false, ct, couponFreeShipping,
+                minimumOrderBasis);
             // Add-ons (SR-80..83): priced from the current rules on every quote and again at placement, and kept
             // as their own amounts. Shipment total = method price + signature fee + insurance fee.
             shipping = PriceShipment(rules, selected, otherRateLines, addOns);
@@ -2048,7 +2177,8 @@ public class CheckoutOrchestrator : ICheckoutOrchestrator
             ShippingRateOption? fflSelected = null;
             if (dealerAddress is not null)
                 (fflOptions, fflSelected) = await RateShipmentAsync(
-                    store, dealerAddress, fflRateLines, subtotal, fflShippingMethodId, forPlacement, isFfl: true, ct);
+                    store, dealerAddress, fflRateLines, subtotal, fflShippingMethodId, forPlacement, isFfl: true, ct,
+                    minimumOrderBasis: minimumOrderBasis);
             // FFL-76: the FFL shipment's insurance is banded on the FFL items' value, not the whole cart.
             fflShipment = new FflShipment(
                 fflDealer, fflDealerIssue, otherRateLines.Count > 0, fflOptions, fflSelected,
@@ -2057,26 +2187,6 @@ public class CheckoutOrchestrator : ICheckoutOrchestrator
         }
 
         var shippingTotal = (shipping?.ShippingTotal ?? 0m) + (fflShipment?.Pricing.ShippingTotal ?? 0m);
-
-        // 5. Coupon + discounts. Validate the coupon first so its bound discount is "unlocked" for the
-        // engine: coupon-gated rules (RequiresCoupon) apply only when a valid code carrying them is present,
-        // while auto-apply rules stack as normal. An invalid coupon is ignored (not applied, not recorded)
-        // so checkout stays resilient; cart-applied coupons were already validated at apply time.
-        var couponCode = FirstNonEmpty(requestCouponCode, cart.AppliedCouponCode);
-        var couponValid = false;
-        var unlockedDiscountIds = new List<Guid>();
-        if (couponCode is not null)
-        {
-            var validation = await _coupons.ValidateAsync(couponCode, ct);
-            couponValid = validation.IsValid;
-            if (validation.IsValid && validation.DiscountId is Guid unlockedId)
-                unlockedDiscountIds.Add(unlockedId);
-        }
-
-        var discountLines = lines
-            .Select(l => new DiscountCartLine(l.ProductId, l.CategoryIds, l.LineTotal, l.Quantity))
-            .ToList();
-        var discountResult = await _discounts.EvaluateAsync(discountLines, subtotal, unlockedDiscountIds, ct);
 
         // Tax exemption (AC-TAX-003.3): an authenticated, flagged customer is calculated at zero tax.
         // Resolved here in the shared build path so the quote and the placed order agree. Guests are never exempt.
@@ -2121,7 +2231,8 @@ public class CheckoutOrchestrator : ICheckoutOrchestrator
     /// </summary>
     private async Task<(IReadOnlyList<ShippingRateOption> Options, ShippingRateOption? Selected)> RateShipmentAsync(
         Store store, CheckoutAddress destination, IReadOnlyList<ShippingRateLine> lines, decimal subtotal,
-        string? requestedMethodId, bool forPlacement, bool isFfl, CancellationToken ct)
+        string? requestedMethodId, bool forPlacement, bool isFfl, CancellationToken ct, bool couponFreeShipping = false,
+        decimal? minimumOrderBasis = null)
     {
         var weightKg = Math.Max(1m, lines.Sum(l => (decimal)l.Quantity));
         var shippingOptions = await _shipping.GetRatesAsync(
@@ -2132,7 +2243,7 @@ public class CheckoutOrchestrator : ICheckoutOrchestrator
                     destination.Longitude, destination.City, destination.Line1, destination.Line2,
                     $"{destination.FirstName} {destination.LastName}".Trim()),
                 weightKg, Length: null, Width: null, Height: null, OrderSubtotal: subtotal,
-                Lines: lines),
+                Lines: lines, CouponFreeShipping: couponFreeShipping, MinimumOrderBasis: minimumOrderBasis),
             ct);
 
         // Flag the recommended option (Automatic) or clear the flag (Manual). The recommendation is the
@@ -2284,7 +2395,8 @@ public class CheckoutOrchestrator : ICheckoutOrchestrator
 
     /// <summary>
     /// Prices a pickup-in-store checkout (REQ-SHP-004): no routing/carrier rates — the buyer's chosen store
-    /// is the fulfilling store, shipping is free, and tax is collected at the store.
+    /// is the fulfilling store, shipping costs the pickup method's handling fee (none by default), and tax is collected
+    /// at the store.
     /// </summary>
     private async Task<PricedCheckout> BuildPickupAsync(
         Cart cart, List<LineWork> lines, decimal subtotal,
@@ -2314,8 +2426,14 @@ public class CheckoutOrchestrator : ICheckoutOrchestrator
             throw new UnauthorizedException(
                 "Guest checkout is not available for this order. Please log in or create an account to continue.");
 
-        // A single zero-cost pickup option replaces carrier rates (AC-SHP-004.2).
-        var pickupOption = new ShippingRateOption("pickup", "Pickup in store", "Pickup", null, 0m);
+        // PHP "Pickup" settings: display name, handling fee, minimum order amount. No row = free and unrestricted.
+        var pickupMethod = await PickupMethodDto.LoadAsync(_db, ct);
+        if (!pickupMethod.Available)
+            throw new ConflictException("Pickup in store is not available right now.");
+
+        // A single pickup option replaces carrier rates (AC-SHP-004.2).
+        var pickupFee = pickupMethod.HandlingFee;
+        var pickupOption = new ShippingRateOption("pickup", pickupMethod.Name, "Pickup", null, pickupFee, HandlingFee: pickupFee);
 
         // Coupon + discounts (same engine as delivery): validate first so a coupon-gated discount is
         // unlocked only when its valid code is present.
@@ -2335,6 +2453,10 @@ public class CheckoutOrchestrator : ICheckoutOrchestrator
             .ToList();
         var discountResult = await _discounts.EvaluateAsync(discountLines, subtotal, unlockedDiscountIds, ct);
 
+        // PHP checks the minimum against the total after the coupon.
+        if (pickupMethod.MinimumOrderAmount is { } minimum && subtotal - discountResult.TotalDiscount < minimum)
+            throw new ConflictException($"{pickupMethod.Name} needs an order of at least {ShippingRulesEngine.Money(minimum)}.");
+
         // Tax exemption + tax collected at the store (origin = destination = store).
         var (taxExemption, exemptionNumber) = await LoadTaxExemptionAsync(ct);
         var storeAddress = StoreTaxAddress(store);
@@ -2342,21 +2464,21 @@ public class CheckoutOrchestrator : ICheckoutOrchestrator
             new TaxCalculationRequest(
                 storeAddress, storeAddress,
                 BuildTaxLines(lines, discountResult.LineDiscounts),
-                0m,
+                pickupFee,
                 taxExemption,
                 CustomerGroupId: await _customerGroups.GetCurrentGroupIdAsync(ct),
                 CustomerCode: FirstNonEmpty(_current.Email, cart.ContactEmail),
                 ExemptionNumber: exemptionNumber),
             ct);
 
-        var total = subtotal - discountResult.TotalDiscount + tax.TotalTax;
+        var total = subtotal - discountResult.TotalDiscount + pickupFee + tax.TotalTax;
         var addressText = string.Join(", ",
             new[] { store.AddressLine1, store.City, store.PostalCode }.Where(s => !string.IsNullOrWhiteSpace(s)));
         var routing = new RoutingResult(true, storeId, addressText, Array.Empty<StoreEvaluation>());
 
         return new PricedCheckout(
             cart, lines, subtotal, routing, store,
-            new[] { pickupOption }, pickupOption, 0m,
+            new[] { pickupOption }, pickupOption, pickupFee,
             discountResult.Applied, discountResult.TotalDiscount,
             tax, tax.TotalTax, total, guestOrderingAllowed, couponCode, couponValid,
             BaseSubtotal: baseSubtotal, GroupDiscountTotal: groupDiscountTotal, GroupDiscountName: groupName,
@@ -2782,6 +2904,8 @@ public class CheckoutOrchestrator : ICheckoutOrchestrator
                 InsuranceFee = s.InsuranceFeeOffered,
                 InsuranceSelected = s.InsuranceSelected,
                 DeclaredValue = s.DeclaredValue,
+                InsuranceNote = s.InsuranceNote,
+                InsuranceScheduleHtml = s.InsuranceScheduleHtml,
             }
             : null;
 
@@ -2849,7 +2973,9 @@ public class CheckoutOrchestrator : ICheckoutOrchestrator
         int ItemCount,
         decimal? WeightLb,
         bool ContainsFfl,
-        int RulesVersion)
+        int RulesVersion,
+        string InsuranceNote = "",
+        string InsuranceScheduleHtml = "")
     {
         public decimal ShippingTotal => MethodPrice + SignatureFee + InsuranceFee;
     }
@@ -2888,7 +3014,9 @@ public class CheckoutOrchestrator : ICheckoutOrchestrator
             ItemCount: shipped.Sum(l => l.Quantity),
             WeightLb: weight,
             ContainsFfl: lines.Any(l => l.IsFfl),
-            RulesVersion: rules.Version);
+            RulesVersion: rules.Version,
+            InsuranceNote: insuranceAvailable ? ShippingRulesEngine.InsuranceNote(rules) : string.Empty,
+            InsuranceScheduleHtml: insuranceAvailable ? ShippingRulesEngine.InsuranceScheduleHtml(rules) : string.Empty);
     }
 
     /// <summary>
@@ -2896,6 +3024,15 @@ public class CheckoutOrchestrator : ICheckoutOrchestrator
     /// PHP spec attributes; the restricted-state exemption from the signed-in customer.
     /// </summary>
     private async Task EnsureDestinationAllowedAsync(
+        ShippingRuleSettings rules, CheckoutAddress shipTo, IReadOnlyList<ShippingRateLine> lines, CancellationToken ct)
+    {
+        var refusal = await DestinationRefusalAsync(rules, shipTo, lines, ct);
+        if (refusal is not null)
+            throw new ConflictException(refusal);
+    }
+
+    /// <summary>The destination rule the address breaks for these lines, as a buyer-facing message; null when allowed.</summary>
+    private async Task<string?> DestinationRefusalAsync(
         ShippingRuleSettings rules, CheckoutAddress shipTo, IReadOnlyList<ShippingRateLine> lines, CancellationToken ct)
     {
         var productIds = lines.Select(l => l.ProductId).Distinct().ToList();
@@ -2919,10 +3056,8 @@ public class CheckoutOrchestrator : ICheckoutOrchestrator
                 .Select(c => c.IsShippingRestrictionExempt)
                 .FirstOrDefaultAsync(ct);
 
-        var refusal = ShippingRulesEngine.CheckDestination(rules, new DestinationCheckInput(
+        return ShippingRulesEngine.CheckDestination(rules, new DestinationCheckInput(
             shipTo.CountryCode, shipTo.Region, shipTo.Line1, shipTo.Line2, internationalBlocked, stateRestricted, exempt));
-        if (refusal is not null)
-            throw new ConflictException(refusal);
     }
 
     /// <summary>
@@ -2965,7 +3100,8 @@ public class CheckoutOrchestrator : ICheckoutOrchestrator
                 MethodName = "pickup",
                 DisplayName = selected?.Name ?? "Pickup in store",
                 Carrier = selected?.Carrier ?? "Pickup",
-                MethodPrice = priced.ShippingTotal,
+                MethodPrice = priced.ShippingTotal - (selected?.HandlingFee ?? 0m),
+                HandlingFee = selected?.HandlingFee ?? 0m,
                 ShippingTotal = priced.ShippingTotal,
                 DeclaredValue = decimal.Round(priced.Lines.Sum(l => l.LineTotal), 2),
                 ItemCount = priced.Lines.Where(l => !l.IsGiftCertificate).Sum(l => l.Quantity),

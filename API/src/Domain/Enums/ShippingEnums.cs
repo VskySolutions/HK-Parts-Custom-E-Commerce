@@ -13,7 +13,13 @@ public enum ShippingMethodType
     /// cart's non-FFL items, plus a flat rate when the cart holds FFL items, and — for a non-US destination —
     /// the cheapest USPS international service in place of the size tiers.
     /// </summary>
-    SizeBased = 4
+    SizeBased = 4,
+
+    /// <summary>PHP "Table Rate": min / max ranges of the order's weight (lb) or subtotal, each with a rate.</summary>
+    TableRate = 5,
+
+    /// <summary>PHP "Pickup": name, handling fee, minimum and countries of collect-in-store. At most one row.</summary>
+    Pickup = 6
 }
 
 /// <summary>

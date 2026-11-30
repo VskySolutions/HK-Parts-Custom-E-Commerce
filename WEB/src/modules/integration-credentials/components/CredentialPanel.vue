@@ -116,7 +116,19 @@
               @update:model-value="(v) => { form.isProduction = !v }"
             />
           </div>
-          <div v-else class="col-12 col-sm-6">
+          <!-- Environment that follows the URL (item.productionHost): shown, not chosen. -->
+          <div v-else-if="!item.noEnvironment && item.productionHost" class="col-12 col-sm-6">
+            <AppFieldLabel label="Environment" />
+            <div class="q-pt-sm">
+              <q-badge
+                outline
+                :color="isProductionUrl ? 'blue-7' : 'orange-7'"
+                :label="isProductionUrl ? 'Production' : 'Sandbox'"
+              />
+              <span class="text-caption text-grey-6 q-ml-sm">From the Service URL</span>
+            </div>
+          </div>
+          <div v-else-if="!item.noEnvironment" class="col-12 col-sm-6">
             <AppFieldLabel label="Environment" />
             <q-toggle v-model="form.isProduction" :label="form.isProduction ? 'Production' : 'Sandbox'" color="blue-7" />
           </div>
@@ -370,6 +382,13 @@ const saving = ref(false)
 const editingId = ref(null)
 const form = reactive({ name: '', active: false, isProduction: false, fields: {} })
 const reveal = reactive({})
+const isProductionUrl = computed(() => {
+  try {
+    return new URL(String(form.fields.baseUrl || '').trim()).hostname.toLowerCase() === props.item.productionHost
+  } catch {
+    return false
+  }
+})
 
 const requiredRule = (val) => (!!val && String(val).trim().length > 0) || 'Required'
 
@@ -426,7 +445,7 @@ function isNumericField (field) {
 // A links field's href with {key} filled from the form; null while a referenced field is empty.
 function linkHref (template) {
   let missing = false
-  const href = String(template || '').replace(/{(w+)}/g, (_, k) => {
+  const href = String(template || '').replace(/{(\w+)}/g, (_, k) => {
     const v = String(form.fields[k] ?? '').trim()
     if (!v) missing = true
     return encodeURIComponent(v)
@@ -579,7 +598,8 @@ function openForm (dto) {
   }
   triedSave.value = false
   form.name = dto?.name || ''
-  form.active = dto ? !!dto.active : false
+  // activeByDefault: a new row starts active when no other row is.
+  form.active = dto ? !!dto.active : !!props.item.activeByDefault && !rows.value.some((r) => r.active)
   form.isProduction = dto ? !!dto.isProduction : false
   form.fields = fields
   Object.keys(reveal).forEach((k) => delete reveal[k])
@@ -617,7 +637,7 @@ async function onEdit (row) {
 }
 
 function buildPayload () {
-  const payload = { name: form.name.trim(), active: form.active, isProduction: form.isProduction }
+  const payload = { name: form.name.trim(), active: form.active, isProduction: props.item.productionHost ? isProductionUrl.value : form.isProduction }
   for (const f of props.item.fields) {
     const v = form.fields[f.key]
     if (f.type === 'countryScope' || f.type === 'links') continue
@@ -645,14 +665,13 @@ async function onSave () {
   saving.value = true
   try {
     const payload = buildPayload()
-    if (editingId.value) {
-      await integrationCredentialApi.update(props.item.key, editingId.value, payload)
-    } else {
-      await integrationCredentialApi.create(props.item.key, payload)
-    }
+    const saved = editingId.value
+      ? await integrationCredentialApi.update(props.item.key, editingId.value, payload)
+      : await integrationCredentialApi.create(props.item.key, payload)
     notify.success(`${props.item.label} credential saved`)
     drawer.value = false
     await load()
+    if (props.item.testOnSave && saved?.id) onTest(saved)
   } catch (err) {
     notify.error(getApiErrorMessage(err))
   } finally {

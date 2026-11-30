@@ -13,4 +13,9 @@ public class StorefrontPickupController : ApiControllerBase
     [HttpGet]
     public async Task<ActionResult<List<PickupStoreDto>>> List()
         => Ok(await Mediator.Send(new ListPickupStoresQuery()));
+
+    /// <summary>The pickup method's name, handling fee, minimum order amount and countries.</summary>
+    [HttpGet("method")]
+    public async Task<ActionResult<PickupMethodDto>> Method()
+        => Ok(await Mediator.Send(new GetPickupMethodQuery()));
 }

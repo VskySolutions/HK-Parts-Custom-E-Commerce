@@ -167,6 +167,18 @@ public class OrderDocumentService : IOrderDocumentService
                             Total("Refunded:", Money(inv.Refunded));
                         Total("Amount Due:", Money(inv.AmountDue));
                     });
+
+                    // Order Attributes (PHP invoice): one "Name: value" line per answer.
+                    if (inv.Attributes.Count > 0)
+                        col.Item().Width(300).Element(e => Panel(e, "Order Attributes", body =>
+                        {
+                            foreach (var a in inv.Attributes)
+                                body.Item().Text(t =>
+                                {
+                                    t.Span($"{a.Name}: ").SemiBold();
+                                    t.Span(a.Value);
+                                });
+                        }));
                 });
 
                 page.Footer().AlignCenter().Text(t =>

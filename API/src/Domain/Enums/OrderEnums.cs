@@ -42,7 +42,16 @@ public enum OrderStatus
     /// Placed, but the payment gateway held the transaction for fraud review (Authorize.Net responseCode 4).
     /// Not fulfilled until the hold is approved (→ Pending) or declined (→ Cancelled), per AN-16.
     /// </summary>
-    PaymentReview = 13
+    PaymentReview = 13,
+
+    /// <summary>The order's payment was refunded in full. Terminal: it is never processed, shipped or delivered.</summary>
+    Refunded = 14,
+
+    /// <summary>
+    /// Placed and paid, but waiting on stock (PHP "backorder"). Moves on to Processing or Shipped once the items
+    /// arrive, or is cancelled. A payment method's default order status can place orders straight here.
+    /// </summary>
+    Backorder = 15
 }
 
 /// <summary>
@@ -67,4 +76,12 @@ public enum ContactPreference
     Email = 0,
     Phone = 1,
     WhatsApp = 2
+}
+
+/// <summary>How an order attribute is answered at checkout (PHP: dropdown / textfield / textarea).</summary>
+public enum OrderAttributeType
+{
+    Dropdown = 0,
+    TextField = 1,
+    TextArea = 2,
 }

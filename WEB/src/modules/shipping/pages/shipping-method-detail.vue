@@ -51,20 +51,111 @@
           inline-label
         >
           <q-tab name="general" icon="o_local_shipping" label="General" />
-          <q-tab name="zones" icon="o_map" label="Zone rates" :disable="isCreate" />
+          <q-tab v-if="!isPhpType" name="zones" icon="o_map" label="Zone rates" :disable="isCreate" />
         </q-tabs>
 
         <q-separator />
 
         <q-tab-panels v-model="tab" animated keep-alive>
-          <!-- ============ GENERAL ============ -->
-          <q-tab-panel name="general" class="q-gutter-y-sm">
-            <AppTextField v-model="form.name" label="Name" required :v="v$.name" placeholder="e.g. Standard Shipping" :disable="!canWrite" />
+          <!-- ============ GENERAL: PHP built-in types (Free / Flat / Table / Pickup) ============
+               The PHP Settings → Shipping form, as it was on Integrations → Shipping. Transit days,
+               display order, the "free over" threshold and zone rates aren't on it and stay as stored. -->
+          <q-tab-panel v-if="isPhpType" name="general" class="q-gutter-y-sm">
+            <div class="row q-col-gutter-md">
+              <div class="col-12 col-md-6">
+                <AppSelect v-model="form.isEnabled" label="Active" :options="ACTIVE_OPTIONS" :disable="!canWrite" />
+              </div>
+              <div class="col-12 col-md-6">
+                <AppSelect v-model="form.methodType" label="Type" :options="shippingMethodTypeOptions" :disable="!canWrite" @update:model-value="onTypeChanged" />
+              </div>
+              <div class="col-12 col-md-6">
+                <AppTextField v-model="form.name" label="Display name" required :v="v$.name" maxlength="200" placeholder="e.g. Standard Shipping" :disable="!canWrite">
+                  <template #hint><span class="text-caption text-grey-7">What the buyer sees at checkout.</span></template>
+                </AppTextField>
+              </div>
+
+              <!-- Flat rate: PHP "Per Order / Per Item" + price -->
+              <template v-if="form.methodType === 'FlatRate'">
+                <div class="col-12 col-md-6">
+                  <AppSelect v-model="form.flatRatePerItem" label="Charge" :options="PER_OPTIONS" :disable="!canWrite" />
+                </div>
+                <div class="col-12 col-md-6">
+                  <AppTextField v-model="form.flatRate" label="Price (USD)" type="number" step="0.01" min="0" placeholder="0.00" :disable="!canWrite">
+                    <template #hint><span class="text-caption text-grey-7">{{ form.flatRatePerItem ? 'Charged for each shippable item (gift certificates excluded).' : 'Charged once per order.' }}</span></template>
+                  </AppTextField>
+                </div>
+              </template>
+
+              <!-- Table rate: PHP "Weight / Price" -->
+              <div v-if="form.methodType === 'TableRate'" class="col-12 col-md-6">
+                <AppSelect v-model="form.tableRateBy" label="Rate by" :options="BY_OPTIONS" :disable="!canWrite" @update:model-value="syncTableRates" />
+              </div>
+
+              <div class="col-12 col-md-6">
+                <AppTextField v-model="form.handlingFee" label="Handling fee (USD)" type="number" step="0.01" min="0" placeholder="0.00" :disable="!canWrite">
+                  <template #hint><span class="text-caption text-grey-7">Added to this method's price at checkout.</span></template>
+                </AppTextField>
+              </div>
+              <div class="col-12 col-md-6">
+                <AppTextField v-model="form.minimumOrderAmount" label="Minimum order amount (USD)" type="number" step="0.01" min="0" placeholder="No minimum" :disable="!canWrite">
+                  <template #hint><span class="text-caption text-grey-7">{{ minimumHint }}</span></template>
+                </AppTextField>
+              </div>
+
+              <div class="col-12 col-md-6">
+                <AppSelect v-model="shipToScope" label="Ship to" :options="SCOPE_OPTIONS" :disable="!canWrite" @update:model-value="onScopeChanged" />
+              </div>
+              <div v-if="shipToScope === 'specific'" class="col-12 col-md-6">
+                <q-select
+                  v-model="form.shipToCountries"
+                  label="Specific countries"
+                  outlined dense multiple use-chips use-input emit-value map-options
+                  input-debounce="0"
+                  :options="countryList"
+                  :disable="!canWrite"
+                  :error="!(form.shipToCountries || []).length"
+                  error-message="Pick at least one country. Until then the method ships to all countries."
+                  @filter="filterCountries"
+                />
+              </div>
+            </div>
+
+            <!-- Table rate rows: PHP table-rates page (min / max / rate) -->
+            <template v-if="form.methodType === 'TableRate'">
+              <q-separator class="q-my-md" />
+              <div class="row items-center justify-between q-mb-xs">
+                <div class="text-subtitle2">{{ form.tableRateBy === 'Price' ? 'Rates by order subtotal (USD)' : 'Rates by total weight (lb)' }}</div>
+                <q-btn v-if="canWrite" flat dense no-caps color="primary" icon="o_add" label="Add rate" @click="addTableRate" />
+              </div>
+              <div v-for="(t, i) in tableRates" :key="i" class="row items-center q-col-gutter-sm q-mb-xs no-wrap">
+                <div class="col"><q-input v-model="t.min" dense outlined type="number" min="0" step="0.01" label="Min" :disable="!canWrite" @update:model-value="syncTableRates" /></div>
+                <div class="col"><q-input v-model="t.max" dense outlined type="number" min="0.01" step="0.01" label="Max" :disable="!canWrite" @update:model-value="syncTableRates" /></div>
+                <div class="col"><q-input v-model="t.rate" dense outlined type="number" min="0" step="0.01" label="Rate (USD)" :disable="!canWrite" @update:model-value="syncTableRates" /></div>
+                <div class="col-auto"><q-btn v-if="canWrite" flat dense round size="sm" icon="o_delete" color="negative" aria-label="Remove rate" @click="removeTableRate(i)" /></div>
+              </div>
+              <div v-if="!tableRates.length" class="text-caption text-grey-6">No rates yet. Add at least one range.</div>
+              <div v-if="tableRateError" class="text-negative text-caption">{{ tableRateError }}</div>
+              <div class="text-caption text-grey-7">An order outside every range is not offered this method.</div>
+            </template>
+
+            <div v-if="form.methodType === 'Pickup'" class="text-caption text-grey-7 q-mt-sm">
+              Offered as "Pick up in store" at checkout. Which stores take pickups is set on each store.
+            </div>
+          </q-tab-panel>
+
+          <!-- ============ GENERAL: other types (weight / price tiers, size-based) ============ -->
+          <q-tab-panel v-else name="general" class="q-gutter-y-sm">
+            <AppTextField v-model="form.name" label="Display name" required :v="v$.name" placeholder="e.g. Standard Shipping" :disable="!canWrite" />
             <AppSelect v-model="form.methodType" label="Type" :options="shippingMethodTypeOptions" :disable="!canWrite" @update:model-value="onTypeChanged" />
 
             <template v-if="form.methodType === 'FlatRate'">
-              <AppTextField v-model="form.flatRate" label="Flat rate" type="number" step="0.01" placeholder="e.g. 5.00" :disable="!canWrite" />
-              <q-toggle v-model="form.flatRatePerItem" label="Charge per item (rate × item quantity, gift certificates excluded)" color="primary" :disable="!canWrite" />
+              <AppSelect
+                v-model="form.flatRatePerItem"
+                label="Charged"
+                :options="[{ label: 'Per order', value: false }, { label: 'Per item (price × quantity, gift certificates excluded)', value: true }]"
+                :disable="!canWrite"
+              />
+              <AppTextField v-model="form.flatRate" label="Price" type="number" step="0.01" placeholder="e.g. 5.00" :disable="!canWrite" />
             </template>
 
             <!-- Size-based: legacy "Custom" method -->
@@ -94,6 +185,32 @@
                 </div>
               </div>
             </template>
+
+            <!-- Table rate: PHP min / max / rate rows -->
+            <template v-if="form.methodType === 'TableRate'">
+              <AppSelect
+                v-model="form.tableRateBy"
+                label="Table by"
+                :options="[{ label: 'Weight (lb)', value: 'Weight' }, { label: 'Price (order subtotal)', value: 'Price' }]"
+                :disable="!canWrite"
+              />
+              <div class="row items-center justify-between q-mt-sm q-mb-xs">
+                <AppFieldLabel :label="form.tableRateBy === 'Weight' ? 'Table rates (total weight, lb)' : 'Table rates (order subtotal, USD)'" />
+                <q-btn v-if="canWrite" flat dense no-caps color="primary" icon="o_add" label="Add rate" @click="addTableRate" />
+              </div>
+              <div v-for="(t, i) in tableRates" :key="i" class="row items-center q-col-gutter-sm q-mb-xs no-wrap">
+                <div class="col"><q-input v-model="t.min" dense outlined type="number" min="0" step="0.01" label="Min" :disable="!canWrite" @update:model-value="syncTableRates" /></div>
+                <div class="col"><q-input v-model="t.max" dense outlined type="number" min="0.01" step="0.01" label="Max" :disable="!canWrite" @update:model-value="syncTableRates" /></div>
+                <div class="col"><q-input v-model="t.rate" dense outlined type="number" min="0" step="0.01" label="Rate" :disable="!canWrite" @update:model-value="syncTableRates" /></div>
+                <div class="col-auto"><q-btn v-if="canWrite" flat dense round size="sm" icon="o_delete" color="negative" aria-label="Remove rate" @click="removeTableRate(i)" /></div>
+              </div>
+              <div v-if="tableRateError" class="text-negative text-caption">{{ tableRateError }}</div>
+              <div class="text-caption text-grey-7">An order outside every range is not offered this method.</div>
+            </template>
+
+            <div v-if="form.methodType === 'Pickup'" class="text-caption text-grey-7">
+              Used for "Pick up in store" at checkout. Which stores offer it is set on each store.
+            </div>
 
             <AppTextField v-if="form.methodType === 'FreeShipping'" v-model="form.freeShippingThreshold" label="Free over" type="number" step="0.01" placeholder="Order total for free shipping" :disable="!canWrite" />
 
@@ -137,11 +254,12 @@
                 <q-select
                   v-model="form.shipToCountries"
                   label="Ship-to countries"
-                  outlined dense multiple use-chips use-input new-value-mode="add-unique" hide-dropdown-icon
+                  outlined dense multiple use-chips use-input emit-value map-options
                   input-debounce="0"
+                  :options="countryList"
                   :disable="!canWrite"
-                  hint="ISO code (e.g. US), Enter. Leave empty for all."
-                  @new-value="(v, done) => done(String(v).trim().toUpperCase(), 'add-unique')"
+                  :hint="(form.shipToCountries || []).length ? 'Only these countries.' : 'All countries. Pick some to limit it.'"
+                  @filter="filterCountries"
                 />
               </div>
             </div>
@@ -179,11 +297,12 @@
  * form.tiersJson and per-zone override rates live in form.zoneRates, so both auto-save via the deep
  * form watch. Zone list is loaded and merged with any existing overrides.
  */
-import { ref, computed } from 'vue'
+import { ref, computed, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { usePermissions } from 'composables/usePermissions'
 import { useDetailForm } from 'composables/useDetailForm'
 import { required, maxLength } from 'validators'
+import { useAddress } from 'composables/useAddress'
 import { shippingMethodApi, shippingZoneApi, shippingMethodTypeOptions } from 'modules/shipping/api'
 import AppDetailHeader from 'components/common/AppDetailHeader.vue'
 import AppTextField from 'components/common/AppTextField.vue'
@@ -210,6 +329,35 @@ function syncTiers () {
 function addTier () { tiers.value.push({ upTo: null, rate: null }) }
 function removeTier (i) { tiers.value.splice(i, 1); syncTiers() }
 
+// Table rates (PHP): [{ min, max, rate }]. Only a complete, non-overlapping table is written to the form.
+const tableRates = ref([])
+const tableRateError = ref('')
+function parseTableRates (json) {
+  try { const a = json ? JSON.parse(json) : []; return Array.isArray(a) ? a.map((t) => ({ min: t.min ?? null, max: t.max ?? null, rate: t.rate ?? null })) : [] } catch (e) { return [] }
+}
+function syncTableRates () {
+  const rows = tableRates.value.map((t) => ({ min: num(t.min), max: num(t.max), rate: num(t.rate) }))
+  const sorted = [...rows].sort((a, b) => a.min - b.min)
+  if (rows.some((t) => t.min === null || t.max === null || t.rate === null)) tableRateError.value = 'Fill in min, max and rate on every row (saved once complete).'
+  else if (rows.some((t) => t.min < 0 || t.max < 0.01 || t.max < t.min || t.rate < 0)) tableRateError.value = 'Max must be at least min, and nothing may be negative.'
+  else if (sorted.some((t, i) => i > 0 && t.min < sorted[i - 1].max)) tableRateError.value = 'Two ranges overlap.'
+  else {
+    tableRateError.value = ''
+    form.tiersJson = sorted.length ? JSON.stringify(sorted) : null
+  }
+}
+function addTableRate () { tableRates.value.push({ min: null, max: null, rate: null }) }
+function removeTableRate (i) { tableRates.value.splice(i, 1); syncTableRates() }
+
+const { countryOptions } = useAddress()
+const countryList = ref(countryOptions)
+function filterCountries (val, update) {
+  update(() => {
+    const q = (val || '').trim().toLowerCase()
+    countryList.value = q ? countryOptions.filter((c) => c.label.toLowerCase().includes(q) || String(c.value).toLowerCase() === q) : countryOptions
+  })
+}
+
 // Size tiers (SizeBased) — [{ size, rate }] keyed by the "Shipping Package Size" option value.
 const SIZE_OPTIONS = ['Free', 'Small', 'Medium', 'Large', 'Extra Large']
 const LEGACY_SIZE_TIERS = [
@@ -235,6 +383,10 @@ function onTypeChanged (type) {
     syncSizeTiers()
   } else if (type === 'WeightBased' || type === 'PriceBased') {
     syncTiers()
+  } else if (type === 'TableRate') {
+    form.tableRateBy = form.tableRateBy || 'Weight'
+    form.tiersJson = null
+    syncTableRates()
   } else {
     form.tiersJson = null
   }
@@ -256,6 +408,21 @@ function syncZones (existing) {
 
 const isTiered = computed(() => form.methodType === 'WeightBased' || form.methodType === 'PriceBased')
 
+// The PHP built-in types get the PHP Settings → Shipping form (formerly Integrations → Shipping).
+const PHP_TYPES = ['FreeShipping', 'FlatRate', 'TableRate', 'Pickup']
+const isPhpType = computed(() => PHP_TYPES.includes(form.methodType))
+const ACTIVE_OPTIONS = [{ label: 'Enabled', value: true }, { label: 'Disabled', value: false }]
+const PER_OPTIONS = [{ label: 'Per order', value: false }, { label: 'Per item', value: true }]
+const BY_OPTIONS = [{ label: 'Weight', value: 'Weight' }, { label: 'Price', value: 'Price' }]
+const SCOPE_OPTIONS = [{ label: 'All countries', value: 'all' }, { label: 'Specific countries', value: 'specific' }]
+const minimumHint = computed(() => form.methodType === 'FreeShipping'
+  ? 'Free shipping is offered once the order total (after discounts) reaches this.'
+  : 'Hidden below this order total (after discounts).')
+
+// "All countries" is stored as an empty list, so the scope is view state: picking All clears the list.
+const shipToScope = ref('all')
+function onScopeChanged (v) { if (v === 'all') form.shipToCountries = [] }
+
 function buildPayload (f) {
   return {
     name: (f.name || '').trim(),
@@ -265,6 +432,7 @@ function buildPayload (f) {
     fflFlatRate: f.methodType === 'SizeBased' ? num(f.fflFlatRate) : null,
     internationalViaUsps: f.methodType === 'SizeBased' && !!f.internationalViaUsps,
     internationalFallbackRate: f.methodType === 'SizeBased' && f.internationalViaUsps ? num(f.internationalFallbackRate) : null,
+    tableRateBy: f.methodType === 'TableRate' ? f.tableRateBy || 'Weight' : null,
     freeShippingThreshold: f.methodType === 'FreeShipping' ? num(f.freeShippingThreshold) : null,
     tiersJson: f.tiersJson || null,
     transitDays: num(f.transitDays),
@@ -288,11 +456,14 @@ const {
   empty: {
     name: '', methodType: 'FlatRate', flatRate: null, freeShippingThreshold: null,
     tiersJson: null, transitDays: null, isEnabled: true, displayOrder: 0, zoneRates: [],
-    flatRatePerItem: false, fflFlatRate: null, internationalViaUsps: false, internationalFallbackRate: null,
+    flatRatePerItem: false, tableRateBy: null, fflFlatRate: null, internationalViaUsps: false, internationalFallbackRate: null,
     handlingFee: null, minimumOrderAmount: null, shipToCountries: []
   },
   rules: { name: { required, maxLength: maxLength(200) } },
   afterLoad: async (e) => {
+    tableRates.value = e.methodType === 'TableRate' ? parseTableRates(e.tiersJson) : []
+    tableRateError.value = ''
+    shipToScope.value = (e.shipToCountries || []).length ? 'specific' : 'all'
     if (e.methodType === 'SizeBased') { sizeTiers.value = parseSizeTiers(e.tiersJson); tiers.value = [] } else { tiers.value = parseTiers(e.tiersJson); sizeTiers.value = [] }
     await loadZones()
     syncZones(e.zoneRates || [])
@@ -300,9 +471,15 @@ const {
   resetExtra: () => {
     tiers.value = []
     sizeTiers.value = []
+    tableRates.value = []
+    shipToScope.value = 'all'
     loadZones().then(() => syncZones([]))
   }
-})</script>
+})
+
+// A PHP type has no zone-rates tab: leave it if the type changes while it is open.
+watch(isPhpType, (php) => { if (php && tab.value === 'zones') tab.value = 'general' })
+</script>
 
 <style scoped lang="scss">
 .app-detail-tabs {

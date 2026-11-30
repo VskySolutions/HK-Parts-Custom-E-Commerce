@@ -89,7 +89,7 @@ public class UspsCarrierClient : ICarrierClient, IUspsRater
         if (request.WeightKg <= 0m)
             return Array.Empty<ShippingRateOption>();
 
-        if (settings.MinimumOrderAmount is { } min && request.OrderSubtotal < min)
+        if (settings.MinimumOrderAmount is { } min && (request.MinimumOrderBasis ?? request.OrderSubtotal) < min)
             return Array.Empty<ShippingRateOption>();
 
         var destinationCountry = NormalizeCountry(request.Destination.CountryCode);
@@ -566,8 +566,9 @@ public class UspsCarrierClient : ICarrierClient, IUspsRater
                 return null;
 
             // Only known codes are sent, so a stale stored value cannot 400 every quote.
+            // The legacy First-Class / Standard Post entries are all Ground Advantage now: one quote, not three.
             var domestic = UspsMailClasses.SplitList(c.AllowedDomesticServices)
-                .Where(UspsMailClasses.Domestic.ContainsKey).ToList();
+                .Where(UspsMailClasses.Domestic.ContainsKey).DistinctBy(UspsMailClasses.NameOf).ToList();
             var international = UspsMailClasses.SplitList(c.AllowedInternationalServices)
                 .Where(UspsMailClasses.International.ContainsKey).ToList();
 

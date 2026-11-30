@@ -309,11 +309,11 @@ public class AvalaraTaxClient : ITaxProviderClient, IAvalaraTaxConnection
 
     // ---- Test connection (PHP pingTest) -------------------------------------------------------------------
 
-    public async Task<TaxConnectionTestResult> TestConnectionAsync(CancellationToken ct)
+    public async Task<TaxConnectionTestResult> TestConnectionAsync(CancellationToken ct, Guid? credentialId = null)
     {
         try
         {
-            var (credential, config) = await LoadAsync(ct);
+            var (credential, config) = await LoadAsync(ct, credentialId);
             using var doc = await SendAsync(credential, config, HttpMethod.Get, "/api/v2/utilities/ping", null,
                 "Test Connection", orderNumber: null, ct);
             var authenticated = doc.RootElement.TryGetProperty("authenticated", out var a) && a.ValueKind == JsonValueKind.True;
@@ -332,10 +332,10 @@ public class AvalaraTaxClient : ITaxProviderClient, IAvalaraTaxConnection
 
     private sealed record Credential(string BaseUrl, string AccountId, string LicenseKey, string? CompanyCode);
 
-    private async Task<(Credential Credential, TaxProviderConfiguration Config)> LoadAsync(CancellationToken ct)
+    private async Task<(Credential Credential, TaxProviderConfiguration Config)> LoadAsync(CancellationToken ct, Guid? credentialId = null)
     {
         var row = await _db.AvalaraCredentials.AsNoTracking()
-            .Where(c => c.Active)
+            .Where(c => credentialId != null ? c.Id == credentialId : c.Active)
             .OrderByDescending(c => c.UpdatedOnUtc)
             .Select(c => new { c.BaseUrl, c.AccountId, c.LicenseKey, c.CompanyCode })
             .FirstOrDefaultAsync(ct);

@@ -189,8 +189,18 @@
                   <span class="text-grey-8">Gift Certificate</span>
                   <span class="text-positive text-weight-medium">−{{ format(giftCertificate.applyAmount) }}</span>
                 </div>
-                <div v-if="giftCertificate" class="row items-center justify-between q-mb-xs">
-                  <span class="text-weight-medium">Amount due</span>
+                <!-- Legacy cart summary: Tax and Shipping read TBD until checkout prices them. -->
+                <div class="row items-center justify-between q-mb-xs">
+                  <span class="text-grey-8">Tax</span>
+                  <span>TBD</span>
+                </div>
+                <div class="row items-center justify-between q-mb-xs">
+                  <span class="text-grey-8">Shipping</span>
+                  <span>TBD</span>
+                </div>
+                <q-separator class="q-my-sm" />
+                <div class="row items-center justify-between q-mb-sm text-subtitle1">
+                  <span class="text-weight-bold">Total</span>
                   <span class="text-weight-bold">{{ format(amountDue) }}</span>
                 </div>
                 <ApplyGiftCertificate :applied="giftCertificate" collapsible class="q-mb-sm" />

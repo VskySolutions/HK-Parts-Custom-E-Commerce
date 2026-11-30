@@ -44,6 +44,7 @@ public class GetMyOrderQueryHandler : IRequestHandler<GetMyOrderQuery, OrderDto>
             .Include(o => o.Payments)
             .Include(o => o.AssignedStore)
             .Include(o => o.Shippings)
+            .Include(o => o.AttributeValues).ThenInclude(v => v.OrderAttribute)
             .AsSplitQuery()
             .FirstOrDefaultAsync(o => o.Id == request.Id && o.CustomerId == customerId, cancellationToken)
             ?? throw new NotFoundException(nameof(Order), request.Id);

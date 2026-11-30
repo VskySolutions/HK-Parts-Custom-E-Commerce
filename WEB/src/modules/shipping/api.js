@@ -43,10 +43,12 @@ export const shippingSelectionModeOptions = [
 ]
 
 export const shippingMethodTypeOptions = [
-  { label: 'Flat rate', value: 'FlatRate' },
-  { label: 'Weight-based', value: 'WeightBased' },
-  { label: 'Price-based', value: 'PriceBased' },
-  { label: 'Free shipping', value: 'FreeShipping' },
+  { label: 'Free', value: 'FreeShipping' },
+  { label: 'Flat Rate', value: 'FlatRate' },
+  { label: 'Table Rate', value: 'TableRate' },
+  { label: 'Pickup', value: 'Pickup' },
+  { label: 'Weight-based (up-to tiers)', value: 'WeightBased' },
+  { label: 'Price-based (up-to tiers)', value: 'PriceBased' },
   { label: 'Size-based (Shipping Package Size)', value: 'SizeBased' }
 ]
 

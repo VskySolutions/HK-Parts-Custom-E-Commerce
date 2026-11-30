@@ -71,6 +71,7 @@
             </div>
 
             <q-toggle v-model="form.isActive" label="Active" color="primary" class="q-mt-sm" :disable="!canWrite" />
+            <q-toggle v-model="form.freeShipping" label="Coupon activates free shipping" color="primary" class="q-mt-sm" :disable="!canWrite" />
           </q-tab-panel>
         </q-tab-panels>
 
@@ -127,6 +128,7 @@ function buildPayload (f) {
   return {
     code: (f.code || '').trim(),
     discountId: f.discountId,
+    freeShipping: !!f.freeShipping,
     usageType: f.usageType,
     maxRedemptions: f.usageType === 'Limited' ? (Number(f.maxRedemptions) || null) : null,
     startDateUtc: f.startDate || null,
@@ -143,7 +145,7 @@ const {
   entityLabel: 'coupon',
   api: couponApi,
   buildPayload,
-  empty: { code: '', discountId: null, usageType: 'SingleUse', maxRedemptions: null, startDate: '', endDate: '', isActive: true },
+  empty: { code: '', discountId: null, usageType: 'SingleUse', maxRedemptions: null, startDate: '', endDate: '', isActive: true, freeShipping: false },
   rules: { code: { required, maxLength: maxLength(64) }, discountId: { required } },
   hydrateForm: (f, e) => {
     f.startDate = toDateInput(e.startDateUtc)

@@ -216,6 +216,10 @@ export const checkoutApi = {
   },
   // Stores a buyer may collect from (AC-SHP-004.1): id, name, address, operating hours. Anonymous —
   // the choice is offered before any sign-in, and it carries no buyer identity.
+  // Pickup method settings: { available, name, handlingFee, minimumOrderAmount, shipToCountries }.
+  pickupMethod () {
+    return anonApi.get('/api/storefront/pickup-stores/method').then(unwrap)
+  },
   pickupStores () {
     return anonApi.get('/api/storefront/pickup-stores').then(unwrap)
   },

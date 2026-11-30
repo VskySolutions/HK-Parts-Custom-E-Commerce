@@ -1,6 +1,8 @@
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using HKPartsEcommerce.Application.Common.Interfaces;
+using HKPartsEcommerce.Application.Features.ShippingMethods;
+using HKPartsEcommerce.Domain.Enums;
 
 namespace HKPartsEcommerce.Application.Features.Checkout;
 
@@ -36,7 +38,7 @@ public class ListPickupStoresQueryHandler : IRequestHandler<ListPickupStoresQuer
             .Select(c => (bool?)c.PickupEnabled)
             .FirstOrDefaultAsync(cancellationToken) ?? true;
 
-        if (!pickupAllowed)
+        if (!pickupAllowed || !(await PickupMethodDto.LoadAsync(_db, cancellationToken)).Available)
             return new List<PickupStoreDto>();
 
         return await _db.Stores
@@ -58,4 +60,42 @@ public class ListPickupStoresQueryHandler : IRequestHandler<ListPickupStoresQuer
             })
             .ToListAsync(cancellationToken);
     }
+}
+
+/// <summary>
+/// The PHP "Pickup" method settings behind collect-in-store: the one <see cref="ShippingMethodType.Pickup"/> row. Without
+/// a row pickup is free and unrestricted; a switched-off row withdraws it.
+/// </summary>
+public class PickupMethodDto
+{
+    public bool Available { get; set; } = true;
+    public string Name { get; set; } = "Pickup in store";
+    public decimal HandlingFee { get; set; }
+    public decimal? MinimumOrderAmount { get; set; }
+    public List<string> ShipToCountries { get; set; } = new();
+
+    public static async Task<PickupMethodDto> LoadAsync(IApplicationDbContext db, CancellationToken ct)
+    {
+        var row = await db.ShippingMethods.AsNoTracking()
+            .Where(m => m.MethodType == ShippingMethodType.Pickup)
+            .OrderByDescending(m => m.IsEnabled).ThenBy(m => m.DisplayOrder)
+            .FirstOrDefaultAsync(ct);
+        return row is null ? new PickupMethodDto() : new PickupMethodDto
+        {
+            Available = row.IsEnabled,
+            Name = row.Name,
+            HandlingFee = row.HandlingFee ?? 0m,
+            MinimumOrderAmount = row.MinimumOrderAmount,
+            ShipToCountries = ShippingMethodRules.SplitCountries(row.ShipToCountries),
+        };
+    }
+}
+
+public record GetPickupMethodQuery : IRequest<PickupMethodDto>;
+
+public class GetPickupMethodQueryHandler : IRequestHandler<GetPickupMethodQuery, PickupMethodDto>
+{
+    private readonly IApplicationDbContext _db;
+    public GetPickupMethodQueryHandler(IApplicationDbContext db) => _db = db;
+    public Task<PickupMethodDto> Handle(GetPickupMethodQuery request, CancellationToken ct) => PickupMethodDto.LoadAsync(_db, ct);
 }

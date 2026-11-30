@@ -71,7 +71,7 @@ public class FedExCarrierClient : ICarrierClient, IFedExRater
             return Array.Empty<ShippingRateOption>();
 
         // FX-10: common eligibility.
-        if (settings.MinimumOrderAmount is { } min && request.OrderSubtotal < min)
+        if (settings.MinimumOrderAmount is { } min && (request.MinimumOrderBasis ?? request.OrderSubtotal) < min)
             return Array.Empty<ShippingRateOption>();
         var destinationCountry = NormalizeCountry(request.Destination.CountryCode);
         if (settings.ShipToCountries.Count > 0 && !settings.ShipToCountries.Contains(destinationCountry))

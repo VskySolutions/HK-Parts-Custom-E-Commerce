@@ -18,6 +18,11 @@ public class AdminOrdersController : ApiControllerBase
         [FromQuery] string? search = null, [FromQuery] string? customerType = null)
         => Ok(await Mediator.Send(new ListOrdersQuery(status, page, pageSize, search, CustomerType: customerType)));
 
+    /// <summary>Active carriers for the Create shipment / Add tracking Carrier dropdown.</summary>
+    [HttpGet("shipment-carriers")]
+    public async Task<ActionResult<List<ShipmentCarrierOptionDto>>> ShipmentCarriers()
+        => Ok(await Mediator.Send(new ListShipmentCarriersQuery()));
+
     /// <summary>Get a single order including its line items.</summary>
     [HttpGet("{id:guid}")]
     public async Task<ActionResult<OrderDto>> Get(Guid id)

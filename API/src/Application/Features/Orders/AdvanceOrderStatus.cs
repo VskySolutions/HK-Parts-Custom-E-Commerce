@@ -62,6 +62,8 @@ public class AdvanceOrderStatusCommandHandler : IRequestHandler<AdvanceOrderStat
             .FirstOrDefaultAsync(o => o.Id == request.OrderId, cancellationToken)
             ?? throw new NotFoundException(nameof(Order), request.OrderId);
 
+        OrderRefundState.EnsureNotRefunded(order);
+
         var from = order.Status;
         if (!IsValidTransition(from, target))
             throw new ConflictException($"An order in status '{from}' cannot transition to '{target}'.");
@@ -231,12 +233,14 @@ public class AdvanceOrderStatusCommandHandler : IRequestHandler<AdvanceOrderStat
     /// </summary>
     private static bool IsValidTransition(OrderStatus from, OrderStatus to) => to switch
     {
-        OrderStatus.Processing => from == OrderStatus.Pending,
-        OrderStatus.Shipped => from == OrderStatus.Processing,
+        OrderStatus.Processing => from is OrderStatus.Pending or OrderStatus.Backorder,
+        // PHP "backorder": waiting on stock, set by hand or by a payment method's default order status.
+        OrderStatus.Backorder => from is OrderStatus.Pending or OrderStatus.Processing,
+        OrderStatus.Shipped => from is OrderStatus.Processing or OrderStatus.Backorder,
         OrderStatus.Delivered => from == OrderStatus.Shipped,
         // A Payment Review order is released by the gateway status sync, never by hand; it can only be cancelled.
-        OrderStatus.Cancelled => from is OrderStatus.Pending or OrderStatus.Processing or OrderStatus.Shipped
-            or OrderStatus.PaymentReview,
+        OrderStatus.Cancelled => from is OrderStatus.Pending or OrderStatus.Processing or OrderStatus.Backorder
+            or OrderStatus.Shipped or OrderStatus.PaymentReview,
         _ => false,
     };
 }

@@ -193,4 +193,7 @@ public class Order : AuditableEntity, ISoftDeletable
 
     /// <summary>The shipping settings frozen at placement, one row per shipment (today exactly one; none for an inquiry).</summary>
     public ICollection<OrderShipping> Shippings { get; set; } = new List<OrderShipping>();
+
+    /// <summary>The buyer's answers to the order attributes (PHP parity: Order Attributes).</summary>
+    public ICollection<OrderAttributeValue> AttributeValues { get; set; } = new List<OrderAttributeValue>();
 }

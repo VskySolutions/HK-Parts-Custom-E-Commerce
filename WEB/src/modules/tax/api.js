@@ -28,10 +28,8 @@ export const taxApi = {
     return api.post(`${BASE}/zip-rates/import`, form, { headers: { 'Content-Type': 'multipart/form-data' } }).then(unwrap)
   },
 
-  // Avalara account (PHP Avalara Settings): { id, serviceUrl, accountNumber, companyCode, hasLicenseKey, isProduction }.
-  // Save sends { serviceUrl, accountNumber, licenseKey, companyCode }; a blank licenseKey keeps the key on file.
+  // Active Avalara account, read-only (edited under Integrations): { id, serviceUrl, accountNumber, companyCode, hasLicenseKey, isProduction }.
   avalaraAccount () { return api.get(`${BASE}/avalara/account`).then(unwrap) },
-  saveAvalaraAccount (payload) { return api.put(`${BASE}/avalara/account`, payload).then(unwrap) },
 
   // Avalara: { success, message }.
   testAvalara () { return api.post(`${BASE}/avalara/test`).then(unwrap) },

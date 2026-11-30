@@ -76,6 +76,14 @@
           </tr>
         </tbody>
       </table>
+
+      <!-- Order Attributes answered at checkout (PHP invoice block). -->
+      <div v-if="(inv.attributes || []).length" class="inv-panel" style="max-width: 50%; margin-top: 16px">
+        <div class="inv-panel__head">Order Attributes</div>
+        <div class="inv-panel__body">
+          <div v-for="a in inv.attributes" :key="a.orderAttributeId" style="white-space: pre-wrap"><strong>{{ a.name }}:</strong> {{ a.value }}</div>
+        </div>
+      </div>
     </div>
   </div>
 </template>

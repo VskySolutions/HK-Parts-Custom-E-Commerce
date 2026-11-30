@@ -208,7 +208,7 @@ public class RmaWorkflowTests : CatalogTestBase
         await InspectAsync(db, rma.Id, lineId, 2);
 
         _router.Fail = "Card network unavailable";
-        await Assert.ThrowsAsync<ConflictException>(() => RefundAsync(db, rma.Id));
+        await Assert.ThrowsAnyAsync<ConflictException>(() => RefundAsync(db, rma.Id));
 
         using (var check = NewContext())
         {
@@ -283,7 +283,8 @@ public class RmaWorkflowTests : CatalogTestBase
         Assert.Equal(RmaResolution.StoreCredit, done.Resolution);
         Assert.Equal(59.40m, done.StoreCreditIssued); // 54.00 + 10 %
         Assert.Equal(59.40m, await new StoreCreditService(db).GetBalanceAsync(s.CustomerId));
-        Assert.Equal(0m, db.PaymentRecords.AsNoTracking().Single(p => p.Id == s.PaymentId).RefundedAmount);
+        // The credited money is booked on the payment, so it cannot be refunded to the card as well.
+        Assert.Equal(54m, db.PaymentRecords.AsNoTracking().Single(p => p.Id == s.PaymentId).RefundedAmount);
     }
 
     [Fact]

@@ -435,6 +435,7 @@
                   :required="!isInquiry"
                   :show-company="false"
                   :show-phone="false"
+                  :disallowed-countries="shippingDisallowed"
                 />
                 <q-toggle
                   v-if="!isPickup && !contactOnly && !fflOnly && isAuthed"
@@ -533,6 +534,7 @@
                   required
                   :show-company="false"
                   :show-phone="false"
+                  :disallowed-countries="billingDisallowed"
                 />
               </template>
 
@@ -636,6 +638,20 @@
         </q-banner>
 
         <!-- "We suggest: …" (address verification AV-13): the provider corrected the delivery address. -->
+        <!-- FortisPay hosted pay form -->
+        <q-dialog v-model="fortisOpen" persistent>
+          <q-card style="width: 560px; max-width: 96vw">
+            <q-card-section class="row items-center q-pb-none">
+              <div class="text-h6">Card payment</div>
+              <q-space />
+              <q-btn flat round dense icon="o_close" aria-label="Close" :disable="confirming" @click="closeFortis" />
+            </q-card-section>
+            <q-card-section>
+              <iframe v-if="fortisUrl" ref="fortisFrame" :src="fortisUrl" title="FortisPay" frameborder="0" style="width: 100%; height: 560px" />
+            </q-card-section>
+          </q-card>
+        </q-dialog>
+
         <q-dialog v-model="suggestionOpen" persistent>
           <q-card style="width: 520px; max-width: 92vw">
             <q-card-section class="text-h6">Check your delivery address</q-card-section>
@@ -788,28 +804,15 @@
               <div v-else class="text-body2 text-negative q-mb-sm">
                 No delivery options are available to your selected FFL dealer. Please choose another dealer or contact us.
               </div>
-              <div v-if="fflQuote.addOns && fflQuote.shippingOptions.length" class="q-mb-sm">
-                <q-checkbox
-                  v-if="fflQuote.addOns.signatureAvailable"
-                  :model-value="fflRequireSignature"
-                  dense
-                  class="q-mb-xs full-width"
-                  :disable="quoting"
-                  @update:model-value="onFflAddOnChange('signature', $event)"
-                >
-                  Require signature on delivery <span class="text-grey-7">(+{{ format(fflQuote.addOns.signatureFee) }})</span>
-                </q-checkbox>
-                <q-checkbox
-                  v-if="fflQuote.addOns.insuranceAvailable"
-                  :model-value="fflInsure"
-                  dense
-                  class="full-width"
-                  :disable="quoting"
-                  @update:model-value="onFflAddOnChange('insurance', $event)"
-                >
-                  Shipping insurance <span class="text-grey-7">(+{{ format(fflQuote.addOns.insuranceFee) }}, declared value {{ format(fflQuote.addOns.declaredValue) }})</span>
-                </q-checkbox>
-              </div>
+              <ShippingAddOnFields
+                v-if="fflQuote.addOns && fflQuote.shippingOptions.length"
+                class="q-mt-sm q-mb-sm"
+                :add-ons="fflQuote.addOns"
+                :signature="fflRequireSignature"
+                :insurance="fflInsure"
+                :disable="quoting"
+                @change="onFflAddOnChange"
+              />
               <template v-if="fflQuote.hasNonFflItems">
                 <q-separator class="q-my-sm" />
                 <div class="text-body2 text-weight-bold q-mb-xs">
@@ -899,27 +902,15 @@
             <!-- Shipping add-ons (SR-80/81): priced by the server on every quote and charged on top of the method. -->
             <div v-if="shippingAddOns && shippingOptions.length" class="q-mt-md">
               <q-separator class="q-mb-sm" />
-              <div class="text-body2 text-weight-medium q-mb-xs">Delivery options</div>
-              <q-checkbox
-                v-if="shippingAddOns.signatureAvailable"
-                :model-value="requireSignature"
-                dense
-                class="q-mb-xs full-width"
+              <ShippingAddOnFields
+                class="q-mt-sm"
+                :add-ons="shippingAddOns"
+                :signature="requireSignature"
+                :insurance="insureShipment"
                 :disable="quoting"
-                @update:model-value="onAddOnChange('signature', $event)"
-              >
-                Require signature on delivery <span class="text-grey-7">(+{{ format(shippingAddOns.signatureFee) }})</span>
-              </q-checkbox>
-              <q-checkbox
-                v-if="shippingAddOns.insuranceAvailable"
-                :model-value="insureShipment"
-                dense
-                class="full-width"
-                :disable="quoting"
-                @update:model-value="onAddOnChange('insurance', $event)"
-              >
-                Shipping insurance <span class="text-grey-7">(+{{ format(shippingAddOns.insuranceFee) }}, declared value {{ format(shippingAddOns.declaredValue) }})</span>
-              </q-checkbox>
+                show-schedule
+                @change="onAddOnChange"
+              />
             </div>
           </q-card-section>
         </q-card>
@@ -1161,6 +1152,49 @@
               </template>
             </div>
 
+            <!-- Purchase order: the number is required, payment follows later -->
+            <div v-if="paymentMethod === 'PurchaseOrder'" class="q-mt-md">
+              <q-input v-model="poNumber" outlined dense maxlength="50" label="PO Number *" lazy-rules :rules="[(v) => !!(v || '').trim() || 'PO number is required']" />
+            </div>
+
+            <!-- CardPointe: card, expiry and CVV are entered in CardPointe's own frame -->
+            <div v-if="paymentMethod === 'CardPointe'" class="q-mt-md">
+              <q-banner v-if="cardPointeConfig && !cardPointeConfig.configured" dense class="bg-red-1 text-negative rounded-borders">
+                Card payment isn't fully set up. Please choose another payment method.
+              </q-banner>
+              <template v-else-if="cardPointeConfig">
+                <div class="sf-card-fields">
+                  <div class="sf-card-fields__title">Card details</div>
+                  <!-- a re-drawn frame is empty, so an earlier token must not be reused -->
+                  <iframe ref="cardPointeFrame" @load="cardPointe.reset()" :src="cardPointeConfig.tokenizerUrl" title="Card details" frameborder="0" scrolling="no" class="sf-card-fields__frame" style="height: 220px" />
+                  <div v-if="cardPointeError" class="text-negative text-caption">{{ cardPointeError }}</div>
+                </div>
+              </template>
+            </div>
+
+            <!-- Hosted PCI: card number and CVV in Hosted PCI's frame, the rest here -->
+            <div v-if="paymentMethod === 'HostedPci'" class="q-mt-md">
+              <q-banner v-if="hostedPciConfig && !hostedPciConfig.configured" dense class="bg-red-1 text-negative rounded-borders">
+                Card payment isn't fully set up. Please choose another payment method.
+              </q-banner>
+              <template v-else-if="hostedPciConfig">
+                <div class="sf-card-fields">
+                  <div class="sf-card-fields__title">Card details</div>
+                  <q-select v-model="hostedPciCard.cardType" outlined dense label="Card type *" :options="hostedPciConfig.acceptedCardTypes" class="q-mb-sm" />
+                  <!-- card number and CVV: Hosted PCI's frame, restyled to match once it loads -->
+                  <iframe ref="hostedPciFrame" @load="hostedPci.styleFrame()" :src="hostedPciFrameUrl" title="Card number and CVV" frameborder="0" scrolling="no" class="sf-card-fields__frame" style="height: 80px" />
+                  <div class="row q-col-gutter-sm">
+                    <div class="col-6">
+                      <q-select v-model="hostedPciCard.expMonth" outlined dense label="Expiry month *" :options="expMonths" />
+                    </div>
+                    <div class="col-6">
+                      <q-select v-model="hostedPciCard.expYear" outlined dense label="Expiry year *" :options="expYears" />
+                    </div>
+                  </div>
+                </div>
+              </template>
+            </div>
+
             <div v-if="paymentMethods.length" class="row items-center text-caption text-grey-6 q-mt-sm no-wrap">
               <q-icon name="o_lock" size="16px" class="q-mr-xs" />
               Payments are processed securely — the storefront never stores your card details.
@@ -1286,7 +1320,8 @@
                     <template v-if="shippingIntegrationName"><br>Rates are calculated by {{ shippingIntegrationName }}.</template>
                   </SummaryHint>
                 </span>
-                <span>{{ format(quote.shippingTotal) }}</span>
+                <!-- Legacy summary: Shipping reads TBD until a method is chosen. -->
+                <span>{{ shippingKnown ? format(quote.shippingTotal) : 'TBD' }}</span>
               </div>
               <div
                 v-if="shippingAddOnTotal > 0"
@@ -1397,9 +1432,25 @@
               quote we send you.
             </div>
 
-            <div v-else class="text-caption text-grey-6 q-mt-sm">
-              Shipping and taxes are calculated once your address is complete.
-            </div>
+            <!-- Before the first quote: the legacy summary's Tax / Shipping "TBD" rows and the running total. -->
+            <template v-else>
+              <div class="row items-center justify-between q-mb-xs">
+                <span class="text-grey-8">Tax</span>
+                <span>TBD</span>
+              </div>
+              <div class="row items-center justify-between q-mb-xs">
+                <span class="text-grey-8">Shipping</span>
+                <span>TBD</span>
+              </div>
+              <q-separator class="q-my-sm" />
+              <div class="row items-center justify-between text-subtitle1 text-weight-bold">
+                <span>Total</span>
+                <span>{{ format(preQuoteTotal) }}</span>
+              </div>
+              <div class="text-caption text-grey-6 q-mt-sm">
+                Shipping and taxes are calculated once your address is complete.
+              </div>
+            </template>
 
             <!-- Submit request (REQ-INQ-001) -->
             <template v-if="isInquiry">
@@ -1435,6 +1486,32 @@
             </template>
 
             <template v-else>
+
+            <!-- Order Attributes (PHP parity): the admin's extra questions; required ones are checked again by the server. -->
+            <div v-if="quote && orderAttributes.length" ref="orderAttributesRef" class="q-mt-md column q-gutter-sm">
+              <template v-for="a in orderAttributes" :key="a.id">
+                <q-select
+                  v-if="a.type === 'Dropdown'"
+                  v-model="attributeAnswers[a.id]"
+                  :options="a.choices.map((c) => c.value)"
+                  :label="a.isRequired ? `${a.name} *` : a.name"
+                  :error="attributesAttempted && a.isRequired && !answerOf(a)"
+                  :error-message="`${a.name} is required`"
+                  dense outlined clearable
+                />
+                <q-input
+                  v-else
+                  v-model="attributeAnswers[a.id]"
+                  :type="a.type === 'TextArea' ? 'textarea' : 'text'"
+                  :autogrow="a.type === 'TextArea'"
+                  :maxlength="a.type === 'TextArea' ? 2000 : 255"
+                  :label="a.isRequired ? `${a.name} *` : a.name"
+                  :error="attributesAttempted && a.isRequired && !answerOf(a)"
+                  :error-message="`${a.name} is required`"
+                  dense outlined
+                />
+              </template>
+            </div>
 
             <!-- Terms and conditions (SH-40): required by the checkout settings; enforced again by the server. -->
             <div v-if="quote && termsRequired" ref="termsRef" class="q-mt-md">
@@ -1535,6 +1612,7 @@ import ApplyGiftCertificate from 'modules/storefront/components/ApplyGiftCertifi
 import FflDealerPanel from 'modules/storefront/components/FflDealerPanel.vue'
 import CheckoutMethodPanel from 'modules/storefront/components/CheckoutMethodPanel.vue'
 import GuestCreateAccountCard from 'modules/storefront/components/GuestCreateAccountCard.vue'
+import ShippingAddOnFields from 'modules/storefront/components/ShippingAddOnFields.vue'
 import { isPossiblePhoneNumber } from 'libphonenumber-js'
 import { emptyAddress, useAddress } from 'composables/useAddress'
 import { checkoutApi } from 'modules/storefront/api'
@@ -1543,6 +1621,8 @@ import {
 } from 'modules/storefront/composables/paymentValidation'
 import { pointsApi } from 'modules/storefront/checkout-extras-api'
 import { customerAuthApi, accountApi } from 'modules/storefront/account-api'
+import { useCountrySettings } from 'modules/storefront/composables/useCountrySettings'
+import { useOrderAttributes } from 'modules/storefront/composables/useOrderAttributes'
 import { useCustomerAuthStore } from 'stores/customerAuth'
 import { useCart } from 'modules/storefront/composables/useCart'
 import { useCurrency } from 'modules/storefront/composables/useCurrency'
@@ -1550,14 +1630,22 @@ import { useRecaptcha } from 'modules/storefront/composables/useRecaptcha'
 import { useCommerceMode } from 'modules/storefront/composables/useCommerceMode'
 import { useSquarePayment } from 'modules/storefront/composables/useSquarePayment'
 import { useAuthorizeNetPayment } from 'modules/storefront/composables/useAuthorizeNetPayment'
+import { useCardPointePayment, useHostedPciPayment } from 'modules/storefront/composables/useHostedCardPayment'
+import { openAffirm } from 'modules/storefront/composables/useAffirm'
 import { useNotify } from 'composables/useNotify'
 import { getApiErrorMessage } from 'services/api'
 
 const { sessionId, cart, items, subtotal, appliedCouponCode, loading, refresh } = useCart()
 const { format, load: loadCurrencies } = useCurrency()
 const { getToken: getRecaptchaToken } = useRecaptcha()
+// Country Settings: switched-off billing / shipping countries (hidden in the forms, refused at placement).
+const { billingDisallowed, shippingDisallowed, billingAllowed, shippingAllowed } = useCountrySettings()
+// Order Attributes: the extra questions answered on the last step (answers keyed by attribute id).
+const { attributes: orderAttributes } = useOrderAttributes()
 const square = useSquarePayment()
 const authNet = useAuthorizeNetPayment()
+const cardPointe = useCardPointePayment()
+const hostedPci = useHostedPciPayment()
 const notify = useNotify()
 const router = useRouter()
 const route = useRoute()
@@ -1574,22 +1662,31 @@ const addr = ref(emptyAddress())
 
 // ---- Fulfilment: deliver, or collect from a store (AC-SHP-004.1) --------------------------------
 // Pickup skips routing and carrier rates entirely: the server fulfils at the chosen store and prices a
-// single zero-cost "Pickup in store" option, so there is no delivery address to collect — only who is
+// single pickup option (its handling fee, none by default), so there is no delivery address to collect — only who is
 // collecting. The choice is only offered when at least one store actually opts in to pickup.
 const pickupStores = ref([])
 const fulfilment = ref('deliver')
 const pickupStoreId = ref(null)
 const isPickup = computed(() => fulfilment.value === 'pickup')
 // An FFL-only cart must ship to the buyer's FFL dealer, so collecting in store is not offered for it.
-const pickupOffered = computed(() => pickupStores.value.length > 0 && !fflShipsToDealer.value)
-const fulfilmentOptions = [
-  { label: 'Deliver to me', value: 'deliver', icon: 'o_local_shipping' },
-  { label: 'Pick up in store', value: 'pickup', icon: 'o_storefront' }
-]
+const pickupMethod = ref(null)
+const pickupOffered = computed(() => pickupStores.value.length > 0 && !fflShipsToDealer.value &&
+  subtotal.value >= (pickupMethod.value?.minimumOrderAmount || 0))
+const fulfilmentOptions = computed(() => {
+  const m = pickupMethod.value
+  const fee = m?.handlingFee > 0 ? ` (+${format(m.handlingFee)})` : ''
+  return [
+    { label: 'Deliver to me', value: 'deliver', icon: 'o_local_shipping' },
+    { label: (m?.name || 'Pick up in store') + fee, value: 'pickup', icon: 'o_storefront' }
+  ]
+})
+// The cart dropped below the pickup minimum: back to delivery.
+watch(pickupOffered, (offered) => { if (!offered && fulfilment.value === 'pickup') fulfilment.value = 'deliver' })
 
 async function loadPickupStores () {
   try {
-    const stores = await checkoutApi.pickupStores()
+    const [stores, method] = await Promise.all([checkoutApi.pickupStores(), checkoutApi.pickupMethod().catch(() => null)])
+    pickupMethod.value = method
     pickupStores.value = Array.isArray(stores) ? stores : []
     // Pre-select the only store rather than making the buyer click the one choice available.
     if (pickupStores.value.length === 1) pickupStoreId.value = pickupStores.value[0].id
@@ -1794,6 +1891,7 @@ const billingMissing = computed(() => {
   const fflUs = fflVisible.value
   if (billingUsesShipping.value) {
     // The delivery address is checked by the contact step; only the FFL US-billing rule applies here.
+    if (addr.value.countryCode && !billingAllowed(addr.value.countryCode)) return ['address in a country we accept for billing']
     return fflUs && addr.value.countryCode && addr.value.countryCode !== 'US'
       ? ['address in the United States (required for FFL items)']
       : []
@@ -1810,6 +1908,7 @@ const billingMissing = computed(() => {
   const zip = (a.postalCode || '').trim()
   if (!zip) m.push(zipLabel)
   else if (a.countryCode && !postalValid(a.countryCode, zip)) m.push(`a valid ${zipLabel}`)
+  if (a.countryCode && !billingAllowed(a.countryCode)) m.push('address in a country we accept for billing')
   if (fflUs && a.countryCode && a.countryCode !== 'US') m.push('address in the United States (required for FFL items)')
   return m
 })
@@ -1910,6 +2009,8 @@ const missingFields = computed(() => {
   const zip = (a.postalCode || '').trim()
   if (!zip) m.push(zipLabel)
   else if (a.countryCode && !postalValid(a.countryCode, zip)) m.push(`a valid ${zipLabel}`)
+  // Country Settings: a switched-off shipping country (e.g. from a saved address).
+  if (a.countryCode && !shippingAllowed(a.countryCode)) m.push('a country we ship to')
   return m
 })
 const requiredComplete = computed(() => missingFields.value.length === 0)
@@ -2087,6 +2188,12 @@ const selectedFflMethodId = ref(null)
 const fflRequireSignature = ref(false)
 const fflInsure = ref(false)
 const fflQuote = computed(() => quote.value?.ffl || null)
+// The summary prints a shipping amount only once there is one to print: collection, or a method chosen for
+// a shipment (the buyer's own, or the FFL one). Until then it reads TBD, as on the legacy site.
+const shippingKnown = computed(() =>
+  isPickup.value || !!selectedShipping.value || !!fflQuote.value?.selectedMethodId)
+// Total before the first quote: the cart's amount due (subtotal less any gift certificate).
+const preQuoteTotal = computed(() => cart.value?.amountDue ?? subtotal.value)
 // Every shippable line needs a dealer: the whole order ships to the dealer, so the buyer's own delivery
 // address is not collected and the dealer's premise address is sent as the ship-to.
 // Independent of the fulfilment choice, so it can also withdraw the pickup option.
@@ -2502,7 +2609,12 @@ const PAYMENT_METHOD_META = {
   Razorpay: { label: 'Razorpay', icon: 'o_payment', hint: 'Cards, UPI, netbanking & wallets' },
   Square: { label: 'Square', icon: 'o_qr_code_2', hint: 'Secure card payment via Square' },
   AuthorizeNet: { label: 'Authorize.Net', icon: 'o_credit_score', hint: 'Secure card payment' },
-  BankTransfer: { label: 'Bank transfer', icon: 'o_account_balance', hint: 'Transfer to our bank account; we confirm once received' }
+  BankTransfer: { label: 'Bank transfer', icon: 'o_account_balance', hint: 'Transfer to our bank account; we confirm once received' },
+  PurchaseOrder: { label: 'Purchase Order', icon: 'o_request_quote', hint: 'Pay later with your PO number' },
+  Affirm: { label: 'Affirm', icon: 'o_calendar_month', hint: 'Pay over time with Affirm' },
+  HostedPci: { label: 'Credit Card', icon: 'o_credit_card', hint: 'Secure card payment' },
+  FortisPay: { label: 'Credit Card', icon: 'o_credit_card', hint: 'Secure card payment via FortisPay' },
+  CardPointe: { label: 'Credit Card', icon: 'o_credit_card', hint: 'Secure card payment via CardPointe' }
 }
 // The quote reports each offered method with its live/sandbox mode: { method, isProduction }
 // (isProduction is null for manual methods like COD/Bank transfer, which have no gateway environment).
@@ -2646,6 +2758,38 @@ async function ensureAuthNetSdk () {
 }
 watch([paymentMethod, canCollectDetails], ensureAuthNetSdk)
 
+// ---- Purchase order, CardPointe, Hosted PCI ---------------------------------
+const poNumber = ref('')
+const { config: cardPointeConfig, frame: cardPointeFrame, token: cardPointeToken, error: cardPointeError } = cardPointe
+const { config: hostedPciConfig, frame: hostedPciFrame } = hostedPci
+const hostedPciFrameUrl = computed(() => (hostedPciConfig.value ? hostedPci.frameUrl() : null))
+const hostedPciCard = ref({ cardType: null, expMonth: null, expYear: null })
+const expMonths = Array.from({ length: 12 }, (_, i) => String(i + 1).padStart(2, '0'))
+const expYears = Array.from({ length: 11 }, (_, i) => String(new Date().getFullYear() + i))
+watch([paymentMethod, canCollectDetails, wizardStep], () => {
+  if (paymentMethod.value === 'CardPointe') cardPointe.load()
+  if (paymentMethod.value === 'HostedPci') hostedPci.load()
+}, { immediate: true })
+onMounted(() => window.addEventListener('message', cardPointe.onMessage))
+onBeforeUnmount(() => window.removeEventListener('message', cardPointe.onMessage))
+
+// What is still missing for the chosen method ('' = nothing).
+const methodDetailsMissing = computed(() => {
+  if (payWithGiftCertificate.value || noPaymentRequired.value) return ''
+  switch (paymentMethod.value) {
+    case 'PurchaseOrder': return poNumber.value.trim() ? '' : 'Enter your PO number'
+    case 'CardPointe':
+      if (cardPointeConfig.value && !cardPointeConfig.value.configured) return 'Choose another payment method'
+      return cardPointeToken.value ? '' : 'Enter valid card details'
+    case 'HostedPci': {
+      if (hostedPciConfig.value && !hostedPciConfig.value.configured) return 'Choose another payment method'
+      const c = hostedPciCard.value
+      return hostedPciConfig.value && c.cardType && c.expMonth && c.expYear ? '' : 'Choose your card type and expiry date'
+    }
+    default: return ''
+  }
+})
+
 // Load the signed-in buyer's reward-points balance. A missing/disabled programme (404/501) simply leaves the
 // balance at 0 so the loyalty UI never shows — never a red error on the checkout.
 async function loadPoints () {
@@ -2724,11 +2868,13 @@ const canPlace = computed(
     (!quote.value.ffl || (!!quote.value.ffl.dealer && !!selectedFflMethodId.value)) &&
     (payWithGiftCertificate.value || noPaymentRequired.value || !!paymentMethod.value) &&
     billingMissing.value.length === 0 &&
+    orderAttributesMissing.value.length === 0 &&
     !squareNotConfigured.value &&
     !authNetNotConfigured.value &&
     // Card / bank fields live outside the q-form, so check them here (and again before tokenizing).
     (paymentMethod.value !== 'AuthorizeNet' || payWithGiftCertificate.value || noPaymentRequired.value ||
       authNetDetailsValid(authNetInstrument.value, authNetCard.value, authNetBank.value)) &&
+    !methodDetailsMissing.value &&
     // Placed from the last step only, after every panel was confirmed in turn.
     wizardStep.value === 'shipping' &&
     !placing.value
@@ -2767,7 +2913,7 @@ const stepDone = computed(() => {
     billing: billingMissing.value.length === 0 && (!billingUsesShipping.value || !!shippingAddressText.value),
     ffl: fflDealerChosen.value,
     shipping: shippingChosen,
-    payment: !!paymentMethod.value && !paymentDetailsIncomplete.value &&
+    payment: !!paymentMethod.value && !paymentDetailsIncomplete.value && !methodDetailsMissing.value &&
       !squareNotConfigured.value && !authNetNotConfigured.value
   }
 })
@@ -2817,6 +2963,8 @@ const placeBlockers = computed(() => {
         b.push({ key: 'pay', text: 'Choose a payment method', target: 'payment' })
       } else if (squareNotConfigured.value || authNetNotConfigured.value) {
         b.push({ key: 'pay-setup', text: 'Choose another payment method', target: 'payment' })
+      } else if (methodDetailsMissing.value) {
+        b.push({ key: 'pay-details', text: methodDetailsMissing.value, target: 'payment' })
       } else if (paymentDetailsIncomplete.value) {
         b.push({
           key: 'pay-details',
@@ -2827,6 +2975,9 @@ const placeBlockers = computed(() => {
     }
     if (termsRequired.value && !termsAccepted.value) {
       b.push({ key: 'terms', text: 'Tick the terms and conditions box above', target: 'terms' })
+    }
+    if (orderAttributesMissing.value.length) {
+      b.push({ key: 'attributes', text: `Answer ${joinList(orderAttributesMissing.value)}`, target: 'attributes' })
     }
   }
   // Everything is filled in, but the buyer is still on an earlier step (e.g. went Back): send them forward.
@@ -3034,6 +3185,7 @@ const contactCardRef = ref(null)
 const shippingCardRef = ref(null)
 const paymentCardRef = ref(null)
 const termsRef = ref(null)
+const orderAttributesRef = ref(null)
 async function scrollToSection (target) {
   // Open the step that holds the section first (clamped to the first incomplete step).
   if (!isInquiry.value && target !== 'terms') {
@@ -3046,7 +3198,8 @@ async function scrollToSection (target) {
   }
   if (target === 'ffl') return scrollToFflPanel()
   if (target === 'billing') billingAttempted.value = true
-  const r = { contact: contactCardRef, billing: billingCardRef, shipping: shippingCardRef, payment: paymentCardRef, terms: termsRef }[target]
+  if (target === 'attributes') attributesAttempted.value = true
+  const r = { contact: contactCardRef, billing: billingCardRef, shipping: shippingCardRef, payment: paymentCardRef, terms: termsRef, attributes: orderAttributesRef }[target]
   const el = r?.value?.$el || r?.value
   if (!el || !el.scrollIntoView) return
   el.scrollIntoView({ behavior: 'smooth', block: 'center' })
@@ -3134,6 +3287,16 @@ async function placeOrder () {
         return
       }
     }
+    if (paymentMethod.value === 'CardPointe') paymentToken = cardPointeToken.value
+    if (paymentMethod.value === 'HostedPci') {
+      try {
+        paymentToken = JSON.stringify({ ...(await hostedPci.tokenize()), ...hostedPciCard.value })
+      } catch (e) {
+        placeError.value = e.message
+        notify.error(placeError.value)
+        return
+      }
+    }
     // reCAPTCHA token for the guest-checkout form (no-op when reCAPTCHA is disabled/unconfigured).
     const recaptchaToken = await getRecaptchaToken('guestCheckout')
     const result = await checkoutApi.place({
@@ -3144,6 +3307,7 @@ async function placeOrder () {
       selectedShippingMethodId: selectedShippingMethodId.value,
       paymentMethod: paymentMethod.value,
       paymentToken,
+      poNumber: paymentMethod.value === 'PurchaseOrder' ? poNumber.value.trim() : null,
       // Only Authorize.Net distinguishes instruments; 'BankAccount' selects the ACH/eCheck path server-side.
       paymentInstrument:
         paymentMethod.value === 'AuthorizeNet' && authNetInstrument.value === 'ach' ? 'BankAccount' : null,
@@ -3219,13 +3383,24 @@ function shownPrices () {
     expectedShippingTotal: quote.value ? quote.value.shippingTotal : null,
     expectedTotal: quote.value ? quote.value.total : null,
     // SH-41 / PY-13: the server refuses the placement without it when terms are required.
-    termsAccepted: termsAccepted.value
+    termsAccepted: termsAccepted.value,
+    // Order Attributes: one answer per question the buyer filled in.
+    orderAttributes: orderAttributes.value
+      .map((a) => ({ orderAttributeId: a.id, value: answerOf(a) }))
+      .filter((x) => x.value)
   }
 }
 
 // ---- Terms, checkout lock and session (checkout settings) -----------------
 const termsAccepted = ref(false)
 const termsRequired = computed(() => !!quote.value?.termsRequired)
+
+// ---- Order Attributes ----
+const attributeAnswers = ref({})
+const attributesAttempted = ref(false)
+function answerOf (a) { return String(attributeAnswers.value[a.id] ?? '').trim() }
+// Names of the required questions still unanswered.
+const orderAttributesMissing = computed(() => orderAttributes.value.filter((a) => a.isRequired && !answerOf(a)).map((a) => a.name))
 
 // The cart was idle too long (CHECKOUT_EXPIRED), a low-stock item is held by another buyer (CHECKOUT_LOCKED), or an
 // item is short of stock (OUT_OF_STOCK, PHP parity: "We are sorry, but some item(s) in your cart are now out of
@@ -3297,6 +3472,8 @@ function loadRazorpayScript () {
 // and its result is verified server-side in confirmClientPayment. The order stays pending until then.
 async function openClientPaymentWidget (placeResult) {
   const cp = placeResult.clientPayment
+  if (cp?.provider === 'affirm') return payWithAffirm(placeResult)
+  if (cp?.provider === 'fortispay') return openFortis(placeResult)
   if (!cp || cp.provider !== 'razorpay') {
     placeError.value = 'This payment method is not supported here. Please choose another.'
     notify.error(placeError.value)
@@ -3324,7 +3501,11 @@ async function openClientPaymentWidget (placeResult) {
     },
     handler (response) {
       // Buyer completed payment — verify + capture server-side.
-      confirmClientPayment(placeResult.orderId, response)
+      confirmClientPayment(placeResult.orderId, {
+        razorpay_payment_id: response.razorpay_payment_id,
+        razorpay_order_id: response.razorpay_order_id,
+        razorpay_signature: response.razorpay_signature
+      })
     },
     modal: {
       // Buyer dismissed the widget without paying — the order stays pending and is retryable.
@@ -3347,16 +3528,54 @@ async function openClientPaymentWidget (placeResult) {
   rzp.open()
 }
 
+// Affirm: the buyer applies in Affirm's window; the token it returns is authorized and checked server-side.
+async function payWithAffirm (placeResult) {
+  const back = window.location.origin + route.path + '?order=' + encodeURIComponent(placeResult.orderId)
+  try {
+    const token = await openAffirm(placeResult.clientPayment, { confirm: back, cancel: back + '&cancelled=1' })
+    if (token) await confirmClientPayment(placeResult.orderId, { checkout_token: token })
+    else retryState.value = { orderId: placeResult.orderId, message: 'Your Affirm payment was not completed. You can try again.' }
+  } catch (e) {
+    retryState.value = { orderId: placeResult.orderId, message: e.message || 'Affirm could not be opened.' }
+  }
+}
+
+// FortisPay: the hosted pay form reports the finished transaction; the server reads it back from FortisPay.
+const fortisOpen = ref(false)
+const fortisUrl = ref(null)
+const fortisFrame = ref(null)
+let fortisOrderId = null
+function openFortis (placeResult) {
+  fortisOrderId = placeResult.orderId
+  fortisUrl.value = placeResult.clientPayment.data.url
+  fortisOpen.value = true
+}
+async function finishFortis (data) {
+  if (confirming.value || !fortisOrderId) return
+  const orderId = fortisOrderId
+  fortisOrderId = null
+  fortisOpen.value = false
+  fortisUrl.value = null
+  await confirmClientPayment(orderId, data)
+}
+// Closed by hand: the payment may still have gone through, so ask the server before offering a retry.
+function closeFortis () { return finishFortis({}) }
+function onFortisMessage (e) {
+  if (!fortisUrl.value || e.origin !== new URL(fortisUrl.value).origin || e.source !== fortisFrame.value?.contentWindow) return
+  let data = e.data
+  try { if (typeof data === 'string') data = JSON.parse(data) } catch (err) { return }
+  const id = data?.id || data?.transaction?.id
+  if (id) finishFortis({ id: String(id) })
+}
+onMounted(() => window.addEventListener('message', onFortisMessage))
+onBeforeUnmount(() => window.removeEventListener('message', onFortisMessage))
+
 // Verifies an on-site widget result server-side (signature + capture) and finalizes on success.
 async function confirmClientPayment (orderId, response) {
   confirming.value = true
   placeError.value = ''
   try {
-    const result = await checkoutApi.confirmClientPayment(orderId, {
-      razorpay_payment_id: response.razorpay_payment_id,
-      razorpay_order_id: response.razorpay_order_id,
-      razorpay_signature: response.razorpay_signature
-    })
+    const result = await checkoutApi.confirmClientPayment(orderId, response)
     if (result && result.success) {
       retryState.value = null
       orderResult.value = result
@@ -3385,10 +3604,17 @@ async function handlePaymentReturn () {
   delete cleanQuery.order
   delete cleanQuery.session_id
   delete cleanQuery.cancelled
+  delete cleanQuery.checkout_token
   router.replace({ query: cleanQuery }).catch(() => {})
 
   if (q.cancelled) {
     retryState.value = { orderId, message: 'Your payment was cancelled before it completed.' }
+    return
+  }
+
+  // Affirm may return by redirect instead of its window.
+  if (q.checkout_token) {
+    await confirmClientPayment(orderId, { checkout_token: String(q.checkout_token) })
     return
   }
 
@@ -3463,6 +3689,25 @@ onMounted(() => {
 </script>
 
 <style scoped lang="scss">
+/* Card entry of the hosted-frame gateways (CardPointe, Hosted PCI): one bordered panel holding the frame and our fields. */
+.sf-card-fields {
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  border-radius: 6px;
+  padding: 12px 14px;
+  background: #fff;
+}
+.sf-card-fields__title {
+  font-size: 13px;
+  font-weight: 600;
+  color: #424242;
+  margin-bottom: 10px;
+}
+.sf-card-fields__frame {
+  display: block;
+  width: 100%;
+  border: 0;
+  background: transparent;
+}
 .address-choice {
   border: 1px solid rgba(0, 0, 0, 0.12);
   border-radius: 6px;

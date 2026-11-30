@@ -104,6 +104,84 @@ public sealed class AuthorizeNetCredentialConfig : IntegrationCredentialConfig<A
     }
 }
 
+/// <summary>Shared columns of the PHP payment methods (display name, limits, groups, status, transaction type).</summary>
+public abstract class PaymentMethodCredentialConfig<T> : IntegrationCredentialConfig<T> where T : PaymentMethodCredentialBase
+{
+    protected override void ConfigureFields(EntityTypeBuilder<T> b)
+    {
+        b.Property(x => x.DisplayName).HasMaxLength(100);
+        b.Property(x => x.TransactionType).HasMaxLength(20);
+        b.Property(x => x.MinOrderAmount).HasPrecision(18, 2);
+        b.Property(x => x.MaxOrderAmount).HasPrecision(18, 2);
+        b.Property(x => x.AllowedCustomerGroupIds).HasMaxLength(2000);
+        b.Property(x => x.DefaultOrderStatus).HasMaxLength(20);
+        b.Ignore(x => x.IsConfigured);
+    }
+}
+
+public sealed class PurchaseOrderCredentialConfig : PaymentMethodCredentialConfig<PurchaseOrderCredential>
+{
+    protected override string TableName => "Credentials_PurchaseOrder";
+}
+
+public sealed class AffirmCredentialConfig : PaymentMethodCredentialConfig<AffirmCredential>
+{
+    protected override string TableName => "Credentials_Affirm";
+    protected override void ConfigureFields(EntityTypeBuilder<AffirmCredential> b)
+    {
+        base.ConfigureFields(b);
+        b.Property(x => x.PublicKey).HasMaxLength(200);
+        b.Property(x => x.BaseUrl).HasMaxLength(500);
+        b.Property(x => x.JsUrl).HasMaxLength(500);
+        b.Property(x => x.ConfirmationUrl).HasMaxLength(500);
+        b.Property(x => x.CancelUrl).HasMaxLength(500);
+        b.Property(x => x.MerchantName).HasMaxLength(100);
+    }
+}
+
+public sealed class HostedPciCredentialConfig : PaymentMethodCredentialConfig<HostedPciCredential>
+{
+    protected override string TableName => "Credentials_HostedPci";
+    protected override void ConfigureFields(EntityTypeBuilder<HostedPciCredential> b)
+    {
+        base.ConfigureFields(b);
+        b.Property(x => x.ApiUser).HasMaxLength(200);
+        b.Property(x => x.BaseUrl).HasMaxLength(500);
+        b.Property(x => x.SiteId).HasMaxLength(100);
+        b.Property(x => x.Location).HasMaxLength(100);
+        b.Property(x => x.PaymentProfile).HasMaxLength(100);
+        b.Property(x => x.AcceptedCardTypes).HasMaxLength(200);
+    }
+}
+
+public sealed class FortisPayCredentialConfig : PaymentMethodCredentialConfig<FortisPayCredential>
+{
+    protected override string TableName => "Credentials_FortisPay";
+    protected override void ConfigureFields(EntityTypeBuilder<FortisPayCredential> b)
+    {
+        base.ConfigureFields(b);
+        b.Property(x => x.LocationId).HasMaxLength(100);
+        b.Property(x => x.DeveloperId).HasMaxLength(100);
+        b.Property(x => x.UserId).HasMaxLength(100);
+        b.Property(x => x.BaseUrl).HasMaxLength(500);
+        b.Property(x => x.StylesheetUrl).HasMaxLength(500);
+    }
+}
+
+public sealed class CardPointeCredentialConfig : PaymentMethodCredentialConfig<CardPointeCredential>
+{
+    protected override string TableName => "Credentials_CardPointe";
+    protected override void ConfigureFields(EntityTypeBuilder<CardPointeCredential> b)
+    {
+        base.ConfigureFields(b);
+        b.Property(x => x.ApiUsername).HasMaxLength(200);
+        b.Property(x => x.MerchantId).HasMaxLength(50);
+        b.Property(x => x.Site).HasMaxLength(60);
+        b.Property(x => x.CustomCss).HasMaxLength(4000);
+        b.Ignore(x => x.Host);
+    }
+}
+
 // ---- Tax providers ---------------------------------------------------------
 
 public sealed class TaxJarCredentialConfig : IntegrationCredentialConfig<TaxJarCredential>

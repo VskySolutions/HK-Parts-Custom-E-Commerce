@@ -62,6 +62,16 @@ public class AdminProductsController : ApiControllerBase
         return NoContent();
     }
 
+    /// <summary>Bulk action from the product list: mark the given products Active (published) or Inactive.</summary>
+    [HttpPost("bulk/published")]
+    public async Task<ActionResult<BulkProductResultDto>> BulkSetPublished([FromBody] SetProductsPublishedCommand command)
+        => Ok(await Mediator.Send(command));
+
+    /// <summary>Bulk action from the product list: soft-delete the given products.</summary>
+    [HttpPost("bulk/delete")]
+    public async Task<ActionResult<BulkProductResultDto>> BulkDelete([FromBody] DeleteProductsCommand command)
+        => Ok(await Mediator.Send(command));
+
     // ----- Variants ------------------------------------------------------------------------------
 
     /// <summary>Generate the missing variants for the product's assigned attribute-value combinations.</summary>

@@ -142,6 +142,39 @@ public class UspsCarrierClientTests : CatalogTestBase
     }
 
     [Fact]
+    public async Task Legacy_services_are_priced_as_their_rest_class_and_ground_advantage_is_quoted_once()
+    {
+        Seed(c => c.AllowedDomesticServices =
+            "FIRST-CLASS_MAIL,STANDARD_POST,FIRST-CLASS_PACKAGE_SERVICE,PRIORITY_MAIL:SP:HFP,PRIORITY_MAIL_EXPRESS:PA:HFP");
+        var fake = new FakeUsps();
+        var options = await Client(fake).GetRatesAsync(Req(NewYork, 2m), CancellationToken.None);
+
+        Assert.Equal(
+            new[] { "USPS - Ground Advantage", "USPS - Priority Mail Express Hold For Pickup", "USPS - Priority Mail Hold For Pickup" },
+            options.Select(o => o.Name).OrderBy(n => n, StringComparer.Ordinal).ToArray());
+        // Hold For Pickup is free: the same class and indicator as delivery.
+        Assert.Equal(10.40m, options.Single(o => o.MethodId == "PRIORITY_MAIL:SP:HFP").Rate);
+        Assert.Equal(31.00m, options.Single(o => o.MethodId == "PRIORITY_MAIL_EXPRESS:PA:HFP").Rate);
+        Assert.Equal(3, fake.Calls.Count);
+    }
+
+    [Fact]
+    public void Every_legacy_php_service_is_listed_and_only_priceable_ones_can_be_saved()
+    {
+        // The 48 Web Tools CLASSIDs of the legacy site plus the 3 REST-only classes.
+        Assert.Equal(51, UspsMailClasses.DomesticServices.Count);
+        Assert.Equal(37, UspsMailClasses.Domestic.Count);
+
+        var validator = new HKPartsEcommerce.Application.Features.IntegrationCredentials.SaveUspsCredentialCommandValidator();
+        foreach (var service in UspsMailClasses.DomesticServices)
+        {
+            var errors = validator.Validate(new HKPartsEcommerce.Application.Features.IntegrationCredentials.SaveUspsCredentialCommand(
+                null, "U", false, true, "https://apis.usps.com", "k", "s", AllowedDomesticServices: new List<string> { service.Code })).Errors;
+            Assert.Equal(service.Unavailable is not null, errors.Any(e => e.PropertyName.StartsWith("AllowedDomesticServices")));
+        }
+    }
+
+    [Fact]
     public async Task US_T3_handling_fee_is_added_to_each_option()
     {
         Seed(c => c.HandlingFee = 1.00m);

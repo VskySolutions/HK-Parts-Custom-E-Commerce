@@ -76,6 +76,9 @@ public class InvoiceDto
     public decimal PaymentApplied { get; set; }
     public decimal Refunded { get; set; }
     public decimal AmountDue { get; set; }
+
+    /// <summary>Order Attributes answered at checkout (PHP invoice "Order Attributes" block).</summary>
+    public List<OrderAttributeValueDto> Attributes { get; set; } = new();
 }
 
 public record GetOrderInvoiceQuery(Guid OrderId) : IRequest<InvoiceDto>;
@@ -137,7 +140,8 @@ public static class OrderInvoiceBuilder
 
         var paid = order.Payments.Where(p => PaidStatuses.Contains(p.Status)).ToList();
         var methods = (paid.Count > 0 ? paid : order.Payments.Where(p => p.Status != PaymentStatus.Failed).ToList())
-            .Select(p => PaymentMethodLabel(p.Method))
+            // PHP: "Purchase Order (PO-123)".
+            .Select(p => PaymentMethodLabel(p.Method) + (string.IsNullOrWhiteSpace(p.PoNumber) ? string.Empty : $" ({p.PoNumber})"))
             .Distinct()
             .ToList();
 
@@ -184,6 +188,7 @@ public static class OrderInvoiceBuilder
         {
             var store = order.AssignedStore;
             dto.ShippingMethod = store is null ? "Store pickup" : $"Store pickup: {store.Name}";
+            if (order.ShippingTotal > 0m) dto.ShippingMethod += $" - {Money(order.ShippingTotal, order.CurrencyCode)}";
         }
         else if (ffl is not null)
         {
@@ -216,6 +221,12 @@ public static class OrderInvoiceBuilder
             dto.ShippingMethod = MethodText(order.ShippingMethodName, order.ShippingTotal);
         }
 
+        dto.Attributes = await db.OrderAttributeValues.AsNoTracking()
+            .Where(v => v.OrderId == orderId)
+            .OrderBy(v => v.Name)
+            .Select(v => new OrderAttributeValueDto { OrderAttributeId = v.OrderAttributeId, Name = v.Name, Value = v.Value })
+            .ToListAsync(ct);
+
         return dto;
     }
 
@@ -229,7 +240,9 @@ public static class OrderInvoiceBuilder
 
     public static string PaymentMethodLabel(PaymentMethodType method) => method switch
     {
-        PaymentMethodType.Stripe or PaymentMethodType.Square or PaymentMethodType.AuthorizeNet or PaymentMethodType.Razorpay => "Credit Card",
+        PaymentMethodType.Stripe or PaymentMethodType.Square or PaymentMethodType.AuthorizeNet or PaymentMethodType.Razorpay
+            or PaymentMethodType.HostedPci or PaymentMethodType.FortisPay or PaymentMethodType.CardPointe => "Credit Card",
+        PaymentMethodType.PurchaseOrder => "Purchase Order",
         PaymentMethodType.PayPal => "PayPal",
         PaymentMethodType.CashOnDelivery => "Cash on Delivery",
         PaymentMethodType.BankTransfer => "Bank Transfer",

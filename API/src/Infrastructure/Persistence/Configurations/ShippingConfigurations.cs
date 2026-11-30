@@ -19,6 +19,7 @@ public class ShippingMethodConfiguration : IEntityTypeConfiguration<ShippingMeth
         b.Property(x => x.HandlingFee).HasPrecision(18, 2);
         b.Property(x => x.MinimumOrderAmount).HasPrecision(18, 2);
         b.Property(x => x.ShipToCountries).HasMaxLength(1000);
+        b.Property(x => x.TableRateBy).HasMaxLength(10);
         b.HasQueryFilter(x => !x.Deleted);
     }
 }

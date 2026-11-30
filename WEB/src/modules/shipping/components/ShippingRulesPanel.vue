@@ -20,7 +20,7 @@
         <AppSection title="Shipping insurance" class="q-mt-md">
           <q-toggle v-model="rules.insuranceEnabled" label="Offer shipping insurance at checkout" color="primary" :disable="!canWrite" />
           <div class="text-caption text-grey-7 q-mt-sm q-mb-sm">
-            Priced on the declared value (the shipped items’ total). The checkout shows and charges this one table.
+            Priced on the declared value (the shipped items’ total). The checkout charges this table.
           </div>
 
           <q-markup-table flat dense bordered>
@@ -58,6 +58,44 @@
             type="number"
             placeholder="e.g. 1.90"
             :disable="!canWrite || !rules.insuranceEnabled"
+          />
+
+          <q-separator class="q-my-md" />
+          <div class="text-caption text-grey-7 q-mb-sm">
+            Shown to the buyer under “Add USPS Shipping Insurance?” at checkout. Display text only: the fee charged
+            always comes from the table above. Leave a box empty to hide it.
+          </div>
+          <q-input
+            v-model="rules.insuranceNote"
+            label="Liability note"
+            type="textarea"
+            autogrow
+            outlined
+            dense
+            maxlength="1000"
+            :disable="!canWrite || !rules.insuranceEnabled"
+          />
+          <q-input
+            v-model="rules.insuranceScheduleHtml"
+            class="q-mt-sm"
+            label="Fee schedule (HTML, shown for non-FFL items)"
+            type="textarea"
+            autogrow
+            outlined
+            dense
+            maxlength="4000"
+            input-style="font-family: monospace; font-size: 12px"
+            :disable="!canWrite || !rules.insuranceEnabled"
+          />
+          <div v-if="schedulePreview" class="q-mt-sm">
+            <div class="text-caption text-grey-7">Preview</div>
+            <!-- eslint-disable-next-line vue/no-v-html -->
+            <div class="rules-schedule-preview text-body2" v-html="schedulePreview" />
+          </div>
+          <q-btn
+            flat dense no-caps size="sm" color="primary" icon="o_restart_alt" label="Restore the original wording" class="q-mt-xs"
+            :disable="!canWrite || !rules.insuranceEnabled"
+            @click="restoreInsuranceText"
           />
         </AppSection>
       </div>
@@ -139,6 +177,7 @@ import { useNotify } from 'composables/useNotify'
 import { shippingRulesApi } from 'modules/shipping/api'
 import AppSection from 'components/common/AppSection.vue'
 import AppTextField from 'components/common/AppTextField.vue'
+import { sanitizeCmsHtml } from 'modules/storefront/catalog-cms-api'
 
 const notify = useNotify()
 const { has } = usePermissions()
@@ -163,6 +202,8 @@ const rules = reactive({
   insuranceEnabled: true,
   insuranceBands: [],
   insuranceExcessFeePer100: 1.9,
+  insuranceNote: '',
+  insuranceScheduleHtml: '',
   stateRestrictionEnabled: true,
   restrictedStates: [],
   internationalRestrictionEnabled: true,
@@ -192,6 +233,31 @@ function addBand () {
   rules.insuranceBands.push({ upTo: last + 100, fee: lastFee })
 }
 
+// The original site's wording (matches ShippingRuleSettings.DefaultInsuranceNote / DefaultInsuranceScheduleHtml).
+const DEFAULT_INSURANCE_NOTE =
+  'HK Parts Pro is not liable for any loss of, or damage to, packages after they are picked up by USPS at our facility. ' +
+  'At that point, all liability falls upon USPS. The dollar amount shown was calculated using the USPS fee schedule below.'
+const DEFAULT_INSURANCE_SCHEDULE = [
+  '<table>',
+  '<tr><td>$0.01 - $50.00</td><td>$2.60</td></tr>',
+  '<tr><td>50.01 - 100.00</td><td>3.35</td></tr>',
+  '<tr><td>100.01 - 200.00</td><td>4.10</td></tr>',
+  '<tr><td>200.01 - 300.00</td><td>5.40</td></tr>',
+  '<tr><td>300.01 - 400.00</td><td>6.80</td></tr>',
+  '<tr><td>400.01 - 500.00</td><td>8.15</td></tr>',
+  '<tr><td>500.01 - 600.00</td><td>11.00</td></tr>',
+  '<tr><td>600.01 - 5,000.00</td><td>&nbsp;</td></tr>',
+  '<tr><td colspan="2">(maximum liability is $5,000) $11.00 plus $1.65 per $100.00 or fraction thereof over $600 in declared value</td></tr>',
+  '</table>'
+].join('')
+
+const schedulePreview = computed(() => sanitizeCmsHtml(rules.insuranceScheduleHtml || ''))
+
+function restoreInsuranceText () {
+  rules.insuranceNote = DEFAULT_INSURANCE_NOTE
+  rules.insuranceScheduleHtml = DEFAULT_INSURANCE_SCHEDULE
+}
+
 function buildPayload () {
   return {
     signatureEnabled: rules.signatureEnabled,
@@ -202,6 +268,8 @@ function buildPayload () {
       .map((b) => ({ upTo: Number(b.upTo) || 0, fee: Number(b.fee) || 0 }))
       .filter((b) => b.upTo > 0),
     insuranceExcessFeePer100: Number(rules.insuranceExcessFeePer100) || 0,
+    insuranceNote: rules.insuranceNote || '',
+    insuranceScheduleHtml: rules.insuranceScheduleHtml || '',
     stateRestrictionEnabled: rules.stateRestrictionEnabled,
     restrictedStates: rules.restrictedStates,
     internationalRestrictionEnabled: rules.internationalRestrictionEnabled,
@@ -223,6 +291,8 @@ function apply (r) {
     insuranceEnabled: r.insuranceEnabled,
     insuranceBands: (r.insuranceBands || []).map((b) => ({ upTo: b.upTo, fee: b.fee })),
     insuranceExcessFeePer100: r.insuranceExcessFeePer100,
+    insuranceNote: r.insuranceNote || '',
+    insuranceScheduleHtml: r.insuranceScheduleHtml || '',
     stateRestrictionEnabled: r.stateRestrictionEnabled,
     restrictedStates: r.restrictedStates || [],
     internationalRestrictionEnabled: r.internationalRestrictionEnabled,
@@ -271,3 +341,8 @@ watch(rules, () => { if (!hydrating) saveCore() }, { deep: true })
 onBeforeUnmount(flushSave)
 onMounted(load)
 </script>
+
+<style scoped>
+.rules-schedule-preview :deep(table) { width: 100%; border-collapse: collapse; }
+.rules-schedule-preview :deep(td) { padding: 2px 0; vertical-align: top; }
+</style>

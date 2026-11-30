@@ -73,6 +73,64 @@ const FEDEX_SERVICE_OPTIONS = [
   { label: 'Same Day City', value: 'SAME_DAY_CITY' }
 ]
 
+// PHP "Default Order Status": the status an order is placed in once its payment is approved.
+const ORDER_STATUS_OPTIONS = [
+  { label: 'Pending', value: 'Pending' },
+  { label: 'Processing', value: 'Processing' },
+  { label: 'Backorder', value: 'Backorder' },
+  { label: 'Shipped', value: 'Shipped' },
+  { label: 'Cancelled', value: 'Cancelled' }
+]
+const ORDER_STATUS_HINT = 'Status of an order whose payment was approved. Cancelled only sets the status: the payment is kept and stock is not returned until you refund the order.'
+
+// PHP "Transaction Type": Checkout charges at once, Delayed authorizes and is captured later.
+const TRANSACTION_TYPE_OPTIONS = [
+  { label: 'Checkout', value: 'AuthCapture' },
+  { label: 'Delayed', value: 'AuthOnly' }
+]
+
+// The settings every PHP payment method has (PO, Affirm, Hosted PCI, FortisPay, CardPointe).
+const methodFields = (displayName, { transactionType = true } = {}) => [
+  { key: 'displayName', label: 'Display name', col: 'half', prefill: displayName, hints: ['What the buyer sees at checkout.'] },
+  { key: 'sortOrder', label: 'Sort order', type: 'number', col: 'half', prefill: 0, hints: ['Lower shows first; methods without one count as 0.'] },
+  ...(transactionType
+    ? [{
+        key: 'transactionType',
+        label: 'Transaction type',
+        type: 'select',
+        col: 'half',
+        prefill: 'AuthCapture',
+        options: [
+          ...TRANSACTION_TYPE_OPTIONS
+        ]
+      }]
+    : []),
+  {
+    key: 'defaultOrderStatus',
+    label: 'Default order status',
+    type: 'select',
+    col: 'half',
+    prefill: 'Pending',
+    options: ORDER_STATUS_OPTIONS,
+    hints: [ORDER_STATUS_HINT]
+  },
+  { key: 'minOrderAmount', label: 'Minimum order amount (USD)', col: 'half', type: 'number', min: 0, placeholder: 'No minimum' },
+  { key: 'maxOrderAmount', label: 'Maximum order amount (USD)', col: 'half', type: 'number', min: 0, placeholder: 'No maximum' },
+  {
+    key: 'allowedCustomerGroupIds',
+    label: 'Allowed customer groups',
+    type: 'multiselect',
+    optionsSource: 'customerGroups',
+    allOption: 'All customers (guests included)',
+    hints: ['Pick "All customers", or only the groups that may use this method. Guests are in no group.']
+  },
+  { ...TRANSACTION_FEE_FIELD, col: 'half' }
+]
+
+const ROUTER_BASE = (process.env.VUE_ROUTER_BASE || '/').replace(/[/]$/, '')
+const TAX_PAGE = ROUTER_BASE + '/tax'
+const LOG_PAGE = ROUTER_BASE + '/logs'
+
 export const INTEGRATIONS = [
   // ---- Payments ----
   {
@@ -96,10 +154,9 @@ export const INTEGRATIONS = [
         col: 'half',
         prefill: 'AuthCapture',
         options: [
-          { label: 'Authorize and capture', value: 'AuthCapture' },
-          { label: 'Authorize only (capture later with "Charge")', value: 'AuthOnly' }
+          ...TRANSACTION_TYPE_OPTIONS
         ],
-        hints: ['Authorize only holds the funds on the card; Stripe releases uncaptured holds after 7 days.']
+        hints: ['Checkout charges the card at once. Delayed only holds the funds; capture it later with "Charge". Stripe releases uncaptured holds after 7 days.']
       },
       {
         key: 'defaultOrderStatus',
@@ -107,11 +164,8 @@ export const INTEGRATIONS = [
         type: 'select',
         col: 'half',
         prefill: 'Pending',
-        options: [
-          { label: 'Pending', value: 'Pending' },
-          { label: 'Processing', value: 'Processing' }
-        ],
-        hints: ['Status of an order whose Stripe payment was approved.']
+        options: ORDER_STATUS_OPTIONS,
+        hints: [ORDER_STATUS_HINT]
       },
       { key: 'minOrderAmount', label: 'Minimum order amount (USD)', col: 'half', type: 'number', min: 0, placeholder: 'No minimum' },
       { key: 'maxOrderAmount', label: 'Maximum order amount (USD)', col: 'half', type: 'number', min: 0, placeholder: 'No maximum' },
@@ -180,11 +234,8 @@ export const INTEGRATIONS = [
         type: 'select',
         col: 'half',
         prefill: 'Pending',
-        options: [
-          { label: 'Pending', value: 'Pending' },
-          { label: 'Processing', value: 'Processing' }
-        ],
-        hints: ['Status of an order whose PayPal payment was approved.']
+        options: ORDER_STATUS_OPTIONS,
+        hints: [ORDER_STATUS_HINT]
       },
       { key: 'minOrderAmount', label: 'Minimum order amount (USD)', col: 'half', type: 'number', min: 0, placeholder: 'No minimum' },
       { key: 'maxOrderAmount', label: 'Maximum order amount (USD)', col: 'half', type: 'number', min: 0, placeholder: 'No maximum' },
@@ -279,10 +330,9 @@ export const INTEGRATIONS = [
         col: 'half',
         prefill: 'AuthCapture',
         options: [
-          { label: 'Checkout (charge now)', value: 'AuthCapture' },
-          { label: 'Delayed (authorize, capture later with "Charge")', value: 'AuthOnly' }
+          ...TRANSACTION_TYPE_OPTIONS
         ],
-        hints: ['Square releases uncaptured holds after 7 days.']
+        hints: ['Checkout charges the card at once. Delayed only holds the funds; capture it later with "Charge". Square releases uncaptured holds after 7 days.']
       },
       {
         key: 'defaultOrderStatus',
@@ -290,10 +340,8 @@ export const INTEGRATIONS = [
         type: 'select',
         col: 'half',
         prefill: 'Pending',
-        options: [
-          { label: 'Pending', value: 'Pending' },
-          { label: 'Processing', value: 'Processing' }
-        ]
+        options: ORDER_STATUS_OPTIONS,
+        hints: [ORDER_STATUS_HINT]
       },
       { key: 'minOrderAmount', label: 'Minimum order amount (USD)', col: 'half', type: 'number', min: 0, placeholder: 'No minimum' },
       { key: 'maxOrderAmount', label: 'Maximum order amount (USD)', col: 'half', type: 'number', min: 0, placeholder: 'No maximum' },
@@ -347,16 +395,23 @@ export const INTEGRATIONS = [
       },
       { key: 'displayName', label: 'Display name', col: 'half', placeholder: 'Credit Card', prefill: 'Credit Card', hints: ['What the buyer sees at checkout.'] },
       {
+        key: 'sortOrder',
+        label: 'Sort order',
+        type: 'number',
+        col: 'half',
+        prefill: 0,
+        hints: ['Position among the payment methods at checkout. Lower shows first; methods without one count as 0.']
+      },
+      {
         key: 'transactionType',
         label: 'Transaction type',
         type: 'select',
         col: 'half',
         prefill: 'AuthCapture',
         options: [
-          { label: 'Authorize and capture', value: 'AuthCapture' },
-          { label: 'Authorize only (capture later with "Charge")', value: 'AuthOnly' }
+          ...TRANSACTION_TYPE_OPTIONS
         ],
-        hints: ['Authorize only holds the funds; authorizations expire after 30 days.']
+        hints: ['Checkout charges the card at once. Delayed only holds the funds; capture it later with "Charge". Authorizations expire after 30 days.']
       },
       { key: 'minOrderAmount', label: 'Minimum order amount (USD)', col: 'half', type: 'number', min: 0, placeholder: 'No minimum' },
       { key: 'maxOrderAmount', label: 'Maximum order amount (USD)', col: 'half', type: 'number', min: 0, placeholder: 'No maximum' },
@@ -388,15 +443,94 @@ export const INTEGRATIONS = [
         type: 'select',
         col: 'half',
         prefill: 'Pending',
-        options: [
-          { label: 'Pending', value: 'Pending' },
-          { label: 'Processing', value: 'Processing' }
-        ],
-        hints: ['Status of an order whose payment was approved. Orders held for fraud review always go to Payment Review.']
+        options: ORDER_STATUS_OPTIONS,
+        hints: [ORDER_STATUS_HINT, 'Orders held for fraud review always go to Payment Review.']
       },
       { ...TRANSACTION_FEE_FIELD, col: 'half' },
       { key: 'customerProfilesEnabled', label: 'Save customer profiles (CIM) for signed-in customers', type: 'toggle', hints: ['Stores the Authorize.Net customer and payment profile IDs on the payment.'] },
       { key: 'loggingEnabled', label: 'Log gateway calls', type: 'toggle', hints: ['Call type, amount, result codes, transaction ID and duration. The card nonce and keys are never logged.'] }
+    ]
+  },
+
+  {
+    key: 'purchaseorder', kind: 'credential', label: 'Purchase Order (PO)', category: 'Payments', icon: 'o_request_quote',
+    description: 'The buyer enters a PO number and pays later. The order stays unpaid until you mark it paid.',
+    drawerWidth: 820,
+    noEnvironment: true,
+    fields: methodFields('Purchase Order', { transactionType: false })
+  },
+  {
+    key: 'affirm', kind: 'credential', label: 'Affirm', category: 'Payments', icon: 'o_calendar_month',
+    description: 'Affirm financing: the buyer pays over time in Affirm\'s window.',
+    drawerWidth: 820,
+    fields: [
+      { key: 'publicKey', label: 'Public API Key', required: true, col: 'half' },
+      { key: 'privateKey', label: 'Private API Key', secret: true, writeOnly: true, required: true, col: 'half' },
+      { key: 'baseUrl', label: 'API Base URL', col: 'half', placeholder: 'Empty = picked from Environment', hints: ['Production: https://api.affirm.com', 'Testing: https://sandbox.affirm.com'] },
+      { key: 'jsUrl', label: 'JS URL', col: 'half', placeholder: 'Empty = picked from Environment', hints: ['Production: https://cdn1.affirm.com/js/v2/affirm.js', 'Testing: https://cdn1-sandbox.affirm.com/js/v2/affirm.js'] },
+      { key: 'confirmationUrl', label: 'Confirmation URL', col: 'half', placeholder: 'Empty = the checkout page', hints: ['Must open the storefront checkout page (/shop/checkout).'] },
+      { key: 'cancelUrl', label: 'Cancel URL', col: 'half', placeholder: 'Empty = the checkout page' },
+      { key: 'merchantName', label: 'Store Display Name', col: 'half' },
+      ...methodFields('Affirm')
+    ]
+  },
+  {
+    key: 'hostedpci', kind: 'credential', label: 'Hosted PCI', category: 'Payments', icon: 'o_shield',
+    description: 'Hosted PCI card gateway. The card is entered in Hosted PCI\'s frame.',
+    drawerWidth: 820,
+    fields: [
+      { key: 'apiUser', label: 'API User', required: true, col: 'half' },
+      { key: 'apiPassword', label: 'Password', secret: true, writeOnly: true, required: true, col: 'half' },
+      { key: 'baseUrl', label: 'API URL', required: true, col: 'half', placeholder: 'https://…hostedpci.com/', hints: ['The API host Hosted PCI gave you, without /iSynSApp.'] },
+      { key: 'paymentProfile', label: 'Payment Profile', required: true, col: 'half' },
+      { key: 'siteId', label: 'Site ID', required: true, col: 'half' },
+      { key: 'location', label: 'Location', required: true, col: 'half' },
+      {
+        key: 'acceptedCardTypes',
+        label: 'Accepted card types',
+        type: 'multiselect',
+        col: 'half',
+        prefill: ['Visa', 'MasterCard', 'Amex', 'Discover'],
+        options: [
+          { label: 'Visa', value: 'Visa' },
+          { label: 'Mastercard', value: 'MasterCard' },
+          { label: 'American Express', value: 'Amex' },
+          { label: 'Discover', value: 'Discover' }
+        ]
+      },
+      ...methodFields('Credit Card')
+    ]
+  },
+  {
+    key: 'fortispay', kind: 'credential', label: 'FortisPay', category: 'Payments', icon: 'o_lock',
+    description: 'FortisPay hosted pay form. The result is checked with FortisPay before the order is confirmed.',
+    drawerWidth: 820,
+    fields: [
+      { key: 'locationId', label: 'Location ID', required: true, col: 'half' },
+      { key: 'developerId', label: 'Developer ID', required: true, col: 'half' },
+      { key: 'userId', label: 'User ID', required: true, col: 'half' },
+      { key: 'apiKey', label: 'API Key', secret: true, writeOnly: true, required: true, col: 'half' },
+      { key: 'hashKey', label: 'Hash Key', secret: true, writeOnly: true, required: true, col: 'half' },
+      { key: 'baseUrl', label: 'API URL', required: true, col: 'half', placeholder: 'https://api.zeamster.com', hints: ['Without /v2. Sandbox: https://api.sandbox.zeamster.com'] },
+      { key: 'stylesheetUrl', label: 'Stylesheet URL (full URL)', col: 'half', hints: ['Default: https://api.zeamster.com/css/payform.css'] },
+      ...methodFields('Credit Card')
+    ]
+  },
+  {
+    key: 'cardpointe', kind: 'credential', label: 'CardPointe', category: 'Payments', icon: 'o_contactless',
+    description: 'CardPointe (CardConnect) card gateway. Mode = the Sandbox / Production switch. The card is entered in CardPointe\'s frame.',
+    testable: true,
+    testLabel: 'Test credentials',
+    drawerWidth: 820,
+    fields: [
+      { key: 'apiUsername', label: 'API Username', required: true, col: 'half' },
+      { key: 'apiPassword', label: 'API Password', secret: true, writeOnly: true, required: true, col: 'half' },
+      { key: 'merchantId', label: 'MID', required: true, col: 'half' },
+      { key: 'site', label: 'Site', required: true, col: 'half', placeholder: 'fts', hints: ['First part of the host: fts → https://fts.cardconnect.com (Sandbox adds -uat).'] },
+      { key: 'customCss', label: 'Custom CSS', hints: ['Styles the hosted card field.'] },
+      ...methodFields('Credit Card'),
+      { key: 'loggingEnabled', label: 'Log gateway calls', type: 'toggle', col: 'half', hints: ['Result codes and references only, in the application log.'] },
+      { key: 'links', label: 'Log', type: 'links', col: 'half', links: [{ label: 'View Log', href: LOG_PAGE }] }
     ]
   },
 
@@ -432,18 +566,35 @@ export const INTEGRATIONS = [
   },
   {
     key: 'avalara', kind: 'credential', label: 'Avalara', category: 'Tax', icon: 'o_fact_check',
-    description: 'Avalara AvaTax account, used for Avalara tax (Tax → Avalara) and checkout address verification (Shipping → Verification).',
+    description: 'Avalara AvaTax account, used for Avalara tax (Tax → Avalara) and checkout address verification (Shipping → Verification). Document committing, logging, timeout and shipping tax code are set on Tax → Avalara.',
+    drawerWidth: 820,
+    testable: true,
+    testLabel: 'Test Avalara settings',
+    testOnSave: true,
+    activeByDefault: true,
+    // Environment is read-only, worked out from the Service URL (the API does the same).
+    productionHost: 'rest.avatax.com',
     fields: [
+      { key: 'accountId', label: 'Account Number', required: true, col: 'half' },
+      { key: 'licenseKey', label: 'License Key', secret: true, writeOnly: true, required: true, col: 'half' },
+      { key: 'companyCode', label: 'Company Code', required: true, col: 'half' },
       {
         key: 'baseUrl',
-        label: 'Base URL',
+        label: 'Service URL',
+        col: 'half',
         required: true,
         placeholder: 'https://sandbox-rest.avatax.com',
         hints: ['Sandbox: https://sandbox-rest.avatax.com', 'Live: https://rest.avatax.com']
       },
-      { key: 'accountId', label: 'Account ID', required: true },
-      { key: 'licenseKey', label: 'License Key', secret: true, required: true },
-      { key: 'companyCode', label: 'Company Code' }
+      {
+        key: 'links',
+        label: 'Document committing, logging, request timeout and shipping tax code',
+        type: 'links',
+        links: [
+          { label: 'Tax → Avalara settings', href: TAX_PAGE + '?tab=avalara' },
+          { label: 'View Log', href: TAX_PAGE + '?tab=log' }
+        ]
+      }
     ]
   },
 
@@ -621,25 +772,61 @@ export const INTEGRATIONS = [
         requiredWhenActive: true,
         prefill: ['USPS_GROUND_ADVANTAGE', 'PRIORITY_MAIL', 'PRIORITY_MAIL_EXPRESS'],
         options: [
-          // "MAILCLASS:XX" = the class priced with USPS rate indicator XX (flat-rate packaging).
-          { label: 'Ground Advantage (was First-Class Package / Standard Post)', value: 'USPS_GROUND_ADVANTAGE' },
+          // PHP USPS::getClassCodes (48 legacy Web Tools services) in its order, then the REST-only classes. The API
+          // (UspsMailClasses.DomesticServices) maps each to a REST mail class + rate indicator; greyed ones have no rate.
+          { label: 'First-Class Mail (now Ground Advantage)', value: 'FIRST-CLASS_MAIL' },
           { label: 'Priority Mail', value: 'PRIORITY_MAIL' },
-          { label: 'Priority Mail: Flat Rate Envelope', value: 'PRIORITY_MAIL:FE' },
-          { label: 'Priority Mail: Padded Flat Rate Envelope', value: 'PRIORITY_MAIL:FP' },
-          { label: 'Priority Mail: Legal Flat Rate Envelope', value: 'PRIORITY_MAIL:FA' },
-          { label: 'Priority Mail: Small Flat Rate Box', value: 'PRIORITY_MAIL:FS' },
-          { label: 'Priority Mail: Medium Flat Rate Box', value: 'PRIORITY_MAIL:FB' },
-          { label: 'Priority Mail: Large Flat Rate Box', value: 'PRIORITY_MAIL:PL' },
+          { label: 'Priority Mail Express: Hold For Pickup', value: 'PRIORITY_MAIL_EXPRESS:PA:HFP' },
           { label: 'Priority Mail Express', value: 'PRIORITY_MAIL_EXPRESS' },
-          { label: 'Priority Mail Express: Flat Rate Envelope', value: 'PRIORITY_MAIL_EXPRESS:E4' },
-          { label: 'Priority Mail Express: Legal Flat Rate Envelope', value: 'PRIORITY_MAIL_EXPRESS:E6' },
-          { label: 'Priority Mail Express: Padded Flat Rate Envelope', value: 'PRIORITY_MAIL_EXPRESS:FP' },
-          { label: 'Parcel Select', value: 'PARCEL_SELECT' },
+          { label: 'Standard Post (now Ground Advantage)', value: 'STANDARD_POST' },
           { label: 'Media Mail', value: 'MEDIA_MAIL' },
           { label: 'Library Mail', value: 'LIBRARY_MAIL' },
+          { label: 'Priority Mail Express: Flat Rate Envelope', value: 'PRIORITY_MAIL_EXPRESS:E4' },
+          { label: 'First-Class Mail: Large Postcards (letter mail, not priced for parcels)', value: 'FIRST-CLASS_MAIL:POSTCARD', disable: true },
+          { label: 'Priority Mail: Flat Rate Envelope', value: 'PRIORITY_MAIL:FE' },
+          { label: 'Priority Mail: Medium Flat Rate Box', value: 'PRIORITY_MAIL:FB' },
+          { label: 'Priority Mail: Large Flat Rate Box', value: 'PRIORITY_MAIL:PL' },
+          { label: 'Priority Mail Express: Sunday/Holiday Delivery (Sunday/Holiday not priced yet)', value: 'PRIORITY_MAIL_EXPRESS:PA:SUNDAY', disable: true },
+          { label: 'Priority Mail Express: Sunday/Holiday Delivery Flat Rate Envelope (Sunday/Holiday not priced yet)', value: 'PRIORITY_MAIL_EXPRESS:E4:SUNDAY', disable: true },
+          { label: 'Priority Mail Express: Flat Rate Envelope Hold For Pickup', value: 'PRIORITY_MAIL_EXPRESS:E4:HFP' },
+          { label: 'Priority Mail: Small Flat Rate Box', value: 'PRIORITY_MAIL:FS' },
+          { label: 'Priority Mail: Padded Flat Rate Envelope', value: 'PRIORITY_MAIL:FP' },
+          { label: 'Priority Mail Express: Legal Flat Rate Envelope', value: 'PRIORITY_MAIL_EXPRESS:E6' },
+          { label: 'Priority Mail Express: Legal Flat Rate Envelope Hold For Pickup', value: 'PRIORITY_MAIL_EXPRESS:E6:HFP' },
+          { label: 'Priority Mail Express: Sunday/Holiday Delivery Legal Flat Rate Envelope (Sunday/Holiday not priced yet)', value: 'PRIORITY_MAIL_EXPRESS:E6:SUNDAY', disable: true },
+          { label: 'Priority Mail: Hold For Pickup', value: 'PRIORITY_MAIL:SP:HFP' },
+          { label: 'Priority Mail: Large Flat Rate Box Hold For Pickup', value: 'PRIORITY_MAIL:PL:HFP' },
+          { label: 'Priority Mail: Medium Flat Rate Box Hold For Pickup', value: 'PRIORITY_MAIL:FB:HFP' },
+          { label: 'Priority Mail: Small Flat Rate Box Hold For Pickup', value: 'PRIORITY_MAIL:FS:HFP' },
+          { label: 'Priority Mail: Flat Rate Envelope Hold For Pickup', value: 'PRIORITY_MAIL:FE:HFP' },
+          { label: 'Priority Mail: Gift Card Flat Rate Envelope', value: 'PRIORITY_MAIL:FE:GIFTCARD' },
+          { label: 'Priority Mail: Gift Card Flat Rate Envelope Hold For Pickup', value: 'PRIORITY_MAIL:FE:GIFTCARD_HFP' },
+          { label: 'Priority Mail: Window Flat Rate Envelope', value: 'PRIORITY_MAIL:FE:WINDOW' },
+          { label: 'Priority Mail: Window Flat Rate Envelope Hold For Pickup', value: 'PRIORITY_MAIL:FE:WINDOW_HFP' },
+          { label: 'Priority Mail: Small Flat Rate Envelope', value: 'PRIORITY_MAIL:FE:SMALL' },
+          { label: 'Priority Mail: Small Flat Rate Envelope Hold For Pickup', value: 'PRIORITY_MAIL:FE:SMALL_HFP' },
+          { label: 'Priority Mail: Legal Flat Rate Envelope', value: 'PRIORITY_MAIL:FA' },
+          { label: 'Priority Mail: Legal Flat Rate Envelope Hold For Pickup', value: 'PRIORITY_MAIL:FA:HFP' },
+          { label: 'Priority Mail: Padded Flat Rate Envelope Hold For Pickup', value: 'PRIORITY_MAIL:FP:HFP' },
+          { label: 'Priority Mail: Regional Rate Box A (no longer sold by USPS)', value: 'PRIORITY_MAIL:REGIONAL_A', disable: true },
+          { label: 'Priority Mail: Regional Rate Box A Hold For Pickup (no longer sold by USPS)', value: 'PRIORITY_MAIL:REGIONAL_A:HFP', disable: true },
+          { label: 'Priority Mail: Regional Rate Box B (no longer sold by USPS)', value: 'PRIORITY_MAIL:REGIONAL_B', disable: true },
+          { label: 'Priority Mail: Regional Rate Box B Hold For Pickup (no longer sold by USPS)', value: 'PRIORITY_MAIL:REGIONAL_B:HFP', disable: true },
+          { label: 'First-Class: Package Service Hold For Pickup (now Ground Advantage)', value: 'FIRST-CLASS_PACKAGE_SERVICE:SP:HFP' },
+          { label: 'Priority Mail Express: Flat Rate Boxes (no longer sold by USPS)', value: 'PRIORITY_MAIL_EXPRESS:BOXES', disable: true },
+          { label: 'Priority Mail Express: Flat Rate Boxes Hold For Pickup (no longer sold by USPS)', value: 'PRIORITY_MAIL_EXPRESS:BOXES:HFP', disable: true },
+          { label: 'Priority Mail Express: Sunday/Holiday Delivery Flat Rate Boxes (Sunday/Holiday not priced yet)', value: 'PRIORITY_MAIL_EXPRESS:BOXES:SUNDAY', disable: true },
+          { label: 'Priority Mail: Regional Rate Box C (no longer sold by USPS)', value: 'PRIORITY_MAIL:REGIONAL_C', disable: true },
+          { label: 'Priority Mail: Regional Rate Box C Hold For Pickup (no longer sold by USPS)', value: 'PRIORITY_MAIL:REGIONAL_C:HFP', disable: true },
+          { label: 'First-Class: Package Service (now Ground Advantage)', value: 'FIRST-CLASS_PACKAGE_SERVICE' },
+          { label: 'Priority Mail Express: Padded Flat Rate Envelope', value: 'PRIORITY_MAIL_EXPRESS:FP' },
+          { label: 'Priority Mail Express: Padded Flat Rate Envelope Hold For Pickup', value: 'PRIORITY_MAIL_EXPRESS:FP:HFP' },
+          { label: 'Priority Mail Express: Sunday/Holiday Delivery Padded Flat Rate Envelope (Sunday/Holiday not priced yet)', value: 'PRIORITY_MAIL_EXPRESS:FP:SUNDAY', disable: true },
+          { label: 'USPS Ground Advantage', value: 'USPS_GROUND_ADVANTAGE' },
+          { label: 'Parcel Select', value: 'PARCEL_SELECT' },
           { label: 'Bound Printed Matter', value: 'BOUND_PRINTED_MATTER' }
         ],
-        hints: ['At least one is required while active. Flat Rate Envelope also covers the Window, Gift Card and Small envelopes (same price).']
+        hints: ['At least one is required while active. Hold For Pickup costs the same as delivery; the Gift Card, Window and Small envelopes cost the same as the Flat Rate Envelope. Greyed services cannot be priced by USPS today.']
       },
       {
         key: 'allowedInternationalServices',
@@ -877,6 +1064,10 @@ const INTEGRATION_META = {
   paypal: { pricing: 'paid', website: 'https://developer.paypal.com/dashboard/applications' },
   razorpay: { pricing: 'paid', website: 'https://dashboard.razorpay.com/app/keys' },
   square: { pricing: 'paid', website: 'https://developer.squareup.com/apps' },
+  affirm: { pricing: 'paid', website: 'https://www.affirm.com/business' },
+  hostedpci: { pricing: 'paid', website: 'https://www.hostedpci.com' },
+  fortispay: { pricing: 'paid', website: 'https://fortispay.com' },
+  cardpointe: { pricing: 'paid', website: 'https://cardpointe.com' },
   authorizenet: { pricing: 'paid', website: 'https://developer.authorize.net' },
   taxjar: { pricing: 'paid', website: 'https://app.taxjar.com/account#api-access' },
   'stripe-tax': { pricing: 'paid', website: 'https://dashboard.stripe.com/tax' },

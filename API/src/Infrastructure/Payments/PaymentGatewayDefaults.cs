@@ -17,6 +17,11 @@ internal static class PaymentGatewayDefaults
         PaymentMethodType.Razorpay => "razorpay",
         PaymentMethodType.Square => "square",
         PaymentMethodType.AuthorizeNet => "authorizenet",
+        PaymentMethodType.PurchaseOrder => "purchaseorder",
+        PaymentMethodType.Affirm => "affirm",
+        PaymentMethodType.HostedPci => "hostedpci",
+        PaymentMethodType.FortisPay => "fortispay",
+        PaymentMethodType.CardPointe => "cardpointe",
         _ => null, // CashOnDelivery / BankTransfer are manual — no external credentials.
     };
 

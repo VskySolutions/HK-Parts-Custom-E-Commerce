@@ -13,13 +13,15 @@ namespace HKPartsEcommerce.Application.Features.Orders;
 /// order's originating captured payment (AC-ORD-002.3/002.4). Delegates the gateway call and cumulative
 /// accounting to <see cref="RefundPaymentCommand"/>.
 /// </summary>
+/// <param name="Manual">The money was already given back outside the gateway: record it (the reason is required).</param>
 public record RefundOrderCommand(
     Guid OrderId,
     List<Guid>? OrderLineItemIds = null,
     decimal? Amount = null,
     string? Reason = null,
     bool NotifyCustomer = true,
-    bool RestockItems = true) : IRequest<PaymentDto>;
+    bool RestockItems = true,
+    bool Manual = false) : IRequest<PaymentDto>;
 
 public class RefundOrderCommandHandler : IRequestHandler<RefundOrderCommand, PaymentDto>
 {
@@ -29,9 +31,12 @@ public class RefundOrderCommandHandler : IRequestHandler<RefundOrderCommand, Pay
     private readonly IInventoryService _inventory;
     private readonly IRewardPointsService _points;
     private readonly ITaxCalculationService? _tax;
+    private readonly IDateTimeProvider? _clock;
+    private readonly ICurrentUserService? _current;
 
     public RefundOrderCommandHandler(IApplicationDbContext db, ISender mediator, IEmailTemplateSender templates, IInventoryService inventory,
-        IRewardPointsService points, ITaxCalculationService? tax = null)
+        IRewardPointsService points, ITaxCalculationService? tax = null,
+        IDateTimeProvider? clock = null, ICurrentUserService? current = null)
     {
         _db = db;
         _mediator = mediator;
@@ -39,21 +44,45 @@ public class RefundOrderCommandHandler : IRequestHandler<RefundOrderCommand, Pay
         _inventory = inventory;
         _points = points;
         _tax = tax;
+        _clock = clock;
+        _current = current;
     }
 
-    public async Task<PaymentDto> Handle(RefundOrderCommand request, CancellationToken cancellationToken)
+    public Task<PaymentDto> Handle(RefundOrderCommand request, CancellationToken cancellationToken)
+        => OrderRefundLock.RunAsync(request.OrderId, () => RefundAsync(request, cancellationToken), cancellationToken);
+
+    private async Task<PaymentDto> RefundAsync(RefundOrderCommand request, CancellationToken cancellationToken)
     {
         var order = await _db.Orders
             .Include(o => o.Lines)
             .FirstOrDefaultAsync(o => o.Id == request.OrderId, cancellationToken)
             ?? throw new NotFoundException(nameof(Order), request.OrderId);
 
-        var payment = await _db.PaymentRecords
-            .Where(p => p.OrderId == order.Id
-                        && (p.Status == PaymentStatus.Captured || p.Status == PaymentStatus.PartiallyRefunded))
-            .OrderByDescending(p => p.Amount)
-            .FirstOrDefaultAsync(cancellationToken)
-            ?? throw new ConflictException("This order has no captured payment available to refund.");
+        if (request.Manual && string.IsNullOrWhiteSpace(request.Reason))
+            throw new ConflictException("Enter how the manual refund was made.");
+
+        // Card / gateway first, then a gift certificate; the larger balance first.
+        var payments = await Rma.RmaSupport.RefundablePaymentsAsync(_db, order.Id, cancellationToken);
+        if (payments.Count == 0)
+            throw new ConflictException(OrderRefundState.IsRefunded(order)
+                ? "This order has already been refunded in full."
+                : "This order has no captured payment available to refund.");
+
+        // Lines already given back, by an earlier refund or by a refunded return.
+        var refundedByReturn = (await _db.RmaLineItems.AsNoTracking()
+            .Where(l => l.Rma!.OrderId == order.Id && l.Rma.RefundedOnUtc != null && l.QuantityAccepted > 0)
+            .Select(l => l.OrderLineItemId)
+            .ToListAsync(cancellationToken)).ToHashSet();
+        if (request.OrderLineItemIds is { Count: > 0 } requestedIds)
+        {
+            foreach (var id in requestedIds.Distinct())
+            {
+                var line = order.Lines.FirstOrDefault(l => l.Id == id)
+                    ?? throw new NotFoundException(nameof(OrderLineItem), id);
+                if (OrderRefundState.IsLineRefunded(line) || refundedByReturn.Contains(id))
+                    throw new ConflictException($"'{line.ProductName}' has already been refunded.");
+            }
+        }
 
         var amount = request.Amount;
         var lineTax = 0m;
@@ -69,10 +98,46 @@ public class RefundOrderCommandHandler : IRequestHandler<RefundOrderCommand, Pay
         }
 
         // RefundPaymentCommand validates the amount against the remaining refundable balance, calls the
-        // originating gateway, and records the cumulative refund + payment status.
-        var refundedBefore = payment.RefundedAmount;
-        var result = await _mediator.Send(new RefundPaymentCommand(payment.Id, amount, request.Reason), cancellationToken);
-        var refunded = result.RefundedAmount - refundedBefore;
+        // originating gateway, and records the cumulative refund + payment status. A full refund gives back every
+        // payment of a split tender; if a later part fails, what did go through is booked before the error is raised.
+        var isFull = request.Amount is null && request.OrderLineItemIds is not { Count: > 0 };
+        var refunded = 0m;
+        PaymentDto? result = null;
+        ConflictException? failure = null;
+        foreach (var p in isFull ? payments : payments.Take(1))
+        {
+            var refundedBefore = p.RefundedAmount;
+            try
+            {
+                var part = await _mediator.Send(new RefundPaymentCommand(p.Id, amount, request.Reason,
+                    request.Manual && p.Method != PaymentMethodType.GiftCertificate), cancellationToken);
+                refunded += part.RefundedAmount - refundedBefore;
+                result ??= part;
+            }
+            catch (ConflictException ex) when (result is not null)
+            {
+                failure = ex;
+                break;
+            }
+        }
+
+        // Mark what was given back, so it is never refunded, restocked or shipped again.
+        var now = _clock?.UtcNow ?? DateTime.UtcNow;
+        var linesBack = new List<OrderLineItem>();
+        if (isFull && failure is null)
+            linesBack = order.Lines.Where(l => !OrderRefundState.IsLineRefunded(l)).ToList();
+        else if (request.Amount is null && request.OrderLineItemIds is { Count: > 0 } chosen)
+            linesBack = order.Lines.Where(l => chosen.Contains(l.Id)).ToList();
+        foreach (var line in linesBack)
+            line.RefundedOnUtc = now;
+
+        var refundNote = $"Refund of {order.CurrencyCode} {refunded:0.00}{(request.Manual ? " (manual)" : string.Empty)}." +
+                         (string.IsNullOrWhiteSpace(request.Reason) ? string.Empty : $" {request.Reason.Trim()}");
+        if (order.Lines.Count > 0 && order.Lines.All(OrderRefundState.IsLineRefunded))
+            OrderRefundState.MarkRefunded(_db, order, now, _current?.UserId, refundNote);
+        else if (order.Status != OrderStatus.Refunded)
+            OrderRefundState.AddNote(_db, order, order.Status, now, _current?.UserId, "Partial refund. " + refundNote);
+        await _db.SaveChangesAsync(cancellationToken);
 
         // Record the tax given back (net tax on the Tax Report) and report the return to Avalara when the sale was
         // committed there. A line refund carries its lines' tax; a full or amount refund carries the order's tax in
@@ -80,7 +145,7 @@ public class RefundOrderCommandHandler : IRequestHandler<RefundOrderCommand, Pay
         var refundedLines = request.OrderLineItemIds is { Count: > 0 } && request.Amount is null
             ? request.OrderLineItemIds.ToHashSet()
             : null;
-        var taxRefunded = refundedLines is not null ? lineTax : OrderRefundTax.ForAmount(order, refunded, full: request.Amount is null);
+        var taxRefunded = refundedLines is not null ? lineTax : OrderRefundTax.ForAmount(order, refunded, full: isFull && failure is null);
         if (taxRefunded > 0m)
         {
             order.TaxRefundedTotal += taxRefunded;
@@ -106,10 +171,10 @@ public class RefundOrderCommandHandler : IRequestHandler<RefundOrderCommand, Pay
         // received units via MarkAsReceivedAsync — so stock is never restored twice.
         if (request.RestockItems)
         {
-            if (request.OrderLineItemIds is { Count: > 0 } restockLineIds)
-                await _inventory.RestoreForOrderAsync(order, restockLineIds, cancellationToken);
-            else if (request.Amount is null)
-                await _inventory.RestoreForOrderAsync(order, ct: cancellationToken);
+            // Units of a refunded return were restocked when they were received.
+            var restock = linesBack.Where(l => !refundedByReturn.Contains(l.Id)).Select(l => l.Id).ToList();
+            if (restock.Count > 0)
+                await _inventory.RestoreForOrderAsync(order, restock, cancellationToken);
         }
 
         // Notify the customer their refund was issued, via the admin-editable template. Callers that already
@@ -121,10 +186,12 @@ public class RefundOrderCommandHandler : IRequestHandler<RefundOrderCommand, Pay
                 {
                     ["customerName"] = string.IsNullOrWhiteSpace(order.ContactName) ? "there" : order.ContactName!,
                     ["orderNumber"] = order.OrderNumber,
-                    ["refundAmount"] = amount is decimal a ? $"{order.CurrencyCode} {a:0.00}" : "the refunded amount",
+                    ["refundAmount"] = refunded > 0m ? $"{order.CurrencyCode} {refunded:0.00}" : "the refunded amount",
                 }, cancellationToken);
         }
 
-        return result;
+        if (failure is not null)
+            throw failure;
+        return result!;
     }
 }

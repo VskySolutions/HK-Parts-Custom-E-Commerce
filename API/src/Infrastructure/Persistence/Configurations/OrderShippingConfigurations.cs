@@ -52,6 +52,8 @@ public class ShippingRuleSettingsConfiguration : IEntityTypeConfiguration<Shippi
         b.Property(x => x.SignatureFee).HasPrecision(18, 2);
         b.Property(x => x.InsuranceExcessFeePer100).HasPrecision(18, 2);
         b.Property(x => x.InsuranceBandsJson).HasMaxLength(4000);
+        b.Property(x => x.InsuranceNote).HasMaxLength(1000);
+        b.Property(x => x.InsuranceScheduleHtml).HasMaxLength(4000);
         b.Property(x => x.RestrictedStates).HasMaxLength(1000).IsRequired();
         b.Property(x => x.AllowedCountryCodes).HasMaxLength(2000);
         b.Property(x => x.PoBoxMessage).HasMaxLength(500);

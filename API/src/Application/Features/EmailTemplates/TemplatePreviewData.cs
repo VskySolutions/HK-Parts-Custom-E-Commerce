@@ -30,7 +30,9 @@ public static class TemplatePreviewData
         ["loginAt"] = "January 1, 2026 12:00 PM UTC",
 
         // Orders / billing
-        ["orderNumber"] = "ORD-20260101120000",
+        ["orderNumber"] = "00001001",
+        // Order Attributes: all answers, plus one placeholder per attribute code.
+        ["orderAttributes"] = "Finish: FDE<br>Gift note: Happy birthday",
         ["orderDate"] = "January 1, 2026",
         ["orderTotal"] = "$129.00",
         ["amountPaid"] = "$129.00",

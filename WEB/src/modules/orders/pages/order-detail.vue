@@ -23,8 +23,12 @@
       <!-- Left: summary + lines + timeline + shipments -->
       <div class="col-12 col-md-8">
         <AppSection title="Summary">
+          <q-banner v-if="isRefunded" dense class="bg-deep-orange-1 text-deep-orange-10 rounded-borders q-mb-md">
+            <template #avatar><q-icon name="o_currency_exchange" color="deep-orange-10" /></template>
+            This order has been refunded. It can no longer be processed, shipped or delivered.
+          </q-banner>
           <!-- Guest checkout U-63: the buyer asked to cancel. Staff cancel it with the status actions (payment voided / refunded there). -->
-          <q-banner v-if="order.cancelRequestedOnUtc && order.status !== 'Cancelled'" dense class="bg-orange-1 text-orange-10 rounded-borders q-mb-md">
+          <q-banner v-if="order.cancelRequestedOnUtc && !['Cancelled', 'Refunded'].includes(order.status)" dense class="bg-orange-1 text-orange-10 rounded-borders q-mb-md">
             <template #avatar><q-icon name="o_report" color="orange-10" /></template>
             <span class="text-weight-medium">Cancellation requested</span> by the customer on {{ formatDate(order.cancelRequestedOnUtc) }}.
             <span v-if="order.cancelRequestReason"> Reason: {{ order.cancelRequestReason }}.</span>
@@ -207,6 +211,7 @@
                 <td>
                   {{ l.productName }}
                   <q-badge v-if="l.isFfl" color="deep-orange" label="FFL" class="q-ml-xs"><q-tooltip>Ships to the FFL dealer</q-tooltip></q-badge>
+                  <q-badge v-if="l.isRefunded" color="grey-7" label="Refunded" class="q-ml-xs" />
                   <AppLineCustomAttributes :attributes="l.customAttributes" />
                 </td>
                 <td>{{ l.sku || '—' }}</td>
@@ -224,6 +229,15 @@
               </tr>
             </tbody>
           </q-markup-table>
+        </AppSection>
+
+        <!-- Order Attributes answered at checkout (PHP parity). -->
+        <AppSection v-if="(order.attributeValues || []).length" title="Order Attributes" class="q-mt-md">
+          <div v-for="a in order.attributeValues" :key="a.orderAttributeId" class="q-mb-xs">
+            <span class="text-weight-medium">{{ a.name }}:</span>
+            <span v-if="a.type !== 'TextArea'"> {{ a.value }}</span>
+            <div v-else class="q-ml-md" style="white-space: pre-wrap">{{ a.value }}</div>
+          </div>
         </AppSection>
 
         <AppSection title="Payment" class="q-mt-md">
@@ -263,6 +277,7 @@
                 <q-item-label v-if="p.status === 'HeldForReview'" caption class="text-amber-10 q-mb-xs">
                   Held for review by the gateway's fraud filters. Approve or decline it in the gateway, then check the status here.
                 </q-item-label>
+                <q-item-label v-if="p.poNumber" caption class="text-grey-8">PO number {{ p.poNumber }}</q-item-label>
                 <q-item-label v-if="p.errorMessage" caption class="text-negative q-mb-xs">{{ p.errorMessage }}</q-item-label>
                 <q-item-label v-if="p.gatewayResponseText && p.status === 'Failed'" caption class="text-grey-8 q-mb-xs">
                   Gateway: {{ p.gatewayResponseText }}<span v-if="p.gatewayReasonCode"> (code {{ p.gatewayReasonCode }})</span>
@@ -297,6 +312,9 @@
                 <div v-if="p.refundedAmount > 0" class="text-caption text-deep-orange">
                   −{{ formatMoney(p.refundedAmount) }} refunded
                 </div>
+                <q-btn v-if="p.status === 'AwaitingPayment' && p.method === 'PurchaseOrder'"
+                  class="q-mt-xs" color="primary" unelevated dense no-caps size="sm" icon="o_payments" label="Mark paid"
+                  @click="openChargeDialog(p)" />
                 <q-btn v-if="p.status === 'Authorized' && p.method !== 'CashOnDelivery' && p.method !== 'BankTransfer'"
                   class="q-mt-xs" color="primary" unelevated dense no-caps size="sm" icon="o_payments" label="Charge"
                   @click="openChargeDialog(p)" />
@@ -325,7 +343,8 @@
               </q-item-section>
               <q-item-section side>
                 <q-btn v-if="s.labelPdfUrl" flat dense no-caps size="sm" icon="o_download" label="Label" type="a" :href="s.labelPdfUrl" target="_blank" />
-                <q-btn v-else flat dense no-caps size="sm" icon="o_label" label="Generate label" :loading="labelBusy[s.id]" @click="generateLabel(s)" />
+                <!-- Generate label hidden until a working carrier adapter (e.g. Stamps.com) exists -->
+                <!-- <q-btn v-else flat dense no-caps size="sm" icon="o_label" label="Generate label" :loading="labelBusy[s.id]" @click="generateLabel(s)" /> -->
               </q-item-section>
             </q-item>
           </q-list>
@@ -333,8 +352,8 @@
 
         <AppSection title="Returns" class="q-mt-md">
           <template #actions>
-            <q-btn flat color="grey-8" no-caps icon="o_pending_actions" label="Return request (review workflow)" @click="openReturnDialog" />
-            <q-btn unelevated color="primary" no-caps icon="o_account_balance_wallet" label="Apply credit" :to="{ name: 'admin-order-quick-return', params: { id: route.params.id } }" />
+            <q-btn flat color="grey-8" no-caps icon="o_pending_actions" :disable="isRefunded" label="Return request (review workflow)" @click="openReturnDialog" />
+            <q-btn :disable="isRefunded" unelevated color="primary" no-caps icon="o_account_balance_wallet" label="Apply credit" :to="{ name: 'admin-order-quick-return', params: { id: route.params.id } }" />
           </template>
           <div v-if="!returns.length" class="text-grey-6">No returns for this order.</div>
           <q-list v-else separator dense>
@@ -448,7 +467,9 @@
             />
             <div v-if="!transitions.length" class="text-grey-6 text-caption">No further status changes available.</div>
             <q-separator class="q-my-sm" />
-            <q-btn outline color="deep-orange" no-caps icon="o_currency_exchange" label="Refund" @click="openRefundDialog" />
+            <q-btn outline color="deep-orange" no-caps icon="o_currency_exchange" label="Refund" :disable="!canRefund" @click="openRefundDialog">
+              <q-tooltip v-if="!canRefund">{{ isRefunded ? 'This order has already been refunded.' : 'There is no captured payment to refund.' }}</q-tooltip>
+            </q-btn>
           </div>
         </AppSection>
       </div>
@@ -459,7 +480,7 @@
       <q-card style="min-width: 380px">
         <q-card-section class="text-subtitle1 text-weight-medium">Mark as shipped</q-card-section>
         <q-card-section class="q-gutter-sm">
-          <q-select v-model="trackingDialog.carrier" :options="shipmentCarrierOptions" emit-value map-options dense outlined label="Carrier" :rules="[(v) => !!v || 'Required']" />
+          <q-select v-model="trackingDialog.carrier" :options="carrierOptions" emit-value map-options dense outlined label="Carrier" :rules="[(v) => !!v || 'Required']"><template #no-option><q-item><q-item-section class="text-grey-7">No active carrier. Switch one on in Shipping → Configuration and give it an active credential in Integrations.</q-item-section></q-item></template></q-select>
           <q-input v-model="trackingDialog.trackingNumber" dense outlined label="Tracking number" :rules="[(v) => !!v || 'Required']" />
         </q-card-section>
         <q-card-actions align="right">
@@ -484,7 +505,7 @@
             </div>
           </div>
           <q-separator class="q-my-sm" />
-          <q-select v-model="shipmentDialog.carrier" :options="shipmentCarrierOptions" emit-value map-options dense outlined label="Carrier" :rules="[(v) => !!v || 'Required']" />
+          <q-select v-model="shipmentDialog.carrier" :options="carrierOptions" emit-value map-options dense outlined label="Carrier" :rules="[(v) => !!v || 'Required']"><template #no-option><q-item><q-item-section class="text-grey-7">No active carrier. Switch one on in Shipping → Configuration and give it an active credential in Integrations.</q-item-section></q-item></template></q-select>
           <q-input v-model="shipmentDialog.trackingNumber" dense outlined label="Tracking number (optional)" />
           <q-input v-model="shipmentDialog.serviceName" dense outlined label="Service (optional)" />
         </q-card-section>
@@ -519,27 +540,29 @@
       <q-card style="min-width: 420px">
         <q-card-section class="text-subtitle1 text-weight-medium">Refund order</q-card-section>
         <q-card-section class="q-gutter-sm">
+          <q-banner v-if="refundDialog.error" dense class="bg-red-1 text-negative rounded-borders" role="alert">{{ refundDialog.error }}</q-banner>
           <q-option-group v-model="refundDialog.mode" inline :options="[{ label: 'Full refund', value: 'full' }, { label: 'Partial refund', value: 'partial' }]" />
           <div v-if="refundDialog.mode === 'full'" class="text-caption text-grey-7">
-            Refunds the full remaining balance and restocks every line item.
+            Refunds the full remaining balance and restocks every line item not refunded yet. The order becomes Refunded.
           </div>
           <template v-if="refundDialog.mode === 'partial'">
             <div class="text-caption text-grey-7">Choose the line items to refund — their value and the tax charged on them are refunded, and their stock restocked.</div>
             <q-option-group
               v-model="refundDialog.lineIds"
               type="checkbox"
-              :options="order.lines.map((l) => ({ label: `${l.productName} — ${formatMoney(l.lineTotal)}`, value: l.id }))"
+              :options="order.lines.map((l) => ({ label: `${l.productName} — ${formatMoney(l.lineTotal)}${l.isRefunded ? ' (already refunded)' : ''}`, value: l.id, disable: l.isRefunded }))"
             />
             <div v-if="partialRefundTax > 0" class="text-caption text-grey-8">
               Items {{ formatMoney(partialRefundLines) }} + tax {{ formatMoney(partialRefundTax) }}
             </div>
             <div class="text-body2 text-weight-medium">Refund total: {{ formatMoney(partialRefundTotal) }}</div>
           </template>
-          <q-input v-model="refundDialog.reason" dense outlined label="Reason (optional)" />
+          <q-checkbox v-model="refundDialog.manual" dense label="Already refunded manually at the gateway: only record it" />
+          <q-input v-model="refundDialog.reason" dense outlined :label="refundDialog.manual ? 'Manual refund reference *' : 'Reason (optional)'" />
         </q-card-section>
         <q-card-actions align="right">
           <q-btn flat no-caps label="Cancel" v-close-popup />
-          <q-btn color="deep-orange" unelevated no-caps label="Process refund" :loading="busy" :disable="refundDialog.mode === 'partial' && !refundDialog.lineIds.length" @click="confirmRefund" />
+          <q-btn color="deep-orange" unelevated no-caps label="Process refund" :loading="busy" :disable="(refundDialog.mode === 'partial' && !refundDialog.lineIds.length) || (refundDialog.manual && !refundDialog.reason.trim())" @click="confirmRefund" />
         </q-card-actions>
       </q-card>
     </q-dialog>
@@ -609,7 +632,7 @@ import { getApiErrorMessage } from 'services/api'
 import { useNotify } from 'composables/useNotify'
 import {
   orderApi, orderStatusColor as statusColor, allowedTransitions, formatMoney, formatDate,
-  paymentStatusColor, paymentMethodLabel, humanizeEnum, shipmentCarrierOptions, defaultShipmentCarrier,
+  paymentStatusColor, paymentMethodLabel, humanizeEnum, defaultShipmentCarrier,
   rmaApi, rmaStatusColor, rmaResolutionOptions, rmaReturnMethodOptions
 } from 'modules/orders/api'
 import { fflAdminApi, FFL_EZ_CHECK_URL } from 'modules/shipping/ffl-api'
@@ -633,16 +656,34 @@ const labelBusy = reactive({})
 
 const trackingDialog = reactive({ open: false, carrier: '', trackingNumber: '' })
 const shipmentDialog = reactive({ open: false, lines: [], carrier: '', trackingNumber: '', serviceName: '' })
-const refundDialog = reactive({ open: false, mode: 'full', lineIds: [], reason: '' })
+
+// Carrier dropdown (Create shipment / Mark as Shipped): only the active carriers, from the Orders API.
+const carrierOptions = ref([])
+async function loadCarrierOptions () {
+  try {
+    carrierOptions.value = (await orderApi.shipmentCarriers()) || []
+  } catch (err) {
+    carrierOptions.value = []
+    notify.error(getApiErrorMessage(err))
+  }
+}
+const refundDialog = reactive({ open: false, mode: 'full', lineIds: [], reason: '', manual: false, error: '' })
 const chargeDialog = reactive({ open: false, paymentId: null, amount: 0, max: 0, currency: '' })
 const syncBusy = reactive({})
 
 // ---- FFL dealer (FFL-92..95) ----
 const fflChangeDialog = reactive({ open: false, shipping: null })
 const fflDataDialog = reactive({ open: false, dealer: null })
+// Mirrors the server's OrderRefundState.IsRefunded: nothing is left to fulfil.
+const isRefunded = computed(() => {
+  const o = order.value
+  return !!o && (o.status === 'Refunded' || o.paymentStatus === 'Refunded' || (o.lines?.length > 0 && o.lines.every((l) => l.isRefunded)))
+})
+const canRefund = computed(() => payments.value.some((p) =>
+  ['Captured', 'PartiallyRefunded'].includes(p.status) && p.amount > p.refundedAmount))
 // The dealer can be changed until the order ships (the server enforces the same rule).
 const canChangeFflDealer = computed(() =>
-  !!order.value && !['Shipped', 'Delivered', 'Cancelled'].includes(order.value.status))
+  !!order.value && !['Shipped', 'Delivered', 'Cancelled'].includes(order.value.status) && !isRefunded.value)
 function openFflChangeDealer (s) {
   fflChangeDialog.shipping = s
   fflChangeDialog.open = true
@@ -717,7 +758,7 @@ const partialRefundTax = computed(() => {
 })
 const partialRefundTotal = computed(() => partialRefundLines.value + partialRefundTax.value)
 
-const transitions = computed(() => (order.value ? allowedTransitions(order.value.status) : []))
+const transitions = computed(() => (order.value ? allowedTransitions(order.value.status, isRefunded.value) : []))
 const shipAddress = computed(() => {
   const o = order.value
   if (!o) return '—'
@@ -732,7 +773,7 @@ const billAddress = computed(() => {
   if (!b) return '—'
   return [b.addressLine1, b.addressLine2, b.city, b.stateProvince, b.postalCode, b.countryCode].filter(Boolean).join(', ') || '—'
 })
-const canShipMore = computed(() => (order.value?.lines || []).some((l) => remainingFor(l.id) > 0))
+const canShipMore = computed(() => !isRefunded.value && (order.value?.lines || []).some((l) => remainingFor(l.id) > 0))
 // The list-price subtotal = charged subtotal + the group saving that was folded into the unit prices.
 const listSubtotal = computed(() => {
   const o = order.value
@@ -749,7 +790,7 @@ function shippedFor (lineId) {
 }
 function remainingFor (lineId) {
   const line = (order.value?.lines || []).find((l) => l.id === lineId)
-  return line ? line.quantity - shippedFor(lineId) : 0
+  return line && !line.isRefunded ? line.quantity - shippedFor(lineId) : 0
 }
 
 function transitionIcon (t) {
@@ -831,7 +872,7 @@ async function createReturn () {
 
 function onTransition (t) {
   if (t === 'Shipped') {
-    trackingDialog.carrier = defaultShipmentCarrier(order.value)
+    trackingDialog.carrier = defaultShipmentCarrier(order.value, carrierOptions.value)
     trackingDialog.trackingNumber = ''
     trackingDialog.open = true
     return
@@ -867,7 +908,7 @@ function openShipmentDialog () {
   shipmentDialog.lines = (order.value.lines || [])
     .map((l) => ({ orderLineItemId: l.id, productName: l.productName, remaining: remainingFor(l.id), quantity: remainingFor(l.id) }))
     .filter((r) => r.remaining > 0)
-  shipmentDialog.carrier = defaultShipmentCarrier(order.value)
+  shipmentDialog.carrier = defaultShipmentCarrier(order.value, carrierOptions.value)
   shipmentDialog.trackingNumber = ''
   shipmentDialog.serviceName = ''
   shipmentDialog.open = true
@@ -909,22 +950,31 @@ function openRefundDialog () {
   refundDialog.mode = 'full'
   refundDialog.lineIds = []
   refundDialog.reason = ''
+  refundDialog.manual = false
+  refundDialog.error = ''
   refundDialog.open = true
 }
 
 async function confirmRefund () {
-  const payload = { reason: refundDialog.reason || null }
+  const payload = { reason: refundDialog.reason || null, manual: refundDialog.manual }
+  refundDialog.error = ''
   // 'partial' → send the chosen line ids; the backend refunds their value and restocks those lines.
   // 'full' → send neither → the backend refunds the full remaining balance and restocks every line.
   if (refundDialog.mode === 'partial') payload.orderLineItemIds = refundDialog.lineIds
   busy.value = true
   try {
-    await orderApi.refund(route.params.id, payload)
-    notify.success('Refund processed')
+    const payment = await orderApi.refund(route.params.id, payload)
+    // Offline methods have no gateway: the money itself is handed back by staff.
+    const offline = ['CashOnDelivery', 'BankTransfer', 'PurchaseOrder'].includes(payment?.method)
+    if (payload.manual) notify.success('Manual refund recorded')
+    else if (offline) notify.success(`Refund recorded. You must return the money to the customer manually (${paymentMethodLabel(payment.method)}).`)
+    else notify.success('Refund processed')
     refundDialog.open = false
     await load()
   } catch (err) {
-    notify.error(getApiErrorMessage(err))
+    // Stays in the dialog: the message tells staff how much to refund by hand at the gateway.
+    refundDialog.error = getApiErrorMessage(err)
+    notify.error(refundDialog.error)
     // A failed gateway refund is recorded on the payment's history: reload so it shows.
     await load()
   } finally {
@@ -935,5 +985,5 @@ async function confirmRefund () {
 function downloadInvoice () { orderApi.invoice(route.params.id, order.value?.orderNumber).catch((e) => notify.error(getApiErrorMessage(e))) }
 function downloadPackingSlip () { orderApi.packingSlip(route.params.id).catch((e) => notify.error(getApiErrorMessage(e))) }
 
-onMounted(load)
+onMounted(() => { load(); loadCarrierOptions() })
 </script>

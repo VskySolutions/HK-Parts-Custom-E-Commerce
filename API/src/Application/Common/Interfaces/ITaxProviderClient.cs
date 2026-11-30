@@ -40,8 +40,8 @@ public interface ITaxProviderClient
     Task ReturnTransactionAsync(TaxReturnRequest request, CancellationToken ct) => Task.CompletedTask;
 }
 
-/// <summary>Avalara's Test Connection (PHP Avalara Settings page, pingTest): checks the active credential authenticates.</summary>
+/// <summary>Avalara's Test Connection (PHP Avalara Settings page, pingTest): checks the active credential (or the given one) authenticates.</summary>
 public interface IAvalaraTaxConnection
 {
-    Task<TaxConnectionTestResult> TestConnectionAsync(CancellationToken ct);
+    Task<TaxConnectionTestResult> TestConnectionAsync(CancellationToken ct, Guid? credentialId = null);
 }

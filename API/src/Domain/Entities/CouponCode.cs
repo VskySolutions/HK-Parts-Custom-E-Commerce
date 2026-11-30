@@ -24,6 +24,9 @@ public class CouponCode : AuditableEntity, ISoftDeletable
     public DateTime? EndDateUtc { get; set; }
     public bool IsActive { get; set; } = true;
 
+    /// <summary>PHP "Coupon Activates Free Shipping?": offers the free method even when it is off or not otherwise due.</summary>
+    public bool FreeShipping { get; set; }
+
     public bool Deleted { get; set; }
     public DateTime? DeletedOnUtc { get; set; }
 }

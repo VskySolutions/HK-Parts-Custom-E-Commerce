@@ -66,6 +66,12 @@ public class ShippingAddOnQuote
 
     /// <summary>Sum of the shipped lines' totals: what insurance is banded on.</summary>
     public decimal DeclaredValue { get; set; }
+
+    /// <summary>Liability note shown under the insurance question; empty = none.</summary>
+    public string InsuranceNote { get; set; } = string.Empty;
+
+    /// <summary>Admin-authored fee schedule HTML shown under the non-FFL insurance question; empty = none.</summary>
+    public string InsuranceScheduleHtml { get; set; } = string.Empty;
 }
 
 /// <summary>
@@ -292,7 +298,11 @@ public record PlaceCheckoutRequest(
     /// </summary>
     CheckoutAddress? BillTo = null,
     /// <summary>Guest checkout U-14: a guest ticked "Email me news and offers" (unchecked by default). Ignored for signed-in buyers.</summary>
-    bool MarketingOptIn = false);
+    bool MarketingOptIn = false,
+    /// <summary>The buyer's purchase order number; required when paying by purchase order.</summary>
+    string? PoNumber = null,
+    /// <summary>Answers to the active order attributes (PHP parity: Order Attributes). Required ones must be answered.</summary>
+    List<HKPartsEcommerce.Application.Features.Orders.OrderAttributeAnswer>? OrderAttributes = null);
 
 /// <summary>Identifies the buyer's cart for a checkout call that needs nothing else (e.g. releasing the checkout lock).</summary>
 public record CheckoutCartRef(Guid? CartId, string? SessionId);
@@ -367,6 +377,9 @@ public class ClientPaymentAction
     public string? CustomerName { get; set; }
     public string? CustomerEmail { get; set; }
     public string? CustomerPhone { get; set; }
+
+    /// <summary>The provider's other public values (Fortis pay-form URL, Affirm script URL and checkout object).</summary>
+    public Dictionary<string, string> Data { get; set; } = new();
 }
 
 /// <summary>

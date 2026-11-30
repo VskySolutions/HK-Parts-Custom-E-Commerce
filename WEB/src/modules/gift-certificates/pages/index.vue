@@ -113,7 +113,8 @@ const notify = useNotify()
 
 const statusOptions = [{ label: 'All statuses', value: null }, { label: 'Active', value: 'Active' }, { label: 'Inactive', value: 'Inactive' }]
 const sourceOptions = [{ label: 'All sources', value: null }, { label: 'Admin', value: 'Admin' }, { label: 'Purchased', value: 'Purchased' }]
-const paymentMethodOptions = ['Stripe', 'PayPal', 'Razorpay', 'Square', 'AuthorizeNet', 'CashOnDelivery', 'BankTransfer']
+const paymentMethodOptions = ['Stripe', 'PayPal', 'Razorpay', 'Square', 'AuthorizeNet', 'CashOnDelivery', 'BankTransfer',
+  'PurchaseOrder', 'Affirm', 'HostedPci', 'FortisPay', 'CardPointe']
   .map((m) => ({ label: m.replace(/([a-z])([A-Z])/g, '$1 $2'), value: m }))
 
 const columns = [

@@ -73,5 +73,10 @@ export const guestPaymentMethodOptions = [
   { label: 'Square', value: 'Square' },
   { label: 'Razorpay', value: 'Razorpay' },
   { label: 'Cash on delivery', value: 'CashOnDelivery' },
-  { label: 'Bank transfer', value: 'BankTransfer' }
+  { label: 'Bank transfer', value: 'BankTransfer' },
+  { label: 'Purchase Order', value: 'PurchaseOrder' },
+  { label: 'Affirm', value: 'Affirm' },
+  { label: 'Hosted PCI', value: 'HostedPci' },
+  { label: 'FortisPay', value: 'FortisPay' },
+  { label: 'CardPointe', value: 'CardPointe' }
 ]

@@ -232,6 +232,13 @@ public static class DependencyInjection
         services.AddScoped<AuthorizeNetGatewayAdapter>();
         services.AddScoped<IPaymentGatewayAdapter>(sp => sp.GetRequiredService<AuthorizeNetGatewayAdapter>());
         services.AddScoped<IAuthorizeNetClient>(sp => sp.GetRequiredService<AuthorizeNetGatewayAdapter>());
+        services.AddScoped<IPaymentGatewayAdapter, PurchaseOrderGatewayAdapter>();
+        services.AddScoped<IPaymentGatewayAdapter, AffirmGatewayAdapter>();
+        services.AddScoped<IPaymentGatewayAdapter, HostedPciGatewayAdapter>();
+        services.AddScoped<IPaymentGatewayAdapter, FortisPayGatewayAdapter>();
+        services.AddScoped<CardPointeGatewayAdapter>();
+        services.AddScoped<IPaymentGatewayAdapter>(sp => sp.GetRequiredService<CardPointeGatewayAdapter>());
+        services.AddScoped<ICardPointeClient>(sp => sp.GetRequiredService<CardPointeGatewayAdapter>());
         services.AddScoped<IPaymentGatewayAdapter, CodGatewayAdapter>();
         services.AddScoped<IPaymentGatewayAdapter, BankTransferGatewayAdapter>();
         services.AddScoped<IPaymentGatewayRouter, PaymentGatewayRouter>();

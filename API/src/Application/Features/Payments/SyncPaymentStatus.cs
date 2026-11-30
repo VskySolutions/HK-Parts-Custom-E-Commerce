@@ -104,7 +104,7 @@ public class SyncPaymentStatusCommandHandler : IRequestHandler<SyncPaymentStatus
                 AddHistory(order, OrderStatus.Pending, now, $"Payment approved at the gateway ({result.Details?.ResponseText}).");
                 order.Status = OrderStatus.Pending;
             }
-            else if (order.Status != OrderStatus.Cancelled && to is PaymentStatus.Failed or PaymentStatus.Voided)
+            else if (order.Status is not (OrderStatus.Cancelled or OrderStatus.Refunded) && to is PaymentStatus.Failed or PaymentStatus.Voided)
             {
                 AddHistory(order, OrderStatus.Cancelled, now, $"Payment {result.Details?.ResponseText ?? to.ToString()} at the gateway; order cancelled.");
                 order.Status = OrderStatus.Cancelled;

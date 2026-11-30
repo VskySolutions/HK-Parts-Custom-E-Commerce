@@ -34,6 +34,13 @@ export const productApi = {
   remove (id) {
     return api.delete(`/api/admin/products/${id}`).then(unwrap)
   },
+  // Bulk actions from the product list → { affected }.
+  bulkSetPublished (productIds, isPublished) {
+    return api.post('/api/admin/products/bulk/published', { productIds, isPublished }).then(unwrap)
+  },
+  bulkDelete (productIds) {
+    return api.post('/api/admin/products/bulk/delete', { productIds }).then(unwrap)
+  },
 
   // Variants
   generateVariants (id) {

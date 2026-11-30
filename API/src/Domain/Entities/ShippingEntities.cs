@@ -52,6 +52,9 @@ public class ShippingMethod : AuditableEntity, ISoftDeletable
     /// </summary>
     public string? TiersJson { get; set; }
 
+    /// <summary><see cref="ShippingMethodType.TableRate"/> only: "Weight" (total pounds) or "Price" (order subtotal).</summary>
+    public string? TableRateBy { get; set; }
+
     /// <summary>
     /// Estimated delivery time in days. Live carriers report this per service; a custom method has no
     /// carrier to ask, so the admin states it here. Null means unknown, which the automatic selector treats

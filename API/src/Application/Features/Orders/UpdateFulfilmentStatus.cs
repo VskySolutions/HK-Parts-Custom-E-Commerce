@@ -44,6 +44,10 @@ public class UpdateFulfilmentStatusCommandHandler : IRequestHandler<UpdateFulfil
         if (order.AssignedStoreId != storeId)
             throw new ForbiddenAccessException("This order is not assigned to your store.");
 
+        if (order.Status == OrderStatus.Cancelled)
+            throw new ConflictException("A cancelled order cannot be fulfilled.");
+        OrderRefundState.EnsureNotRefunded(order);
+
         order.Status = target;
         await _db.SaveChangesAsync(cancellationToken);
         return OrderDto.From(order);

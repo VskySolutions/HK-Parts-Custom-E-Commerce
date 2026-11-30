@@ -50,6 +50,12 @@ public class CredentialVault : ICredentialVault
             "square"       => Resolve(await ActiveAsync(_db.SquareCredentials, cancellationToken), SquareValue,
                                   c => c.BaseUrl ?? (c.IsProduction ? "https://connect.squareup.com/v2" : "https://connect.squareupsandbox.com/v2")),
             "authorizenet" => Resolve(await ActiveAsync(_db.AuthorizeNetCredentials, cancellationToken), c => Pair(c.ApplicationLoginId, c.TransactionKey), c => c.BaseUrl),
+            // PHP payment methods: the adapters read the row themselves, this only says whether it is usable.
+            "purchaseorder" => Resolve(await ActiveAsync(_db.PurchaseOrderCredentials, cancellationToken), c => c.IsConfigured ? "configured" : null),
+            "affirm" => Resolve(await ActiveAsync(_db.AffirmCredentials, cancellationToken), c => c.IsConfigured ? "configured" : null),
+            "hostedpci" => Resolve(await ActiveAsync(_db.HostedPciCredentials, cancellationToken), c => c.IsConfigured ? "configured" : null),
+            "fortispay" => Resolve(await ActiveAsync(_db.FortisPayCredentials, cancellationToken), c => c.IsConfigured ? "configured" : null),
+            "cardpointe" => Resolve(await ActiveAsync(_db.CardPointeCredentials, cancellationToken), c => c.IsConfigured ? "configured" : null),
             // Tax providers
             "taxjar"       => Resolve(await ActiveAsync(_db.TaxJarCredentials, cancellationToken), c => c.SecretKey, c => c.BaseUrl),
             "stripe-tax"   => Resolve(await ActiveAsync(_db.StripeTaxCredentials, cancellationToken), c => c.SecretKey, c => c.BaseUrl),

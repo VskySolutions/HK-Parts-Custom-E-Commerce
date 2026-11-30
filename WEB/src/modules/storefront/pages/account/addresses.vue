@@ -59,7 +59,7 @@
               />
               <q-toggle v-model="dialog.form.isDefault" label="Default for this type" class="col-6" />
             </div>
-            <AppAddressForm v-model="dialog.form" required />
+            <AppAddressForm v-model="dialog.form" required :disallowed-countries="dialog.form.addressType === 'Billing' ? billingDisallowed : shippingDisallowed" />
           </q-card-section>
           <q-separator />
           <q-card-actions align="right">
@@ -78,8 +78,11 @@ import { useQuasar } from 'quasar'
 import { accountApi } from 'modules/storefront/account-api'
 import { getApiErrorMessage } from 'services/api'
 import AppAddressForm from 'components/common/AppAddressForm.vue'
+import { useCountrySettings } from 'modules/storefront/composables/useCountrySettings'
 
 const $q = useQuasar()
+// Country Settings: the switched-off countries are not offered for that address type.
+const { billingDisallowed, shippingDisallowed } = useCountrySettings()
 
 const loading = ref(false)
 const book = reactive({ shipping: [], billing: [] })

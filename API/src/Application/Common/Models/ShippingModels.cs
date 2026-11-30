@@ -39,7 +39,15 @@ public record CarrierRateRequest(
     decimal? Width,
     decimal? Height,
     decimal OrderSubtotal,
-    IReadOnlyList<ShippingRateLine>? Lines = null);
+    IReadOnlyList<ShippingRateLine>? Lines = null,
+    /// <summary>A valid coupon on the order activates free shipping (PHP coupon setting).</summary>
+    bool CouponFreeShipping = false,
+    /// <summary>
+    /// The amount a method's minimum order amount and free-shipping threshold are checked against: the
+    /// subtotal after discounts (PHP compares the minimum with the post-coupon total). Null = <see cref="OrderSubtotal"/>.
+    /// Table-by-price still uses <see cref="OrderSubtotal"/>, as PHP does.
+    /// </summary>
+    decimal? MinimumOrderBasis = null);
 
 /// <summary>
 /// One shippable cart line as the rate engine sees it. Weight is per unit in pounds and dimensions per unit

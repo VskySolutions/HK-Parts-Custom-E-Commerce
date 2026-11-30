@@ -1,6 +1,16 @@
 <template>
   <q-card flat bordered>
-    <q-card-section class="text-subtitle1 text-weight-medium">Order history</q-card-section>
+    <q-card-section class="row items-center">
+      <div class="text-subtitle1 text-weight-medium col">Order history</div>
+      <!-- Order Settings: like the old dashboard, the last N days by default; "All orders" shows everything. -->
+      <q-btn-toggle
+        v-if="dashboardDays > 0"
+        v-model="recentOnly"
+        dense no-caps unelevated toggle-color="primary" color="grey-2" text-color="grey-9"
+        :options="[{ label: `Last ${dashboardDays} days`, value: true }, { label: 'All orders', value: false }]"
+        @update:model-value="fetchPage(1, pagination.rowsPerPage)"
+      />
+    </q-card-section>
     <q-separator />
 
     <q-table
@@ -11,7 +21,7 @@
       :loading="loading"
       :pagination="pagination"
       :rows-per-page-options="[10, 20, 50]"
-      no-data-label="You haven't placed any orders yet."
+      :no-data-label="recentOnly && dashboardDays > 0 ? `No orders in the last ${dashboardDays} days.` : `You haven't placed any orders yet.`"
       @request="onRequest"
     >
       <template #body-cell-status="props">
@@ -326,7 +336,12 @@ const PAYMENT_METHOD_LABELS = {
   Stripe: 'Stripe',
   Razorpay: 'Razorpay',
   Square: 'Square',
-  AuthorizeNet: 'Authorize.Net'
+  AuthorizeNet: 'Authorize.Net',
+  PurchaseOrder: 'Purchase Order',
+  Affirm: 'Affirm',
+  HostedPci: 'Credit card',
+  FortisPay: 'Credit card',
+  CardPointe: 'Credit card'
 }
 function paymentMethodLabel (m) {
   if (!m) return 'Not recorded'
@@ -336,6 +351,7 @@ function paymentMethodLabel (m) {
 function statusColor (status) {
   const s = (status || '').toLowerCase()
   if (s.includes('cancel')) return 'negative'
+  if (s === 'refunded') return 'deep-orange'
   if (s.includes('deliver') || s.includes('complete')) return 'positive'
   if (s.includes('ship')) return 'teal'
   if (s.includes('process') || s.includes('pending')) return 'orange'
@@ -345,6 +361,7 @@ function statusColor (status) {
 function statusIcon (status) {
   const s = (status || '').toLowerCase()
   if (s.includes('cancel')) return 'o_cancel'
+  if (s === 'refunded') return 'o_currency_exchange'
   if (s.includes('deliver') || s.includes('complete')) return 'o_check_circle'
   if (s.includes('ship')) return 'o_local_shipping'
   if (s.includes('process')) return 'o_settings'
@@ -372,7 +389,7 @@ async function copy (text) {
 async function fetchPage (page, rowsPerPage) {
   loading.value = true
   try {
-    const data = await accountApi.orders({ page, pageSize: rowsPerPage })
+    const data = await accountApi.orders({ page, pageSize: rowsPerPage, recent: recentOnly.value && dashboardDays.value > 0 })
     rows.value = Array.isArray(data?.items) ? data.items : []
     pagination.value = {
       page: data?.pageNumber ?? page,
@@ -426,7 +443,14 @@ async function downloadInvoice (row) {
   }
 }
 
-onMounted(() => fetchPage(pagination.value.page, pagination.value.rowsPerPage))
+// Order Settings → customer dashboard days (PHP order_customer_dashboard_display). 0 = no window.
+const dashboardDays = ref(0)
+const recentOnly = ref(true)
+
+onMounted(async () => {
+  try { dashboardDays.value = (await accountApi.orderSettings())?.dashboardDays || 0 } catch (e) { dashboardDays.value = 0 }
+  fetchPage(pagination.value.page, pagination.value.rowsPerPage)
+})
 </script>
 
 <style scoped lang="scss">

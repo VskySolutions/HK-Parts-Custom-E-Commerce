@@ -322,12 +322,16 @@
  * sales-by-state,abandoned-carts}.
  */
 import { ref, computed, onMounted } from 'vue'
+import { useRoute } from 'vue-router'
 import { getApiErrorMessage } from 'services/api'
 import { useNotify } from 'composables/useNotify'
 import { operationalReportsApi, periodOptions, periodParams, money, saveBlob, customerTypeOptions } from 'modules/reports/operationalApi'
 
 const notify = useNotify()
-const tab = ref('best-sellers')
+// ?tab= opens a report directly (dashboard tiles).
+const TABS = ['best-sellers', 'low-stock', 'customers', 'sales-by-state', 'taxes', 'abandoned-carts']
+const route = useRoute()
+const tab = ref(TABS.includes(route.query.tab) ? route.query.tab : 'best-sellers')
 const asArray = (r) => (Array.isArray(r) ? r : r?.items || [])
 
 // ---- Best sellers -----------------------------------------------------------

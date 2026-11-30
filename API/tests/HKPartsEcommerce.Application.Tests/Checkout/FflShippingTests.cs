@@ -357,6 +357,36 @@ public class FflShippingTests : GiftCertificateTestBase
     }
 
     [Fact]
+    public async Task Dealer_in_a_restricted_state_is_a_dealer_problem_not_an_address_error()
+    {
+        ShippingRate = 40m;
+        var session = Session();
+        var firearm = SeedFirearm(500m);
+        await using (var db = NewContext())
+        {
+            var attr = new SpecificationAttribute { Name = HKPartsEcommerce.Application.Features.Shipping.ShippingRulesEngine.StateRestrictedAttribute };
+            db.ProductSpecificationValues.Add(new ProductSpecificationValue
+            { ProductId = firearm, SpecificationAttributeOption = new SpecificationAttributeOption { SpecificationAttribute = attr, Value = "Yes" } });
+            await db.SaveChangesAsync();
+        }
+        await AddToCart(session, firearm);
+        var dealer = SeedDealer("10051", "WEST COAST ARMS", 35.41, -80.58);
+        await using (var db = NewContext())
+        {
+            db.FflDealers.Single(d => d.Key == dealer.Key).PremiseState = "CA";
+            await db.SaveChangesAsync();
+        }
+        await SelectDealer(session, dealer.Key);
+
+        // The buyer's (NC) address step still quotes; the dealer step says why the dealer can't be used.
+        var quote = await QuoteFor(session);
+        Assert.True(quote.Ffl!.DealerRequired);
+        Assert.Contains("CA", quote.Ffl.DealerMessage);
+        Assert.Contains("another state", quote.Ffl.DealerMessage);
+        await Assert.ThrowsAsync<ConflictException>(() => PlaceFor(session));
+    }
+
+    [Fact]
     public async Task Firearms_disabled_checks_out_like_any_product()
     {
         ShippingRate = 40m;

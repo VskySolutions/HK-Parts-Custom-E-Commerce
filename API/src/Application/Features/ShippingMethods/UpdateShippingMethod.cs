@@ -29,7 +29,9 @@ public record UpdateShippingMethodCommand(
     /// <summary>AD-04: the method is offered only when the order subtotal is at least this. Null = no minimum.</summary>
     decimal? MinimumOrderAmount = null,
     /// <summary>AD-04: ISO country codes the method ships to. Null/empty = all countries.</summary>
-    List<string>? ShipToCountries = null) : IRequest<ShippingMethodDto>;
+    List<string>? ShipToCountries = null,
+    /// <summary>Table rate only: "Weight" or "Price".</summary>
+    string? TableRateBy = null) : IRequest<ShippingMethodDto>;
 
 public class UpdateShippingMethodCommandValidator : AbstractValidator<UpdateShippingMethodCommand>
 {
@@ -47,6 +49,13 @@ public class UpdateShippingMethodCommandValidator : AbstractValidator<UpdateShip
         RuleFor(x => x.MinimumOrderAmount).GreaterThanOrEqualTo(0).When(x => x.MinimumOrderAmount.HasValue);
         RuleForEach(x => x.ShipToCountries).Length(2).WithMessage("Use two-letter country codes, e.g. US.");
         RuleFor(x => x.TiersJson).Must(ShippingMethodRules.BeValidTierJson).WithMessage("Rate tiers are not valid JSON.");
+        When(x => x.MethodType == ShippingMethodType.TableRate, () =>
+        {
+            RuleFor(x => x.TableRateBy).Must(t => t is ShippingMethodRules.ByWeight or ShippingMethodRules.ByPrice)
+                .WithMessage("Choose whether the table is by weight or by price.");
+            RuleFor(x => x.TiersJson).Must(j => ShippingMethodRules.TableRateError(j) is null)
+                .WithMessage(x => ShippingMethodRules.TableRateError(x.TiersJson)!);
+        });
         RuleForEach(x => x.ZoneRates).ChildRules(r =>
         {
             r.RuleFor(z => z.ShippingZoneId).NotEmpty();
@@ -69,6 +78,11 @@ public class UpdateShippingMethodCommandHandler : IRequestHandler<UpdateShipping
             .FirstOrDefaultAsync(m => m.Id == request.Id, cancellationToken)
             ?? throw new NotFoundException(nameof(ShippingMethod), request.Id);
 
+        // Collect-in-store has one set of settings.
+        if (request.MethodType == ShippingMethodType.Pickup
+            && await _db.ShippingMethods.AnyAsync(m => m.MethodType == ShippingMethodType.Pickup && m.Id != request.Id, cancellationToken))
+            throw new ConflictException("There is already a pickup method. Edit that one instead.");
+
         var zoneRateInputs = request.ZoneRates ?? new List<ShippingMethodZoneRateInput>();
         var zoneIds = zoneRateInputs.Select(i => i.ShippingZoneId).Distinct().ToList();
         var zones = zoneIds.Count == 0
@@ -88,6 +102,7 @@ public class UpdateShippingMethodCommandHandler : IRequestHandler<UpdateShipping
         entity.FflFlatRate = request.MethodType == ShippingMethodType.SizeBased ? request.FflFlatRate : null;
         entity.InternationalViaUsps = request.MethodType == ShippingMethodType.SizeBased && request.InternationalViaUsps;
         entity.InternationalFallbackRate = entity.InternationalViaUsps ? request.InternationalFallbackRate : null;
+        entity.TableRateBy = request.MethodType == ShippingMethodType.TableRate ? request.TableRateBy : null;
         entity.TransitDays = request.TransitDays;
         entity.HandlingFee = request.HandlingFee;
         entity.MinimumOrderAmount = request.MinimumOrderAmount;

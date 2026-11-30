@@ -118,7 +118,7 @@ const columns = [
 ]
 
 const statusOptions = [
-  'Pending', 'Processing', 'Shipped', 'Delivered', 'Cancelled', 'ReadyForPickup',
+  'Pending', 'Processing', 'Backorder', 'Shipped', 'Delivered', 'Cancelled', 'Refunded', 'ReadyForPickup',
   'PendingRouting', 'Routed', 'Unrouted', 'Accepted', 'Rejected', 'Preparing'
 ].map((s) => ({ label: s, value: s }))
 

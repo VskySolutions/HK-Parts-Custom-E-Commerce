@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using HKPartsEcommerce.Application.Common.Exceptions;
 using HKPartsEcommerce.Application.Common.Interfaces;
 using HKPartsEcommerce.Application.Common.Models;
+using HKPartsEcommerce.Application.Features.Orders;
 using HKPartsEcommerce.Application.Features.Payments;
 using HKPartsEcommerce.Application.Features.Rma;
 using HKPartsEcommerce.Application.Tests.Common;
@@ -181,6 +182,130 @@ public class ApplyCreditTests : CatalogTestBase
         using var db = NewContext();
         await Assert.ThrowsAsync<ValidationException>(() => ApplyAsync(db, new ApplyQuickReturnCommand(s.OrderId,
             new() { new QuickReturnLine(s.LineId, 3) }, ShippingAmount: 10m)));
+    }
+
+    // ---- Refund: order status, workflow block, duplicates, gateway failure ---------------------------------
+
+    private async Task<PaymentDto> RefundAsync(RefundOrderCommand cmd)
+    {
+        using var db = NewContext();
+        return await new RefundOrderCommandHandler(db, new RefundSender(db, _router, _clock), new FakeEmailTemplateSender(),
+            new InventoryService(db, new FakeAdminAlertService(), new FakeNoopPublisher()), new FakeRewardPointsService(), null, _clock)
+            .Handle(cmd, default);
+    }
+
+    private void SetStatus(Guid orderId, OrderStatus status)
+    {
+        using var db = NewContext();
+        db.Orders.Single(o => o.Id == orderId).Status = status;
+        db.SaveChanges();
+    }
+
+    private Guid AddLine(Guid orderId, Guid productId)
+    {
+        using var db = NewContext();
+        var line = new OrderLineItem { OrderId = orderId, ProductId = productId, ProductName = "Second", Quantity = 1, UnitPrice = 0m };
+        db.Set<OrderLineItem>().Add(line);
+        db.SaveChanges();
+        return line.Id;
+    }
+
+    [Theory]
+    [InlineData("Processing")]
+    [InlineData("Shipped")]
+    [InlineData("Delivered")]
+    [InlineData("Cancelled")]
+    public async Task Full_refund_sets_the_order_to_Refunded_and_blocks_the_workflow(string target)
+    {
+        var s = SeedOrder();
+        SetStatus(s.OrderId, OrderStatus.Pending);
+        await RefundAsync(new RefundOrderCommand(s.OrderId));
+
+        using var db = NewContext();
+        var order = await db.Orders.SingleAsync(o => o.Id == s.OrderId);
+        Assert.Equal(OrderStatus.Refunded, order.Status);
+        Assert.Equal(PaymentStatus.Refunded, order.PaymentStatus);
+        Assert.Contains(await db.OrderStatusHistory.Where(h => h.OrderId == s.OrderId).ToListAsync(), h => h.ToStatus == OrderStatus.Refunded);
+
+        using var db2 = NewContext();
+        await Assert.ThrowsAsync<ConflictException>(() => new AdvanceOrderStatusCommandHandler(db2, new FakeEmailTemplateSender(),
+                new FakeCurrentUser(), _clock, new FakePaymentRouter(), new InventoryService(db2, new FakeAdminAlertService(), new FakeNoopPublisher()))
+            .Handle(new AdvanceOrderStatusCommand(s.OrderId, target, "1Z", "UPS"), default));
+        // A second refund of either kind is refused, and stock went back exactly once (5 + 2).
+        await Assert.ThrowsAsync<ConflictException>(() => RefundAsync(new RefundOrderCommand(s.OrderId)));
+        await Assert.ThrowsAsync<ConflictException>(() => RefundAsync(new RefundOrderCommand(s.OrderId, new() { s.LineId })));
+        Assert.Equal(7, (await db2.InventoryLevels.AsNoTracking().SingleAsync(i => i.ProductId == s.ProductId)).StockQuantity);
+    }
+
+    [Fact]
+    public async Task A_line_is_refunded_once_and_a_later_full_refund_does_not_restock_it_again()
+    {
+        var s = SeedOrder();
+        SetStatus(s.OrderId, OrderStatus.Processing);
+        AddLine(s.OrderId, SeedProduct());
+
+        await RefundAsync(new RefundOrderCommand(s.OrderId, new() { s.LineId }));
+        using (var db = NewContext())
+        {
+            var order = await db.Orders.SingleAsync(o => o.Id == s.OrderId);
+            Assert.Equal(OrderStatus.Processing, order.Status); // the other line can still ship
+            Assert.Equal(PaymentStatus.PartiallyRefunded, order.PaymentStatus);
+        }
+        var ex = await Assert.ThrowsAsync<ConflictException>(() => RefundAsync(new RefundOrderCommand(s.OrderId, new() { s.LineId })));
+        Assert.Contains("already been refunded", ex.Message);
+
+        await RefundAsync(new RefundOrderCommand(s.OrderId));
+        using var check = NewContext();
+        Assert.Equal(OrderStatus.Refunded, (await check.Orders.SingleAsync(o => o.Id == s.OrderId)).Status);
+        Assert.Equal(118m, (await check.PaymentRecords.SingleAsync(p => p.Id == s.PaymentId)).RefundedAmount);
+        Assert.Equal(7, (await check.InventoryLevels.SingleAsync(i => i.ProductId == s.ProductId)).StockQuantity);
+    }
+
+    [Fact]
+    public async Task Refused_refund_changes_nothing_names_the_manual_amount_and_can_then_be_recorded()
+    {
+        var s = SeedOrder(PaymentMethodType.AuthorizeNet);
+        SetStatus(s.OrderId, OrderStatus.Processing);
+        _router.Fail = "The referenced transaction does not meet the criteria.";
+        var ex = await Assert.ThrowsAsync<RefundFailedException>(() => RefundAsync(new RefundOrderCommand(s.OrderId)));
+        Assert.Contains("refund attempt to Authorize.Net has failed", ex.Message);
+        Assert.Contains("manually refund the customer USD 118.00", ex.Message);
+        using (var db = NewContext())
+        {
+            var order = await db.Orders.Include(o => o.Lines).SingleAsync(o => o.Id == s.OrderId);
+            Assert.Equal(OrderStatus.Processing, order.Status);
+            Assert.Equal(PaymentStatus.Captured, order.PaymentStatus);
+            Assert.Null(order.Lines.Single().RefundedOnUtc);
+            Assert.Equal(5, (await db.InventoryLevels.SingleAsync(i => i.ProductId == s.ProductId)).StockQuantity);
+        }
+
+        await RefundAsync(new RefundOrderCommand(s.OrderId, Reason: "Portal ref 123", Manual: true)); // the gateway would still fail
+        using var check = NewContext();
+        Assert.Equal(OrderStatus.Refunded, (await check.Orders.SingleAsync(o => o.Id == s.OrderId)).Status);
+    }
+
+    [Fact]
+    public async Task Simultaneous_refunds_run_once()
+    {
+        var s = SeedOrder();
+        var results = await Task.WhenAll(Enumerable.Range(0, 4).Select(async _ =>
+        {
+            await Task.Yield();
+            try { await RefundAsync(new RefundOrderCommand(s.OrderId)); return true; }
+            catch (ConflictException) { return false; }
+        }));
+        Assert.Equal(1, results.Count(ok => ok));
+    }
+
+    [Fact]
+    public async Task Store_credit_is_booked_on_the_payment_so_it_cannot_be_refunded_again()
+    {
+        var s = SeedOrder();
+        using (var db = NewContext())
+            await ApplyAsync(db, new ApplyQuickReturnCommand(s.OrderId, new() { new QuickReturnLine(s.LineId, 2) }, 0m, RmaRefundMethod.StoreCredit));
+        await Assert.ThrowsAsync<ConflictException>(() => RefundAsync(new RefundOrderCommand(s.OrderId)));
+        using var check = NewContext();
+        Assert.Equal(OrderStatus.Refunded, (await check.Orders.SingleAsync(o => o.Id == s.OrderId)).Status);
     }
 
     // ---- fakes (same as RmaWorkflowTests) ---------------------------------------------------------------

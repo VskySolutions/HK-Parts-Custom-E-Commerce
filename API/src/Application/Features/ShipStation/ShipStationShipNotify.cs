@@ -135,6 +135,9 @@ public class ShipStationShipNotifyCommandHandler : IRequestHandler<ShipStationSh
                 Message = order.IsInquiry ? "An inquiry cannot be shipped." : $"Order {rawNumber} is cancelled.",
             };
 
+        if (Orders.OrderRefundState.IsRefunded(order))
+            return new ShipNotifyResult { Outcome = ShipNotifyOutcome.Rejected, OrderNumber = rawNumber, Message = $"Order {rawNumber} has been refunded." };
+
         var tracking = First(request.TrackingNumber, notice?.TrackingNumber);
         var carrier = First(request.Carrier, notice?.Carrier) ?? "ShipStation";
         var service = First(request.Service, notice?.Service);
@@ -184,7 +187,7 @@ public class ShipStationShipNotifyCommandHandler : IRequestHandler<ShipStationSh
         _db.Shipments.Add(shipment);
 
         // SS-32 / FL-06: Shipped only once every shippable line has shipped; Processing until then.
-        var fullyShipped = order.Lines.Where(ShipStationOrderBuilder.IsShippable).All(l => l.QuantityShipped >= l.Quantity);
+        var fullyShipped = order.Lines.Where(ShipStationOrderBuilder.IsShippable).All(l => l.QuantityShipped >= l.Quantity || Orders.OrderRefundState.IsLineRefunded(l));
         var from = order.Status;
         OrderStatus? to = null;
         if (fullyShipped && from is not (OrderStatus.Shipped or OrderStatus.Delivered))
@@ -243,12 +246,16 @@ public class ShipStationShipNotifyCommandHandler : IRequestHandler<ShipStationSh
     {
         var shippable = order.Lines.Where(ShipStationOrderBuilder.IsShippable).ToList();
         if (fflGroup)
-            return shippable.Where(l => l.IsFfl).ToList();
+            return Open(shippable.Where(l => l.IsFfl));
 
         var isSplit = splitFfl
                       && order.Shippings.Any(s => s.ShipmentType == OrderShipmentType.Ffl)
                       && shippable.Any(l => l.IsFfl) && shippable.Any(l => !l.IsFfl);
-        return isSplit ? shippable.Where(l => !l.IsFfl).ToList() : shippable;
+        return Open(isSplit ? shippable.Where(l => !l.IsFfl) : shippable);
+
+        // The split is decided on all lines (it must match what was exported); refunded lines never ship.
+        static List<OrderLineItem> Open(IEnumerable<OrderLineItem> lines)
+            => lines.Where(l => !Orders.OrderRefundState.IsLineRefunded(l)).ToList();
     }
 
     /// <summary>

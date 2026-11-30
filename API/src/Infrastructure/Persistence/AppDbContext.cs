@@ -62,6 +62,11 @@ public class AppDbContext : DbContext, IApplicationDbContext
     public DbSet<RazorpayCredential> RazorpayCredentials => Set<RazorpayCredential>();
     public DbSet<SquareCredential> SquareCredentials => Set<SquareCredential>();
     public DbSet<AuthorizeNetCredential> AuthorizeNetCredentials => Set<AuthorizeNetCredential>();
+    public DbSet<PurchaseOrderCredential> PurchaseOrderCredentials => Set<PurchaseOrderCredential>();
+    public DbSet<AffirmCredential> AffirmCredentials => Set<AffirmCredential>();
+    public DbSet<HostedPciCredential> HostedPciCredentials => Set<HostedPciCredential>();
+    public DbSet<FortisPayCredential> FortisPayCredentials => Set<FortisPayCredential>();
+    public DbSet<CardPointeCredential> CardPointeCredentials => Set<CardPointeCredential>();
     public DbSet<TaxJarCredential> TaxJarCredentials => Set<TaxJarCredential>();
     public DbSet<StripeTaxCredential> StripeTaxCredentials => Set<StripeTaxCredential>();
     public DbSet<AvalaraCredential> AvalaraCredentials => Set<AvalaraCredential>();
@@ -142,6 +147,9 @@ public class AppDbContext : DbContext, IApplicationDbContext
     public DbSet<Order> Orders => Set<Order>();
     public DbSet<OrderLineItem> OrderLineItems => Set<OrderLineItem>();
     public DbSet<OrderShipping> OrderShippings => Set<OrderShipping>();
+    public DbSet<OrderAttribute> OrderAttributes => Set<OrderAttribute>();
+    public DbSet<OrderAttributeChoice> OrderAttributeChoices => Set<OrderAttributeChoice>();
+    public DbSet<OrderAttributeValue> OrderAttributeValues => Set<OrderAttributeValue>();
     public DbSet<ShippingRuleSettings> ShippingRuleSettings => Set<ShippingRuleSettings>();
     public DbSet<ShipStationSettings> ShipStationSettings => Set<ShipStationSettings>();
     public DbSet<ShipStationLog> ShipStationLogs => Set<ShipStationLog>();
@@ -227,6 +235,9 @@ public class AppDbContext : DbContext, IApplicationDbContext
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.ApplyConfigurationsFromAssembly(Assembly.GetExecutingAssembly());
+
+        // Order Settings (PHP parity): order numbers are prefix + a running number, like the old site's order id.
+        modelBuilder.HasSequence<long>(Application.Features.Orders.OrderSettingsStore.SequenceName).StartsAt(Application.Features.Orders.OrderSettingsStore.SequenceStart).IncrementsBy(1);
 
         // Encrypt-at-rest for [Encrypted] string columns (per-integration credential secrets). The
         // converter is applied only when a protector is available — i.e. at runtime, not at design time.

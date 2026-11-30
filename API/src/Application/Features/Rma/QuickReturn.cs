@@ -37,6 +37,8 @@ public class QuickReturnLineDto
     public decimal UnitPrice { get; set; }
     public decimal LineTotal { get; set; }
     public bool RequiresFfl { get; set; }
+    /// <summary>The line was given back by the Refund action, so it cannot be credited again.</summary>
+    public bool AlreadyRefunded { get; set; }
 }
 
 /// <summary>Everything the Apply credit screen needs to show and live-calculate the credit.</summary>
@@ -98,6 +100,7 @@ public class GetQuickReturnFormQueryHandler : IRequestHandler<GetQuickReturnForm
                 UnitPrice = l.UnitPrice,
                 LineTotal = l.LineTotal,
                 RequiresFfl = l.IsFfl,
+                AlreadyRefunded = l.RefundedOnUtc is not null,
             }).ToList(),
         };
     }
@@ -178,13 +181,18 @@ public class ApplyQuickReturnCommandHandler : IRequestHandler<ApplyQuickReturnCo
         _clock = clock;
     }
 
-    public async Task<QuickReturnResultDto> Handle(ApplyQuickReturnCommand request, CancellationToken ct)
+    public Task<QuickReturnResultDto> Handle(ApplyQuickReturnCommand request, CancellationToken ct)
+        => Orders.OrderRefundLock.RunAsync(request.OrderId, () => ApplyAsync(request, ct), ct);
+
+    private async Task<QuickReturnResultDto> ApplyAsync(ApplyQuickReturnCommand request, CancellationToken ct)
     {
         var order = await _db.Orders.Include(o => o.Lines)
             .FirstOrDefaultAsync(o => o.Id == request.OrderId, ct)
             ?? throw new NotFoundException(nameof(Order), request.OrderId);
         if (order.IsInquiry)
             throw new ConflictException("This is a quote request, not an order, so there is nothing to credit.");
+        if (order.Status == OrderStatus.Refunded || order.PaymentStatus == PaymentStatus.Refunded)
+            throw new ConflictException("This order has already been refunded in full, so no further credit can be applied.");
 
         var shippingAmount = Math.Round(request.ShippingAmount, 2, MidpointRounding.AwayFromZero);
         var returned = (request.Lines ?? new()).Where(l => l.Quantity > 0).ToList();
@@ -199,6 +207,8 @@ public class ApplyQuickReturnCommandHandler : IRequestHandler<ApplyQuickReturnCo
             var line = order.Lines.FirstOrDefault(l => l.Id == r.OrderLineItemId);
             if (line is null)
                 failures.Add(new ValidationFailure("Lines", "One of the items is not on this order."));
+            else if (line.RefundedOnUtc is not null)
+                failures.Add(new ValidationFailure("Lines", $"'{line.ProductName}' has already been refunded."));
             else if (r.Quantity > line.Quantity)
                 failures.Add(new ValidationFailure("Lines", $"'{line.ProductName}': you can return at most {line.Quantity}."));
         }
@@ -319,11 +329,13 @@ public class ApplyQuickReturnCommandHandler : IRequestHandler<ApplyQuickReturnCo
                 await _storeCredit.IssueAsync(order.CustomerId!.Value, credit, order.CurrencyCode,
                     $"Credit applied to order {order.OrderNumber}", null, order.Id, ct);
                 result.StoreCreditIssued = credit;
+                await RmaSupport.RecordSettledRefundAsync(_mediator, _db, order.Id, credit, "Issued as store credit", ct);
                 result.Message = $"Credit of {OrderCredit.Money(credit, order.CurrencyCode)} issued as store credit.";
                 break;
 
             case RmaRefundMethod.Manual:
                 result.ManualRefundDue = 0m;
+                await RmaSupport.RecordSettledRefundAsync(_mediator, _db, order.Id, credit, request.ManualReference!.Trim(), ct);
                 result.Message = $"Credit of {OrderCredit.Money(credit, order.CurrencyCode)} recorded as a manual refund ({request.ManualReference!.Trim()}).";
                 break;
 
@@ -334,6 +346,14 @@ public class ApplyQuickReturnCommandHandler : IRequestHandler<ApplyQuickReturnCo
 
         history.Note = OrderCredit.Truncate(history.Note + " " + result.Message, 1000);
         await _db.SaveChangesAsync(ct);
+
+        // Everything was credited and the money is settled: the order is finished (a refused refund leaves it open).
+        if (result.Success && result.ManualRefundDue <= 0m
+            && order.TotalAmount <= 0m && order.Lines.Count > 0 && order.Lines.All(Orders.OrderRefundState.IsLineRefunded))
+        {
+            Orders.OrderRefundState.MarkRefunded(_db, order, now, _current.UserId, "Order fully credited.");
+            await _db.SaveChangesAsync(ct);
+        }
 
         // Loyalty points earned by the order are clawed back once its payment is fully refunded.
         if (order.CustomerId is Guid cid && order.PaymentStatus is PaymentStatus.Refunded)
@@ -353,6 +373,7 @@ public class ApplyQuickReturnCommandHandler : IRequestHandler<ApplyQuickReturnCo
         var payments = (await RmaSupport.RefundablePaymentsAsync(_db, order.Id, ct))
             .Where(p => RmaSupport.IsAutoRefundable(p.Method)).ToList();
         string? error = null;
+        RefundFailedException? failed = null;
         foreach (var payment in payments)
         {
             if (remaining <= 0) break;
@@ -363,6 +384,7 @@ public class ApplyQuickReturnCommandHandler : IRequestHandler<ApplyQuickReturnCo
             }
             catch (Exception ex) when (ex is ConflictException or ValidationException or NotFoundException or ForbiddenAccessException)
             {
+                failed = ex as RefundFailedException;
                 error = ex is ValidationException ve && ve.Errors.Count > 0 ? string.Join(" ", ve.Errors.SelectMany(e => e.Value)) : ex.Message;
                 break;
             }
@@ -375,7 +397,7 @@ public class ApplyQuickReturnCommandHandler : IRequestHandler<ApplyQuickReturnCo
         if (error is not null)
         {
             result.Success = false;
-            result.Message = $"Credit applied, but the refund could not be processed automatically: {error} " +
+            result.Message = $"Credit applied, but the refund could not be processed automatically: {failed?.Reason ?? error} " +
                              $"Refund {money(result.ManualRefundDue)} manually through your gateway.";
         }
         else if (result.ManualRefundDue > 0)

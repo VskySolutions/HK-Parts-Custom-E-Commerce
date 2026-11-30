@@ -43,7 +43,7 @@ public class CouponService : ICouponService
         if (IsExhausted(coupon))
             return new CouponValidationResult(false, null, "The coupon has been fully redeemed.");
 
-        return new CouponValidationResult(true, coupon.DiscountId, null);
+        return new CouponValidationResult(true, coupon.DiscountId, null, coupon.FreeShipping);
     }
 
     public async Task RedeemAsync(string code, CancellationToken ct = default)

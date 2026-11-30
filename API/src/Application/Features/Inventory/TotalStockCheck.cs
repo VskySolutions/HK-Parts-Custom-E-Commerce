@@ -9,10 +9,11 @@ public record StockCheckLine(Guid ProductId, Guid? VariantId, int Quantity, stri
 
 /// <summary>
 /// PHP parity (legacy <c>EcommCart::checkInventory</c>): the old site kept ONE stock number per product
-/// (<c>qty_in_stock</c>). Here stock is per store, so the same rule runs on the product's TOTAL over every enabled
-/// store, less what is reserved. An item is short when that total is 0 or less, it is marked out of stock, or the
-/// quantity is more than the total, unless it allows backorders (or is marked backordered). The first short item is
-/// returned so the message can name it, as the old site did.
+/// (<c>qty_in_stock</c>). Here stock is per store, so the same rule runs on the product's TOTAL over every store,
+/// switched on or off (the same figure the product page and cart show), less what is reserved. A switched-off store
+/// still holds catalog stock; the order routes to an enabled store, which may go negative. An item is short when that
+/// total is 0 or less, it is marked out of stock, or the quantity is more than the total, unless it allows backorders
+/// (or is marked backordered). The first short item is returned so the message can name it, as the old site did.
 /// </summary>
 public static class TotalStockCheck
 {
@@ -42,7 +43,7 @@ public static class TotalStockCheck
             .ToDictionaryAsync(v => v.Id, ct);
 
         var totals = (await db.InventoryLevels.AsNoTracking()
-                .Where(l => productIds.Contains(l.ProductId) && l.Store != null && l.Store.IsEnabled)
+                .Where(l => productIds.Contains(l.ProductId) && l.Store != null)
                 .GroupBy(l => new { l.ProductId, l.ProductVariantId })
                 .Select(g => new { g.Key.ProductId, g.Key.ProductVariantId, Available = g.Sum(l => l.StockQuantity - l.ReservedQuantity) })
                 .ToListAsync(ct))

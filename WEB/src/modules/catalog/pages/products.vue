@@ -53,7 +53,33 @@
       />
     </AppFilterDrawer>
 
+    <!-- Bulk selection bar: shown while products are ticked (the header checkbox ticks the current page). -->
+    <q-banner v-if="canWrite && selected.length" dense class="bg-blue-1 text-blue-10 rounded-borders q-mb-md">
+      <div class="row items-center q-gutter-x-sm">
+        <span class="text-weight-medium">{{ selected.length }} product{{ selected.length === 1 ? '' : 's' }} selected.</span>
+        <q-btn flat dense no-caps color="grey-8" label="Clear selection" :disable="!!bulkBusy" @click="selected = []" />
+        <q-space />
+        <q-btn
+          outline no-caps color="positive" icon="o_check_circle" label="Mark Active"
+          :loading="bulkBusy === 'active'" :disable="!!bulkBusy" @click="onBulkPublished(true)"
+        >
+          <q-tooltip>Publish — shown on the storefront</q-tooltip>
+        </q-btn>
+        <q-btn
+          outline no-caps color="grey-8" icon="o_unpublished" label="Mark Inactive"
+          :loading="bulkBusy === 'inactive'" :disable="!!bulkBusy" @click="onBulkPublished(false)"
+        >
+          <q-tooltip>Unpublish — hidden from the storefront (Draft)</q-tooltip>
+        </q-btn>
+        <q-btn
+          unelevated no-caps color="negative" icon="o_delete" :label="`Delete ${selected.length}`"
+          :loading="bulkBusy === 'delete'" :disable="!!bulkBusy" @click="onBulkDelete"
+        />
+      </div>
+    </q-banner>
+
     <AppDataTable
+      v-model:selected="selected"
       page-key="catalog-products"
       row-key="id"
       title="All products"
@@ -61,6 +87,7 @@
       :columns="columns"
       :loading="loading"
       :pagination="pagination"
+      :selectable="canWrite"
       show-actions
       @request="onRequest"
       @refresh="reload"
@@ -81,11 +108,6 @@
         </q-td>
       </template>
 
-      <template #body-cell-productType="cell">
-        <q-td :props="cell">
-          <q-badge outline color="primary" :label="productTypeLabel(cell.row.productType)" />
-        </q-td>
-      </template>
 
       <template #body-cell-price="cell">
         <q-td :props="cell">{{ formatPrice(cell.row.price) }}</q-td>
@@ -139,10 +161,11 @@
 import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { getApiErrorMessage } from 'services/api'
-import { productApi, productTypeOptions, productTypeLabel } from 'modules/catalog/api'
+import { productApi, productTypeOptions } from 'modules/catalog/api'
 import { usePermissions } from 'composables/usePermissions'
 import { useNotify } from 'composables/useNotify'
 import { deleteConfirmation } from 'dialogs/delete_confirmation'
+import { confirmation } from 'dialogs/confirmation'
 
 const router = useRouter()
 const notify = useNotify()
@@ -153,12 +176,10 @@ const columns = [
   { name: 'image', label: 'Image', field: 'imageUrl', align: 'left', style: 'width: 56px' },
   { name: 'name', label: 'Name', field: 'name', align: 'left', sortable: true },
   { name: 'sku', label: 'SKU', field: 'sku', align: 'left', sortable: true },
-  { name: 'productType', label: 'Type', field: 'productType', align: 'left', sortable: true },
   { name: 'price', label: 'Price', field: 'price', align: 'right', sortable: true },
   { name: 'stockQuantity', label: 'Qty in stock', field: 'stockQuantity', align: 'right' },
-  // PHP-parity counters.
+  // PHP-parity counter.
   { name: 'imageCount', label: 'Images', field: 'imageCount', align: 'center' },
-  { name: 'optionCount', label: 'Options', field: 'optionCount', align: 'center' },
   { name: 'isPublished', label: 'Published', field: 'isPublished', align: 'center', sortable: true }
 ]
 
@@ -183,6 +204,9 @@ const featuredFilter = ref(null)
 const filtersOpen = ref(false)
 const copyingId = ref(null)
 const pagination = ref({ page: 1, rowsPerPage: 10, rowsNumber: 0 })
+// Ticked rows (kept across pages) and the bulk action in flight: 'active' | 'inactive' | 'delete' | null.
+const selected = ref([])
+const bulkBusy = ref(null)
 
 // Count of active advanced filters (drives the "Advanced" button badge).
 const activeFilterCount = computed(() =>
@@ -232,7 +256,9 @@ function onRequest (props) {
   fetch(props)
 }
 
+// A new search / filter changes what is listed, so it starts a fresh selection.
 function reload () {
+  selected.value = []
   fetch({ pagination: { ...pagination.value, page: 1 } })
 }
 
@@ -278,6 +304,51 @@ async function onDelete (row) {
     reload()
   } catch (err) {
     notify.error(getApiErrorMessage(err))
+  }
+}
+
+async function onBulkPublished (isPublished) {
+  if (bulkBusy.value || !selected.value.length) return
+  const count = selected.value.length
+  const what = `${count} product${count === 1 ? '' : 's'}`
+  const ok = await confirmation({
+    title: isPublished ? 'Mark Active' : 'Mark Inactive',
+    message: isPublished
+      ? `Publish ${what}? They will be shown on the storefront.`
+      : `Unpublish ${what}? They will be hidden from the storefront.`,
+    okLabel: isPublished ? 'Mark Active' : 'Mark Inactive'
+  })
+  if (!ok) return
+  bulkBusy.value = isPublished ? 'active' : 'inactive'
+  try {
+    const result = await productApi.bulkSetPublished(selected.value.map((r) => r.id), isPublished)
+    const n = result?.affected ?? 0
+    notify.success(n
+      ? `${n} product${n === 1 ? '' : 's'} marked ${isPublished ? 'Active' : 'Inactive'}`
+      : `The selected products were already ${isPublished ? 'Active' : 'Inactive'}`)
+    selected.value = []
+    fetch()
+  } catch (err) {
+    notify.error(getApiErrorMessage(err))
+  } finally {
+    bulkBusy.value = null
+  }
+}
+
+async function onBulkDelete () {
+  if (bulkBusy.value || !selected.value.length) return
+  const count = selected.value.length
+  if (!(await deleteConfirmation(`${count} selected product${count === 1 ? '' : 's'}`))) return
+  bulkBusy.value = 'delete'
+  try {
+    const result = await productApi.bulkDelete(selected.value.map((r) => r.id))
+    const n = result?.affected ?? 0
+    notify.success(`${n} product${n === 1 ? '' : 's'} deleted`)
+    reload()
+  } catch (err) {
+    notify.error(getApiErrorMessage(err))
+  } finally {
+    bulkBusy.value = null
   }
 }
 

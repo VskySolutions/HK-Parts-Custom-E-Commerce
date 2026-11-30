@@ -34,8 +34,10 @@ const { has } = usePermissions()
 const canWrite = computed(() => has('Stores.Write'))
 const columns = [
   { name: 'name', label: 'Name', field: 'name', align: 'left', sortable: true },
-  { name: 'methodType', label: 'Type', field: 'methodType', align: 'left', sortable: true },
+  { name: 'methodType', label: 'Type', field: (r) => shippingMethodTypeOptions.find((o) => o.value === r.methodType)?.label || r.methodType, align: 'left', sortable: true },
   { name: 'flatRate', label: 'Flat rate', field: (r) => r.flatRate ?? '—', align: 'right', sortable: true },
+  { name: 'handlingFee', label: 'Handling fee', field: (r) => r.handlingFee ?? '—', align: 'right' },
+  { name: 'minimumOrderAmount', label: 'Min order', field: (r) => r.minimumOrderAmount ?? '—', align: 'right' },
   { name: 'displayOrder', label: 'Order', field: 'displayOrder', align: 'right', sortable: true },
   { name: 'isEnabled', label: 'Status', field: 'isEnabled', align: 'center', sortable: true }
 ]

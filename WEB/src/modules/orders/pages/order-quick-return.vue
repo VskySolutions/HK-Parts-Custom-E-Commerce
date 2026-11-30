@@ -36,18 +36,19 @@
               <td style="white-space: normal">
                 {{ l.productName }}
                 <q-badge v-if="l.requiresFfl" color="deep-orange" label="FFL" class="q-ml-xs" />
+                <q-badge v-if="l.alreadyRefunded" color="grey-7" label="Refunded" class="q-ml-xs" />
                 <div v-if="l.quantityRefunded" class="text-caption text-grey-7">{{ l.quantityRefunded }} already credited</div>
               </td>
               <td class="text-center">{{ l.quantity }}</td>
               <td class="text-center">
                 <q-input
-                  v-if="l.quantity > 0"
+                  v-if="l.quantity > 0 && !l.alreadyRefunded"
                   v-model.number="l.returnQty" type="number" dense outlined min="0" :max="l.quantity"
                   :error="qtyInvalid(l)" hide-bottom-space input-class="text-center"
                 />
               </td>
               <td class="text-center">
-                <q-checkbox v-if="l.quantity > 0" v-model="l.returnToStock" dense />
+                <q-checkbox v-if="l.quantity > 0 && !l.alreadyRefunded" v-model="l.returnToStock" dense />
               </td>
               <td class="text-right">{{ money(l.unitPrice) }}</td>
               <td class="text-right">{{ money(l.lineTotal) }}</td>

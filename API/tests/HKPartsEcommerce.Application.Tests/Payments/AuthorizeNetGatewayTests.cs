@@ -430,7 +430,7 @@ public class AuthorizeNetGatewayTests : CatalogTestBase
             },
         };
 
-        var ex = await Assert.ThrowsAsync<ConflictException>(() =>
+        var ex = await Assert.ThrowsAnyAsync<ConflictException>(() =>
             new RefundPaymentCommandHandler(NewContext(), new AdapterRouter(Adapter(fake)), new FixedClock(Now))
                 .Handle(new RefundPaymentCommand(payment.Id, 5m), default));
 

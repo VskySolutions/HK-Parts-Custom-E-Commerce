@@ -81,7 +81,7 @@ public class StorePerformanceReportQueryHandler : IRequestHandler<StorePerforman
                     StoreId = g.Key,
                     OrdersReceived = g.Count(),
                     OrdersFulfilled = delivered.Count,
-                    Revenue = g.Where(o => o.Status != OrderStatus.Cancelled).Sum(o => o.TotalAmount),
+                    Revenue = g.Where(o => o.Status != OrderStatus.Cancelled && o.Status != OrderStatus.Refunded).Sum(o => o.TotalAmount),
                     AverageFulfilmentHours = avgHours,
                 };
             })

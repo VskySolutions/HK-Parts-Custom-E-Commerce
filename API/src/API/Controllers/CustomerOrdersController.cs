@@ -13,8 +13,13 @@ public class CustomerOrdersController : ApiControllerBase
     /// <summary>List the current customer's own orders (paged), newest first.</summary>
     [HttpGet]
     public async Task<ActionResult<PaginatedList<OrderSummaryDto>>> List(
-        [FromQuery] int page = 1, [FromQuery] int pageSize = 20)
-        => Ok(await Mediator.Send(new ListMyOrdersQuery(page, pageSize)));
+        [FromQuery] int page = 1, [FromQuery] int pageSize = 20, [FromQuery] bool recent = false)
+        => Ok(await Mediator.Send(new ListMyOrdersQuery(page, pageSize, recent)));
+
+    /// <summary>The recent-orders window (Order Settings → customer dashboard days; 0 = every order).</summary>
+    [HttpGet("settings")]
+    public async Task<ActionResult<CustomerOrderSettingsDto>> Settings()
+        => Ok(await Mediator.Send(new GetCustomerOrderSettingsQuery()));
 
     /// <summary>Get one of the current customer's own orders including its line items.</summary>
     [HttpGet("{id:guid}")]

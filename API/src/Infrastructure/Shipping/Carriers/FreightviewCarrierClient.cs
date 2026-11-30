@@ -68,7 +68,7 @@ public class FreightviewCarrierClient : ICarrierClient
                 "The active Freightview credential has no Base URL. Set it on the integration (Integrations → Freightview).");
 
         // AD-04: minimum order amount and ship-to countries, as on the other carriers.
-        if (credential.MinimumOrderAmount is { } min && request.OrderSubtotal < min)
+        if (credential.MinimumOrderAmount is { } min && (request.MinimumOrderBasis ?? request.OrderSubtotal) < min)
             return Array.Empty<ShippingRateOption>();
         var destinationCountry = (request.Destination.CountryCode ?? string.Empty).Trim().ToUpperInvariant();
         if (credential.ShipToCountries is { Count: > 0 } countries && !countries.Contains(destinationCountry))

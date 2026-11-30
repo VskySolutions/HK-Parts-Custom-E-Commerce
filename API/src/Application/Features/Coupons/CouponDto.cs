@@ -15,6 +15,7 @@ public class CouponDto
     public DateTime? StartDateUtc { get; set; }
     public DateTime? EndDateUtc { get; set; }
     public bool IsActive { get; set; }
+    public bool FreeShipping { get; set; }
 
     public static CouponDto From(CouponCode c) => new()
     {
@@ -27,5 +28,6 @@ public class CouponDto
         StartDateUtc = c.StartDateUtc,
         EndDateUtc = c.EndDateUtc,
         IsActive = c.IsActive,
+        FreeShipping = c.FreeShipping,
     };
 }

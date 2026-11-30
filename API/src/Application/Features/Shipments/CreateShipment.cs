@@ -64,6 +64,7 @@ public class CreateShipmentCommandHandler : IRequestHandler<CreateShipmentComman
 
         if (order.Status is OrderStatus.Cancelled or OrderStatus.Delivered)
             throw new ConflictException($"An order in status '{order.Status}' cannot be shipped.");
+        Orders.OrderRefundState.EnsureNotRefunded(order);
 
         // Merge duplicate line inputs, then validate each against the remaining (unshipped) quantity.
         var requested = request.Lines
@@ -88,6 +89,9 @@ public class CreateShipmentCommandHandler : IRequestHandler<CreateShipmentComman
             var line = order.Lines.FirstOrDefault(l => l.Id == lineId)
                 ?? throw new NotFoundException(nameof(OrderLineItem), lineId);
 
+            if (Orders.OrderRefundState.IsLineRefunded(line))
+                throw new ConflictException($"'{line.ProductName}' has been refunded and cannot be shipped.");
+
             var remaining = line.Quantity - line.QuantityShipped;
             if (qty > remaining)
                 throw new ConflictException(
@@ -108,10 +112,10 @@ public class CreateShipmentCommandHandler : IRequestHandler<CreateShipmentComman
         _db.Shipments.Add(shipment);
 
         // Advance the order: fully shipped → Shipped; otherwise begin fulfilment (Processing).
-        var fullyShipped = order.Lines.All(l => l.QuantityShipped >= l.Quantity);
+        var fullyShipped = order.Lines.All(l => l.QuantityShipped >= l.Quantity || Orders.OrderRefundState.IsLineRefunded(l));
         var from = order.Status;
         OrderStatus? to = null;
-        if (fullyShipped && order.Status is OrderStatus.Pending or OrderStatus.Processing)
+        if (fullyShipped && order.Status is OrderStatus.Pending or OrderStatus.Processing or OrderStatus.Backorder)
             to = OrderStatus.Shipped;
         else if (!fullyShipped && order.Status == OrderStatus.Pending)
             to = OrderStatus.Processing;

@@ -128,7 +128,8 @@ public class PaymentGatewayRouter : IPaymentGatewayRouter
             // whether it is a live or sandbox account and carries the optional per-transaction fee.
             var credential = await _vault.GetResolvedCredentialAsync(serviceType, ct);
             if (credential is not null)
-                available.Add(new PaymentMethodAvailability(method, credential.IsProduction, credential.TransactionFeePercent ?? 0m));
+                // A purchase order has no sandbox / live environment.
+                available.Add(new PaymentMethodAvailability(method, method == PaymentMethodType.PurchaseOrder ? null : credential.IsProduction, credential.TransactionFeePercent ?? 0m));
         }
 
         return available;

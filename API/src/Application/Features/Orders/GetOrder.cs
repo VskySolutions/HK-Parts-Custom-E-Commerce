@@ -24,6 +24,7 @@ public class GetOrderQueryHandler : IRequestHandler<GetOrderQuery, OrderDto>
             .AsNoTracking()
             .Include(o => o.Lines)
             .Include(o => o.Shippings)
+            .Include(o => o.AttributeValues).ThenInclude(v => v.OrderAttribute)
             .AsSplitQuery()
             .FirstOrDefaultAsync(o => o.Id == request.Id, cancellationToken)
             ?? throw new NotFoundException(nameof(Order), request.Id);

@@ -96,6 +96,8 @@ public class OrderDto
 
     /// <summary>The shipping settings frozen at placement, one per shipment. Empty when not Include()d or for legacy orders.</summary>
     public List<OrderShippingDto> Shippings { get; set; } = new();
+    /// <summary>Order Attributes answered at checkout (empty when none, or not Include()d).</summary>
+    public List<OrderAttributeValueDto> AttributeValues { get; set; } = new();
 
     /// <summary>Set when the flat-rate tax fallback was applied and the order needs manual tax review.</summary>
     public bool TaxFlaggedForReview { get; set; }
@@ -170,6 +172,7 @@ public class OrderDto
         TaxProviderCalculationRef = o.TaxProviderCalculationRef,
         Lines = o.Lines.Select(OrderLineItemDto.From).ToList(),
         Shippings = o.Shippings.OrderBy(s => s.ShipmentType).Select(OrderShippingDto.From).ToList(),
+        AttributeValues = o.AttributeValues.OrderBy(v => v.Name).Select(OrderAttributeValueDto.From).ToList(),
     };
 }
 
@@ -278,6 +281,9 @@ public class OrderLineItemDto
     /// <summary>The line ships to the FFL dealer.</summary>
     public bool IsFfl { get; set; }
 
+    /// <summary>The line was refunded (or every unit credited): it can't be refunded or shipped again.</summary>
+    public bool IsRefunded { get; set; }
+
     /// <summary>The values the buyer typed into the product's CustomInput attributes, as snapshotted at placement.</summary>
     public List<CustomAttributeSelection> CustomAttributes { get; set; } = new();
 
@@ -294,6 +300,7 @@ public class OrderLineItemDto
         DiscountAmount = l.DiscountAmount,
         LineTotal = l.LineTotal,
         IsFfl = l.IsFfl,
+        IsRefunded = OrderRefundState.IsLineRefunded(l),
         CustomAttributes = Common.Models.CustomAttributes.Parse(l.CustomAttributesJson),
     };
 }

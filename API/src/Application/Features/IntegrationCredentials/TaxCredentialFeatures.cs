@@ -1,6 +1,7 @@
 using FluentValidation;
 using MediatR;
 using HKPartsEcommerce.Application.Common.Interfaces;
+using HKPartsEcommerce.Application.Features.Tax;
 using HKPartsEcommerce.Domain.Entities;
 
 namespace HKPartsEcommerce.Application.Features.IntegrationCredentials;
@@ -182,7 +183,8 @@ public class AvalaraCredentialDto
     public bool IsProduction { get; set; }
     public string? BaseUrl { get; set; }
     public string? AccountId { get; set; }
-    public string? LicenseKey { get; set; }
+    /// <summary>Masked only: the licence key is write-only and never returned.</summary>
+    public string? LicenseKeyMasked { get; set; }
     public string? CompanyCode { get; set; }
     public DateTime CreatedOnUtc { get; set; }
     public DateTime UpdatedOnUtc { get; set; }
@@ -190,7 +192,7 @@ public class AvalaraCredentialDto
     public static AvalaraCredentialDto From(AvalaraCredential e) => new()
     {
         Id = e.Id, Name = e.Name, Active = e.Active, IsProduction = e.IsProduction,
-        BaseUrl = e.BaseUrl, AccountId = e.AccountId, LicenseKey = e.LicenseKey, CompanyCode = e.CompanyCode,
+        BaseUrl = e.BaseUrl, AccountId = e.AccountId, LicenseKeyMasked = AuthorizeNetCredentialDto.Mask(e.LicenseKey), CompanyCode = e.CompanyCode,
         CreatedOnUtc = e.CreatedOnUtc, UpdatedOnUtc = e.UpdatedOnUtc,
     };
 }
@@ -216,9 +218,14 @@ public class GetAvalaraCredentialQueryHandler : IRequestHandler<GetAvalaraCreden
         => AvalaraCredentialDto.From(await IntegrationCredentialSupport.GetAsync(_db.AvalaraCredentials, request.Id, ct));
 }
 
+/// <summary>
+/// Saves one Avalara account; the site-wide Avalara settings belong to Tax → Avalara. A blank licence key on an edit
+/// keeps the key on file, and the environment follows the Service URL (IsProduction in the request is ignored).
+/// </summary>
 public record SaveAvalaraCredentialCommand(
     Guid? Id, string Name, bool Active, bool IsProduction,
-    string? BaseUrl, string? AccountId, string? LicenseKey, string? CompanyCode) : IRequest<AvalaraCredentialDto>;
+    string? BaseUrl, string? AccountId, string? LicenseKey, string? CompanyCode)
+    : IRequest<AvalaraCredentialDto>;
 
 public class SaveAvalaraCredentialCommandValidator : AbstractValidator<SaveAvalaraCredentialCommand>
 {
@@ -227,10 +234,13 @@ public class SaveAvalaraCredentialCommandValidator : AbstractValidator<SaveAvala
         RuleFor(x => x.Name).NotEmpty().MaximumLength(200);
         RuleFor(x => x.BaseUrl).NotEmpty().MaximumLength(500)
             .Must(IntegrationCredentialSupport.BeAnAbsoluteHttpUrl)
-            .WithMessage("Base URL must be an absolute http(s) URL, e.g. https://sandbox-rest.avatax.com");
+            .WithMessage("Service URL must be an absolute http(s) URL, e.g. https://sandbox-rest.avatax.com");
         RuleFor(x => x.AccountId).NotEmpty().MaximumLength(100);
-        RuleFor(x => x.LicenseKey).NotEmpty();
-        RuleFor(x => x.CompanyCode).MaximumLength(100);
+        // Write-only: required when creating; on an edit a blank value keeps the stored key.
+        RuleFor(x => x.LicenseKey).NotEmpty().When(x => x.Id is null).WithMessage("License Key is required.");
+        RuleFor(x => x.LicenseKey).MaximumLength(500);
+        // PHP AvalaraSettingsRequest: the company code is required too.
+        RuleFor(x => x.CompanyCode).NotEmpty().MaximumLength(100);
     }
 }
 
@@ -240,13 +250,45 @@ public class SaveAvalaraCredentialCommandHandler : IRequestHandler<SaveAvalaraCr
     public SaveAvalaraCredentialCommandHandler(IApplicationDbContext db) => _db = db;
     public async Task<AvalaraCredentialDto> Handle(SaveAvalaraCredentialCommand request, CancellationToken ct)
     {
-        var e = await IntegrationCredentialSupport.UpsertAsync(_db.AvalaraCredentials, request.Id, request.Name, request.Active, request.IsProduction, ct);
-        e.BaseUrl = IntegrationCredentialSupport.Norm(request.BaseUrl);
+        var url = IntegrationCredentialSupport.Norm(request.BaseUrl)?.TrimEnd('/');
+        var e = await IntegrationCredentialSupport.UpsertAsync(
+            _db.AvalaraCredentials, request.Id, request.Name, request.Active, AvalaraAccountDto.IsProductionUrl(url), ct);
+
+        var licenseKey = IntegrationCredentialSupport.Norm(request.LicenseKey);
+        if (licenseKey is null && string.IsNullOrWhiteSpace(e.LicenseKey))
+            throw new Common.Exceptions.ValidationException(new[]
+            {
+                new FluentValidation.Results.ValidationFailure(nameof(request.LicenseKey), "License Key is required."),
+            });
+
+        e.BaseUrl = url;
         e.AccountId = IntegrationCredentialSupport.Norm(request.AccountId);
-        e.LicenseKey = IntegrationCredentialSupport.Norm(request.LicenseKey);
+        if (licenseKey is not null) e.LicenseKey = licenseKey;
         e.CompanyCode = IntegrationCredentialSupport.Norm(request.CompanyCode);
         await _db.SaveChangesAsync(ct);
         return AvalaraCredentialDto.From(e);
+    }
+}
+
+/// <summary>Pings AvaTax with one saved row (PHP "Test Avalara Settings"), active or not.</summary>
+public record TestAvalaraCredentialCommand(Guid Id) : IRequest<GatewayTestResult>;
+
+public class TestAvalaraCredentialCommandHandler : IRequestHandler<TestAvalaraCredentialCommand, GatewayTestResult>
+{
+    private readonly IApplicationDbContext _db;
+    private readonly IAvalaraTaxConnection _avalara;
+    public TestAvalaraCredentialCommandHandler(IApplicationDbContext db, IAvalaraTaxConnection avalara)
+    {
+        _db = db;
+        _avalara = avalara;
+    }
+
+    public async Task<GatewayTestResult> Handle(TestAvalaraCredentialCommand request, CancellationToken ct)
+    {
+        var row = await IntegrationCredentialSupport.GetAsync(_db.AvalaraCredentials, request.Id, ct);
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        var result = await _avalara.TestConnectionAsync(ct, row.Id);
+        return new GatewayTestResult { Connected = result.Success, Message = result.Message, Environment = row.IsProduction ? "Production" : "Sandbox", ElapsedMs = watch.ElapsedMilliseconds };
     }
 }
 

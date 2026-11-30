@@ -47,6 +47,12 @@ public class OrderLineItem : BaseEntity
     /// </summary>
     public int QuantityRefunded { get; set; }
 
+    /// <summary>
+    /// When the whole line was given back by the admin Refund action (which, unlike Apply credit, leaves
+    /// <see cref="Quantity"/> alone). A refunded line is never refunded, restocked or shipped again.
+    /// </summary>
+    public DateTime? RefundedOnUtc { get; set; }
+
     /// <summary>The eBay line item id on an imported eBay order (needed to report fulfillment back).</summary>
     public string? EbayLineItemId { get; set; }
 

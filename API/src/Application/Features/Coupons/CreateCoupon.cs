@@ -16,7 +16,8 @@ public record CreateCouponCommand(
     int? MaxRedemptions = null,
     DateTime? StartDateUtc = null,
     DateTime? EndDateUtc = null,
-    bool IsActive = true) : IRequest<CouponDto>;
+    bool IsActive = true,
+    bool FreeShipping = false) : IRequest<CouponDto>;
 
 public class CreateCouponCommandValidator : AbstractValidator<CreateCouponCommand>
 {
@@ -58,6 +59,7 @@ public class CreateCouponCommandHandler : IRequestHandler<CreateCouponCommand, C
             StartDateUtc = request.StartDateUtc,
             EndDateUtc = request.EndDateUtc,
             IsActive = request.IsActive,
+            FreeShipping = request.FreeShipping,
         };
 
         _db.CouponCodes.Add(entity);

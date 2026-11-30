@@ -48,6 +48,7 @@ public class MarkOrderReadyForPickupCommandHandler : IRequestHandler<MarkOrderRe
             throw new ConflictException("This order is not a pickup-in-store order.");
         if (order.Status is OrderStatus.Cancelled or OrderStatus.Delivered or OrderStatus.ReadyForPickup)
             throw new ConflictException($"An order in status '{order.Status}' cannot be marked ready for pickup.");
+        OrderRefundState.EnsureNotRefunded(order);
 
         var now = _clock.UtcNow;
         var from = order.Status;

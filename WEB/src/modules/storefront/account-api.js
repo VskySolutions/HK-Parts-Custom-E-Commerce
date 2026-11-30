@@ -94,6 +94,10 @@ export const accountApi = {
   },
 
   // ---- Order history ----
+  // Order Settings → recent-orders window ({ dashboardDays }; 0 = every order).
+  orderSettings () {
+    return customerApi.get(ORDERS + '/settings').then(unwrap)
+  },
   orders (params = {}) {
     return customerApi.get(ORDERS, { params, paramsSerializer: qsSerializer }).then(unwrap)
   },

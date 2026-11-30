@@ -48,7 +48,23 @@ public static class RmaSupport
 
     /// <summary>Payment methods the system can refund itself; everything else needs a manual refund.</summary>
     public static bool IsAutoRefundable(PaymentMethodType m)
-        => m is not (PaymentMethodType.CashOnDelivery or PaymentMethodType.BankTransfer or PaymentMethodType.Ebay or PaymentMethodType.NoPaymentRequired);
+        => m is not (PaymentMethodType.CashOnDelivery or PaymentMethodType.BankTransfer or PaymentMethodType.Ebay
+            or PaymentMethodType.NoPaymentRequired or PaymentMethodType.PurchaseOrder);
+
+    /// <summary>
+    /// Books a refund settled outside the gateway (store credit, cheque, gateway portal) on the order's payments, so
+    /// the same money cannot be refunded again. An unpaid order has nothing to book.
+    /// </summary>
+    public static async Task RecordSettledRefundAsync(MediatR.ISender mediator, IApplicationDbContext db, Guid orderId, decimal amount, string reason, CancellationToken ct)
+    {
+        foreach (var payment in await RefundablePaymentsAsync(db, orderId, ct))
+        {
+            if (amount <= 0m) break;
+            var part = Math.Min(amount, payment.Amount - payment.RefundedAmount);
+            await mediator.Send(new Payments.RefundPaymentCommand(payment.Id, part, reason, Manual: true), ct);
+            amount -= part;
+        }
+    }
 
     /// <summary>Shipping already given back by other refunded returns on the order (so it is never refunded twice).</summary>
     public static async Task<decimal> ShippingRefundedByOthersAsync(IApplicationDbContext db, Guid orderId, Guid rmaId, CancellationToken ct)

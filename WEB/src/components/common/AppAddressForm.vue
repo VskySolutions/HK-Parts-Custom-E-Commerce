@@ -112,7 +112,10 @@ const props = defineProps({
   showNames: { type: Boolean, default: true },
   showCompany: { type: Boolean, default: true },
   showPhone: { type: Boolean, default: true },
-  disable: { type: Boolean, default: false }
+  disable: { type: Boolean, default: false },
+  // Country Settings: ISO codes not to offer (switched off for billing or shipping). A saved address already
+  // in one of them still shows its country, so the buyer can see why it cannot be used.
+  disallowedCountries: { type: Array, default: () => [] }
 })
 const emit = defineEmits(['update:modelValue'])
 
@@ -130,7 +133,12 @@ const cityList = computed(() => citiesFor(value.value.countryCode, stateCode.val
 // The state select shows the ISO for a known state, or the raw typed value for a custom one.
 const stateModel = computed(() => stateCode.value || value.value.stateProvince || null)
 
-const countryFiltered = ref(countryOptions)
+const allowedCountryOptions = computed(() => {
+  const off = new Set((props.disallowedCountries || []).map((c) => String(c).toUpperCase()))
+  return off.size ? countryOptions.filter((o) => !off.has(o.value) || o.value === value.value.countryCode) : countryOptions
+})
+const countryFiltered = ref(allowedCountryOptions.value)
+watch(allowedCountryOptions, (v) => { countryFiltered.value = v })
 const stateFiltered = ref([])
 const cityFiltered = ref([])
 
@@ -143,7 +151,7 @@ function makeFilter (getSource, target) {
     })
   }
 }
-const filterCountries = makeFilter(() => countryOptions, countryFiltered)
+const filterCountries = makeFilter(() => allowedCountryOptions.value, countryFiltered)
 const filterStates = makeFilter(() => stateList.value, stateFiltered)
 const filterCities = makeFilter(() => cityList.value, cityFiltered)
 

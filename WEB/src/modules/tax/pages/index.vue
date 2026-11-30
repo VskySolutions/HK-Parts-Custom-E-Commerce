@@ -124,6 +124,7 @@ import TaxZipRatesPanel from 'modules/tax/components/TaxZipRatesPanel.vue'
 import TaxAvalaraPanel from 'modules/tax/components/TaxAvalaraPanel.vue'
 import TaxLogPanel from 'modules/tax/components/TaxLogPanel.vue'
 
+const AVALARA_SETTINGS = ['avalaraCommitDocuments', 'avalaraLoggingEnabled', 'avalaraTimeoutSeconds', 'avalaraShippingTaxCode']
 const TABS = ['settings', 'state', 'zip', 'avalara', 'log', 'nexus']
 
 const router = useRouter()
@@ -152,7 +153,7 @@ const methodHint = computed(() => ({
   None: 'No tax is charged on any order.',
   ByState: 'Uses the State Rates tab.',
   ByZip: 'Uses the ZIP Rates tab.',
-  Avalara: config.avalaraConfigured ? 'Uses your Avalara account (Avalara tab).' : 'Add your Avalara account first (Avalara tab).',
+  Avalara: config.avalaraConfigured ? 'Uses your Avalara account (Avalara tab).' : 'Add your Avalara account first (Integrations → Avalara).',
   FlatRate: 'One rate for every order.'
 }[config.activeProvider] || ''))
 
@@ -175,7 +176,8 @@ async function loadNexus () {
   } catch (err) { nexus.value = [] }
 }
 
-// quiet: the Avalara tab saves the account too and reports one combined result.
+// quiet: called by the Avalara tab, which then tests the connection and reports the result itself. Only that call sends
+// the Avalara settings (the API keeps omitted ones).
 async function save (quiet = false) {
   saving.value = true
   try {
@@ -185,12 +187,19 @@ async function save (quiet = false) {
       isEnabled: config.isEnabled,
       cacheTtlMinutes: Number(config.cacheTtlMinutes) || 0,
       taxShipping: config.taxShipping,
-      avalaraCommitDocuments: config.avalaraCommitDocuments,
-      avalaraLoggingEnabled: config.avalaraLoggingEnabled,
-      avalaraTimeoutSeconds: Number(config.avalaraTimeoutSeconds) || 10,
-      avalaraShippingTaxCode: config.avalaraShippingTaxCode || ''
+      ...(quiet
+        ? {
+            avalaraCommitDocuments: config.avalaraCommitDocuments,
+            avalaraLoggingEnabled: config.avalaraLoggingEnabled,
+            avalaraTimeoutSeconds: Number(config.avalaraTimeoutSeconds) || 10,
+            avalaraShippingTaxCode: config.avalaraShippingTaxCode || ''
+          }
+        : {})
     })
-    if (c) Object.assign(config, c)
+    if (c) {
+      if (!quiet) AVALARA_SETTINGS.forEach((k) => delete c[k]) // keep unsaved edits on the Avalara tab
+      Object.assign(config, c)
+    }
     if (!quiet) notify.success('Tax settings saved')
     return true
   } catch (err) {

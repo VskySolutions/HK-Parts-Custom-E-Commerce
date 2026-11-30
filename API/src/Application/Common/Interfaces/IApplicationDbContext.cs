@@ -41,6 +41,11 @@ public interface IApplicationDbContext
     DbSet<RazorpayCredential> RazorpayCredentials { get; }
     DbSet<SquareCredential> SquareCredentials { get; }
     DbSet<AuthorizeNetCredential> AuthorizeNetCredentials { get; }
+    DbSet<PurchaseOrderCredential> PurchaseOrderCredentials { get; }
+    DbSet<AffirmCredential> AffirmCredentials { get; }
+    DbSet<HostedPciCredential> HostedPciCredentials { get; }
+    DbSet<FortisPayCredential> FortisPayCredentials { get; }
+    DbSet<CardPointeCredential> CardPointeCredentials { get; }
     DbSet<TaxJarCredential> TaxJarCredentials { get; }
     DbSet<StripeTaxCredential> StripeTaxCredentials { get; }
     DbSet<AvalaraCredential> AvalaraCredentials { get; }
@@ -121,6 +126,9 @@ public interface IApplicationDbContext
     DbSet<Order> Orders { get; }
     DbSet<OrderLineItem> OrderLineItems { get; }
     DbSet<OrderShipping> OrderShippings { get; }
+    DbSet<OrderAttribute> OrderAttributes { get; }
+    DbSet<OrderAttributeChoice> OrderAttributeChoices { get; }
+    DbSet<OrderAttributeValue> OrderAttributeValues { get; }
     DbSet<ShippingRuleSettings> ShippingRuleSettings { get; }
     DbSet<ShipStationSettings> ShipStationSettings { get; }
     DbSet<ShipStationLog> ShipStationLogs { get; }

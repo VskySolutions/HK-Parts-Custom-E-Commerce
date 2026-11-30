@@ -196,6 +196,8 @@ public static class GuestOrderAccess
             return "You have already asked us to cancel this order. We'll email you once it's done.";
         if (order.Status == OrderStatus.Cancelled)
             return "This order is already cancelled.";
+        if (order.Status == OrderStatus.Refunded)
+            return "This order has already been refunded.";
         if (!CancelableStatuses.Contains(order.Status) || order.ShippedOnUtc is not null)
             return "This order can no longer be cancelled because it is on its way. You can request a return once it arrives.";
         if (await db.Shipments.AnyAsync(s => s.OrderId == order.Id, ct))
@@ -232,6 +234,7 @@ public class GetGuestOrderQueryHandler : IRequestHandler<GetGuestOrderQuery, Gue
                 .Include(o => o.Lines)
                 .Include(o => o.Payments)
                 .Include(o => o.Shippings)
+                .Include(o => o.AttributeValues).ThenInclude(v => v.OrderAttribute)
                 .AsSplitQuery(),
             tracking: false, ct);
 

@@ -76,7 +76,7 @@ public class ShipStationExportQueryHandler : IRequestHandler<ShipStationExportQu
             .Where(o => !o.IsInquiry && !o.IsPickup
                         && o.UpdatedOnUtc >= startUtc.Value && o.UpdatedOnUtc <= endInclusive)
             .Where(o => (openStatuses.Contains(o.Status) && paid.Contains(o.PaymentStatus))
-                        || (includeCancelled && o.Status == OrderStatus.Cancelled && paidThenCancelled.Contains(o.PaymentStatus))
+                        || (includeCancelled && (o.Status == OrderStatus.Cancelled || o.Status == OrderStatus.Refunded) && paidThenCancelled.Contains(o.PaymentStatus))
                         || (includeOnHold && o.Status != OrderStatus.Cancelled && o.PaymentStatus == PaymentStatus.HeldForReview));
         if (!settings.IncludeEbay)
             query = query.Where(o => o.EbayOrderId == null);
@@ -255,7 +255,7 @@ public static class ShipStationOrderBuilder
     {
         var o = part.Order;
         var fullyShipped = part.Lines.All(l => l.QuantityShipped >= l.Quantity);
-        var status = o.Status == OrderStatus.Cancelled
+        var status = o.Status == OrderStatus.Cancelled || (o.Status == OrderStatus.Refunded && o.ShippedOnUtc is null)
             ? "cancelled"
             : fullyShipped ? "shipped" : ShipStationStatuses.ShipStationStatus(o.Status, o.PaymentStatus);
 
@@ -393,7 +393,9 @@ public static class ShipStationOrderBuilder
         return payment.Method switch
         {
             PaymentMethodType.AuthorizeNet => "Credit Card",
-            PaymentMethodType.Stripe or PaymentMethodType.Square => "Credit Card",
+            PaymentMethodType.Stripe or PaymentMethodType.Square or PaymentMethodType.HostedPci
+                or PaymentMethodType.FortisPay or PaymentMethodType.CardPointe => "Credit Card",
+            PaymentMethodType.PurchaseOrder => "Purchase Order",
             PaymentMethodType.CashOnDelivery => "Cash on Delivery",
             PaymentMethodType.BankTransfer => "Bank Transfer",
             PaymentMethodType.GiftCertificate => "Gift Certificate",

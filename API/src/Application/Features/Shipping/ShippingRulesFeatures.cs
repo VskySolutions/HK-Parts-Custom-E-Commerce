@@ -35,7 +35,10 @@ public record UpdateShippingRulesCommand(
     List<string>? AllowedCountryCodes,
     bool? RefusePoBoxes,
     string? PoBoxMessage,
-    string? InvalidDestinationMessage) : IRequest<ShippingRulesDto>;
+    string? InvalidDestinationMessage,
+    // Null keeps the saved text; empty hides it at checkout.
+    string? InsuranceNote = null,
+    string? InsuranceScheduleHtml = null) : IRequest<ShippingRulesDto>;
 
 public class UpdateShippingRulesCommandValidator : AbstractValidator<UpdateShippingRulesCommand>
 {
@@ -61,6 +64,8 @@ public class UpdateShippingRulesCommandValidator : AbstractValidator<UpdateShipp
         RuleForEach(x => x.AllowedCountryCodes).Length(2).WithMessage("Use two-letter country codes, e.g. US.");
         RuleFor(x => x.PoBoxMessage).MaximumLength(500);
         RuleFor(x => x.InvalidDestinationMessage).MaximumLength(500);
+        RuleFor(x => x.InsuranceNote).MaximumLength(1000);
+        RuleFor(x => x.InsuranceScheduleHtml).MaximumLength(4000);
     }
 }
 
@@ -88,6 +93,8 @@ public class UpdateShippingRulesCommandHandler : IRequestHandler<UpdateShippingR
                 .Select(b => new InsuranceBand(decimal.Round(b.UpTo, 2), decimal.Round(b.Fee, 2))))
             : null;
         rules.InsuranceExcessFeePer100 = decimal.Round(request.InsuranceExcessFeePer100, 2);
+        if (request.InsuranceNote is not null) rules.InsuranceNote = request.InsuranceNote.Trim();
+        if (request.InsuranceScheduleHtml is not null) rules.InsuranceScheduleHtml = request.InsuranceScheduleHtml.Trim();
         rules.StateRestrictionEnabled = request.StateRestrictionEnabled;
         rules.RestrictedStates = string.Join(",", request.RestrictedStates
             .Select(ShippingRulesEngine.NormalizeUsState)

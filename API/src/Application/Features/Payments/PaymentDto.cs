@@ -10,6 +10,7 @@ public class PaymentDto
     public Guid OrderId { get; set; }
     public PaymentMethodType Method { get; set; }
     public string? GatewayName { get; set; }
+    public string? PoNumber { get; set; }
     public PaymentStatus Status { get; set; }
 
     public decimal Amount { get; set; }
@@ -61,6 +62,7 @@ public class PaymentDto
         OrderId = p.OrderId,
         Method = p.Method,
         GatewayName = p.GatewayName,
+        PoNumber = p.PoNumber,
         Status = p.Status,
         Amount = p.Amount,
         CurrencyCode = p.CurrencyCode,

@@ -82,8 +82,9 @@ public static class ReturnEligibility
         {
             orderReason = order.Status is OrderStatus.Cancelled
                 ? "This order was cancelled."
+                : order.Status is OrderStatus.Refunded ? "This order has already been refunded."
                 : "This order has not shipped yet. You can cancel unshipped items instead.";
-            if (order.Status is OrderStatus.Cancelled) hardBlock = true;
+            if (order.Status is OrderStatus.Cancelled or OrderStatus.Refunded) hardBlock = true;
         }
 
         var shippedOn = order.ShippedOnUtc ?? order.DeliveredOnUtc ?? order.PlacedOnUtc;
@@ -109,7 +110,8 @@ public static class ReturnEligibility
         {
             products.TryGetValue(line.ProductId, out var p);
             var onReturns = claimed.GetValueOrDefault(line.Id);
-            var returnable = Math.Max(0, line.Quantity - onReturns);
+            var refunded = Orders.OrderRefundState.IsLineRefunded(line);
+            var returnable = refunded ? 0 : Math.Max(0, line.Quantity - onReturns);
             var row = new ReturnableLineDto
             {
                 OrderLineItemId = line.Id,
@@ -126,7 +128,9 @@ public static class ReturnEligibility
             };
 
             string? lineReason = null;
-            if (returnable <= 0)
+            if (refunded)
+                lineReason = "Already refunded.";
+            else if (returnable <= 0)
                 lineReason = onReturns > 0 ? "Already returned or on an open return." : "Nothing left to return.";
             else if (p is not null && p.ProductType == ProductType.GiftCard)
                 lineReason = "Gift certificates cannot be returned online."; // RT-18 — staff can still override

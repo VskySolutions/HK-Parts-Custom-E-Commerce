@@ -33,7 +33,7 @@
 --   SELECT CONCAT('(N''', REPLACE(name, '''', ''''''), ''', N''', IFNULL(tax_method, ''), '''),')
 --   FROM ecomm_customer_group;
 --
---   -- A5. Avalara account (NOT imported by this script: type these into Admin, Tax, Avalara tab, then Save,
+--   -- A5. Avalara account (NOT imported by this script: type the account into Admin, Integrations, Avalara, and the rest into Admin, Tax, Avalara tab, then Save,
 --   --     which also runs the connection test). The license key is Laravel-encrypted (protect = 1), so it reads as
 --   --     ciphertext here. Get the plain key from the Avalara portal, or on the PHP server run:
 --   --     php artisan tinker --execute="echo \Edreamz\Ecommcore\Classes\EcommConfiguration::getConfig('avalara_license_key', 1);"

@@ -51,7 +51,13 @@ public enum PaymentMethodType
     /// <summary>Paid (fully or partly) with a store gift certificate; settled internally, never via a gateway.</summary>
     GiftCertificate = 8,
     /// <summary>The order total is 0.00 (e.g. a 100 % coupon): placed without any payment (PY-40..42).</summary>
-    NoPaymentRequired = 9
+    NoPaymentRequired = 9,
+    /// <summary>The buyer gives a purchase order number and pays later (PHP "po").</summary>
+    PurchaseOrder = 10,
+    Affirm = 11,
+    HostedPci = 12,
+    FortisPay = 13,
+    CardPointe = 14
 }
 
 /// <summary>Per-gateway capture mode (REQ-PAY-002).</summary>

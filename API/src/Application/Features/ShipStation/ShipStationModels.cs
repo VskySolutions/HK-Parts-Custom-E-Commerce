@@ -88,7 +88,7 @@ public static class ShipStationStatuses
     public static IReadOnlyList<OrderStatus> OrderStatusesFor(string name) => name switch
     {
         Pending => new[] { OrderStatus.Pending, OrderStatus.PendingRouting, OrderStatus.Routed, OrderStatus.Accepted },
-        Processing => new[] { OrderStatus.Processing, OrderStatus.Preparing },
+        Processing => new[] { OrderStatus.Processing, OrderStatus.Preparing, OrderStatus.Backorder },
         Shipped => new[] { OrderStatus.Shipped, OrderStatus.Delivered },
         Cancelled => new[] { OrderStatus.Cancelled },
         _ => Array.Empty<OrderStatus>(),
@@ -102,7 +102,7 @@ public static class ShipStationStatuses
     public static string ShipStationStatus(OrderStatus status, PaymentStatus payment) =>
         status switch
         {
-            OrderStatus.Cancelled => "cancelled",
+            OrderStatus.Cancelled or OrderStatus.Refunded => "cancelled",
             OrderStatus.Shipped or OrderStatus.Delivered => "shipped",
             _ when payment == PaymentStatus.HeldForReview => "on_hold",
             _ => "awaiting_shipment",

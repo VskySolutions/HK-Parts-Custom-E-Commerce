@@ -24,6 +24,9 @@ public class PaymentRecord : AuditableEntity
     /// </summary>
     public string? PaymentInstrument { get; set; }
 
+    /// <summary>The buyer's purchase order number (purchase-order payments only).</summary>
+    public string? PoNumber { get; set; }
+
     public PaymentStatus Status { get; set; } = PaymentStatus.Pending;
 
     public decimal Amount { get; set; }

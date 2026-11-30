@@ -119,11 +119,12 @@ public class ShippingRateService : IShippingRateService
         var results = new List<ShippingRateOption>();
 
         var destinationCountry = (destination.CountryCode ?? string.Empty).Trim().ToUpperInvariant();
+        var minimumBasis = request.MinimumOrderBasis ?? request.OrderSubtotal;
 
         foreach (var method in methods)
         {
             // AD-04: minimum order amount and ship-to countries, checked before any rate is computed.
-            if (method.MinimumOrderAmount is { } minimum && request.OrderSubtotal < minimum)
+            if (method.MinimumOrderAmount is { } minimum && minimumBasis < minimum)
                 continue;
             var countries = ShippingMethodRules.SplitCountries(method.ShipToCountries);
             if (countries.Count > 0 && !countries.Contains(destinationCountry))
@@ -139,6 +140,23 @@ public class ShippingRateService : IShippingRateService
             results.Add(handling > 0m
                 ? option with { Rate = Math.Round(option.Rate + handling, 2, MidpointRounding.AwayFromZero), HandlingFee = handling }
                 : option);
+        }
+
+        // PHP: a free-shipping coupon adds the free method when it is not already offered, even if it is switched off.
+        if (request.CouponFreeShipping)
+        {
+            var free = await _db.ShippingMethods.AsNoTracking()
+                .Where(m => m.MethodType == ShippingMethodType.FreeShipping)
+                .OrderByDescending(m => m.IsEnabled).ThenBy(m => m.DisplayOrder).ThenBy(m => m.Name)
+                .ToListAsync(ct);
+            var freeIds = free.Select(m => m.Id.ToString()).ToHashSet();
+            if (!results.Any(r => freeIds.Contains(r.MethodId)))
+            {
+                var row = free.FirstOrDefault();
+                var handling = row?.HandlingFee ?? 0m;
+                results.Add(new ShippingRateOption(
+                    row?.Id.ToString() ?? "coupon-free-shipping", row?.Name ?? "Free Shipping", "Custom", row?.TransitDays, handling, HandlingFee: handling));
+            }
         }
 
         return results;
@@ -161,9 +179,10 @@ public class ShippingRateService : IShippingRateService
         {
             ShippingMethodType.FlatRate => FlatRateFor(method, matchedZoneRate?.Rate ?? method.FlatRate, request),
             ShippingMethodType.FreeShipping =>
-                request.OrderSubtotal >= (method.FreeShippingThreshold ?? 0m) ? 0m : (decimal?)null,
+                (request.MinimumOrderBasis ?? request.OrderSubtotal) >= (method.FreeShippingThreshold ?? 0m) ? 0m : (decimal?)null,
             ShippingMethodType.WeightBased => PickTierRate(method.TiersJson, request.WeightKg),
             ShippingMethodType.PriceBased => PickTierRate(method.TiersJson, request.OrderSubtotal),
+            ShippingMethodType.TableRate => PickTableRate(method, request),
             _ => null,
         };
 
@@ -176,6 +195,19 @@ public class ShippingRateService : IShippingRateService
             Carrier: "Custom",
             EstimatedDeliveryDays: method.TransitDays,
             Rate: rate.Value);
+    }
+
+    /// <summary>
+    /// PHP table rate: the first range holding the order's weight in pounds (sum of unit weight × quantity) or subtotal.
+    /// Outside every range the method is not offered (PHP shipped it for 0.00).
+    /// </summary>
+    private static decimal? PickTableRate(ShippingMethod method, CarrierRateRequest request)
+    {
+        if (method.TableRateBy != ShippingMethodRules.ByWeight)
+            return PickTierRate(method.TiersJson, request.OrderSubtotal);
+        return request.Lines is null
+            ? null
+            : PickTierRate(method.TiersJson, request.Lines.Sum(l => (l.WeightLb ?? 0m) * l.Quantity));
     }
 
     /// <summary>

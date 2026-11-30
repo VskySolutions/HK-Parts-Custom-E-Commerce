@@ -166,6 +166,8 @@ public static class CheckoutErrorCodes
     public const string TotalChanged = "TOTAL_CHANGED";
     /// <summary>PHP parity: a guest used an email that already has an account and must log in instead.</summary>
     public const string AccountExists = "ACCOUNT_EXISTS";
+    /// <summary>Country Settings: the ship-to or billing country is switched off.</summary>
+    public const string CountryNotAllowed = "COUNTRY_NOT_ALLOWED";
 
     public static ConflictException Conflict(string code, string message, IReadOnlyDictionary<string, object?>? extra = null)
     {

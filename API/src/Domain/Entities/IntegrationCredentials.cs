@@ -227,8 +227,11 @@ public class AuthorizeNetCredential : IntegrationCredentialBase
     /// <summary>Comma-separated customer-group ids allowed to use the method. Null/empty = all customers.</summary>
     public string? AllowedCustomerGroupIds { get; set; }
 
-    /// <summary>Order status after an approved payment: "Pending" (default) or "Processing".</summary>
+    /// <summary>Order status after an approved payment: Pending (default), Processing, Backorder, Shipped or Cancelled.</summary>
     public string? DefaultOrderStatus { get; set; }
+
+    /// <summary>Position among the payment methods at checkout (PHP "Sort Order"). Lower shows first.</summary>
+    public int SortOrder { get; set; }
 }
 
 // ---- Tax providers ---------------------------------------------------------

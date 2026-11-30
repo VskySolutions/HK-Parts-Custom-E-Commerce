@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using HKPartsEcommerce.API.Authorization;
 using HKPartsEcommerce.Application.Common.Authorization;
+using HKPartsEcommerce.Application.Common.Interfaces;
 using HKPartsEcommerce.Application.Features.IntegrationCredentials;
 
 namespace HKPartsEcommerce.API.Controllers;
@@ -74,6 +75,11 @@ public class TaxCredentialsController : ApiControllerBase
     [HttpPut("avalara/{id:guid}")]
     public async Task<ActionResult<AvalaraCredentialDto>> UpdateAvalara(Guid id, [FromBody] SaveAvalaraCredentialCommand command)
         => Ok(await Mediator.Send(command with { Id = id }));
+
+    /// <summary>Checks that the saved account number and license key authenticate (AvaTax ping).</summary>
+    [HttpPost("avalara/{id:guid}/test")]
+    public async Task<ActionResult<GatewayTestResult>> TestAvalara(Guid id)
+        => Ok(await Mediator.Send(new TestAvalaraCredentialCommand(id)));
 
     [HttpDelete("avalara/{id:guid}")]
     public async Task<IActionResult> DeleteAvalara(Guid id)

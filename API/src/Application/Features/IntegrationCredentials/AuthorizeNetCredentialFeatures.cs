@@ -17,7 +17,7 @@ public static class AuthorizeNetCardTypes
 {
     public static readonly IReadOnlyList<string> All = new[] { "Visa", "MasterCard", "AmericanExpress", "Discover", "JCB", "DinersClub" };
     public static readonly IReadOnlyList<string> TransactionTypes = new[] { "AuthCapture", "AuthOnly" };
-    public static readonly IReadOnlyList<string> OrderStatuses = new[] { "Pending", "Processing" };
+    public static readonly IReadOnlyList<string> OrderStatuses = StripeCardTypes.OrderStatuses;
 }
 
 public class AuthorizeNetCredentialDto
@@ -49,6 +49,7 @@ public class AuthorizeNetCredentialDto
     public decimal? MaxOrderAmount { get; set; }
     public List<Guid> AllowedCustomerGroupIds { get; set; } = new();
     public string? DefaultOrderStatus { get; set; }
+    public int SortOrder { get; set; }
 
     public DateTime CreatedOnUtc { get; set; }
     public DateTime UpdatedOnUtc { get; set; }
@@ -71,6 +72,7 @@ public class AuthorizeNetCredentialDto
         AllowedCustomerGroupIds = Split(e.AllowedCustomerGroupIds).Select(x => Guid.TryParse(x, out var g) ? g : Guid.Empty)
             .Where(g => g != Guid.Empty).ToList(),
         DefaultOrderStatus = e.DefaultOrderStatus ?? "Pending",
+        SortOrder = e.SortOrder,
         CreatedOnUtc = e.CreatedOnUtc, UpdatedOnUtc = e.UpdatedOnUtc,
     };
 
@@ -117,7 +119,8 @@ public record SaveAuthorizeNetCredentialCommand(
     decimal? MinOrderAmount = null,
     decimal? MaxOrderAmount = null,
     List<Guid>? AllowedCustomerGroupIds = null,
-    string? DefaultOrderStatus = null) : IRequest<AuthorizeNetCredentialDto>;
+    string? DefaultOrderStatus = null,
+    int? SortOrder = null) : IRequest<AuthorizeNetCredentialDto>;
 
 public class SaveAuthorizeNetCredentialCommandValidator : AbstractValidator<SaveAuthorizeNetCredentialCommand>
 {
@@ -155,7 +158,8 @@ public class SaveAuthorizeNetCredentialCommandValidator : AbstractValidator<Save
             .WithMessage("Maximum order amount must be at least the minimum.");
         RuleFor(x => x.DefaultOrderStatus)
             .Must(s => string.IsNullOrWhiteSpace(s) || AuthorizeNetCardTypes.OrderStatuses.Contains(s.Trim()))
-            .WithMessage("Default order status must be Pending or Processing.");
+            .WithMessage(StripeCardTypes.OrderStatusesMessage);
+        RuleFor(x => x.SortOrder).InclusiveBetween(-1000, 1000).When(x => x.SortOrder.HasValue);
     }
 }
 
@@ -192,6 +196,7 @@ public class SaveAuthorizeNetCredentialCommandHandler : IRequestHandler<SaveAuth
         e.MaxOrderAmount = request.MaxOrderAmount;
         e.AllowedCustomerGroupIds = Join(request.AllowedCustomerGroupIds?.Where(g => g != Guid.Empty).Select(g => g.ToString()));
         e.DefaultOrderStatus = IntegrationCredentialSupport.Norm(request.DefaultOrderStatus) ?? "Pending";
+        e.SortOrder = request.SortOrder ?? 0;
         await _db.SaveChangesAsync(ct);
         return AuthorizeNetCredentialDto.From(e);
     }

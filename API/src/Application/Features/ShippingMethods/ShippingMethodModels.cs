@@ -36,6 +36,7 @@ public class ShippingMethodDto
     public decimal? FreeShippingThreshold { get; set; }
     public string? TiersJson { get; set; }
     public bool FlatRatePerItem { get; set; }
+    public string? TableRateBy { get; set; }
     public decimal? FflFlatRate { get; set; }
     public bool InternationalViaUsps { get; set; }
     public decimal? InternationalFallbackRate { get; set; }
@@ -56,6 +57,7 @@ public class ShippingMethodDto
         FreeShippingThreshold = m.FreeShippingThreshold,
         TiersJson = m.TiersJson,
         FlatRatePerItem = m.FlatRatePerItem,
+        TableRateBy = m.TableRateBy,
         FflFlatRate = m.FflFlatRate,
         InternationalViaUsps = m.InternationalViaUsps,
         InternationalFallbackRate = m.InternationalFallbackRate,
@@ -75,6 +77,36 @@ public class ShippingMethodDto
 /// <summary>Validation helpers shared by the create/update shipping-method validators.</summary>
 public static class ShippingMethodRules
 {
+    public const string ByWeight = "Weight";
+    public const string ByPrice = "Price";
+
+    private sealed record TableRow(decimal? Min, decimal? Max, decimal? Rate);
+
+    /// <summary>What is wrong with a table-rate list ([{"min","max","rate"}]), or null. PHP rules: numbers, max at least .01.</summary>
+    public static string? TableRateError(string? json)
+    {
+        if (string.IsNullOrWhiteSpace(json))
+            return null;
+        List<TableRow>? rows;
+        try
+        {
+            rows = System.Text.Json.JsonSerializer.Deserialize<List<TableRow>>(json, new System.Text.Json.JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            return "The table rates are not valid.";
+        }
+        if (rows is null || rows.Any(r => r?.Min is null || r.Max is null || r.Rate is null))
+            return "Every table rate needs a minimum, a maximum and a rate.";
+        if (rows.Any(r => r.Min < 0 || r.Max < 0.01m || r.Max < r.Min || r.Rate < 0))
+            return "Each table rate needs a minimum of 0 or more, a maximum at least the minimum, and a rate of 0 or more.";
+        var sorted = rows.OrderBy(r => r.Min).ToList();
+        for (var i = 1; i < sorted.Count; i++)
+            if (sorted[i].Min < sorted[i - 1].Max)
+                return $"The ranges {sorted[i - 1].Min:0.##}-{sorted[i - 1].Max:0.##} and {sorted[i].Min:0.##}-{sorted[i].Max:0.##} overlap.";
+        return null;
+    }
+
     /// <summary>Upper-cased, de-duplicated "US,CA"; null when no country is listed (= all countries).</summary>
     public static string? JoinCountries(IEnumerable<string>? codes)
     {

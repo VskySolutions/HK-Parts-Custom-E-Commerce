@@ -70,7 +70,7 @@ public class UpsCarrierClient : ICarrierClient, IUpsRater
         if (settings is null)
             return Array.Empty<ShippingRateOption>();
 
-        if (settings.MinimumOrderAmount is { } min && request.OrderSubtotal < min)
+        if (settings.MinimumOrderAmount is { } min && (request.MinimumOrderBasis ?? request.OrderSubtotal) < min)
             return Array.Empty<ShippingRateOption>();
 
         var destinationCountry = NormalizeCountry(request.Destination.CountryCode);

@@ -73,15 +73,10 @@ public class AdminTaxController : ApiControllerBase
 
     // ---- Avalara (PHP /echo/taxes/avalara + log) ----
 
-    /// <summary>PHP Avalara account fields (service URL, account number, company code; licence key is write-only).</summary>
+    /// <summary>The active Avalara account, read-only (edited under Integrations → Avalara; the licence key is never returned).</summary>
     [HttpGet("avalara/account")]
     public async Task<ActionResult<AvalaraAccountDto>> AvalaraAccount()
         => Ok(await Mediator.Send(new GetAvalaraAccountQuery()));
-
-    /// <summary>Saves the Avalara account onto the active Avalara credential (blank licence key = keep).</summary>
-    [HttpPut("avalara/account")]
-    public async Task<ActionResult<AvalaraAccountDto>> SaveAvalaraAccount([FromBody] SaveAvalaraAccountCommand command)
-        => Ok(await Mediator.Send(command));
 
     /// <summary>Checks the active Avalara credential authenticates (AvaTax v2 ping). Always written to the log.</summary>
     [HttpPost("avalara/test")]

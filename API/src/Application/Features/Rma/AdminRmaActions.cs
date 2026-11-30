@@ -644,11 +644,13 @@ public class RefundRmaCommandHandler : RmaAdminHandlerBase, IRequestHandler<Refu
                     break;
                 case RmaRefundMethod.StoreCredit:
                     methodText = await IssueStoreCreditAsync(rma, order, remaining, settings, ct);
+                    await RmaSupport.RecordSettledRefundAsync(_mediator, Db, order.Id, remaining, $"Store credit for return {rma.RmaNumber}", ct);
                     break;
                 default:
                     rma.RefundedAmount = rma.TotalRefund;
                     rma.RefundReference = request.ManualReference!.Trim();
                     methodText = $"a manual refund ({rma.RefundReference})";
+                    await RmaSupport.RecordSettledRefundAsync(_mediator, Db, order.Id, remaining, $"Return {rma.RmaNumber}: {rma.RefundReference}", ct);
                     break;
             }
         }
@@ -656,8 +658,9 @@ public class RefundRmaCommandHandler : RmaAdminHandlerBase, IRequestHandler<Refu
         {
             // RT-61: the return stays Inspected with the reason; whatever part already went through is kept.
             rma.RefundStartedOnUtc = null;
-            rma.LastRefundError = RmaWorkflow.Truncate(ex.Message, 1000);
-            RmaWorkflow.Note(Db, rma, actor, $"Refund attempt {rma.RefundAttempts} failed: {ex.Message}", now);
+            var why = (ex as RefundFailedException)?.Reason ?? ex.Message;
+            rma.LastRefundError = RmaWorkflow.Truncate(why, 1000);
+            RmaWorkflow.Note(Db, rma, actor, $"Refund attempt {rma.RefundAttempts} failed: {why}", now);
             await SaveAsync(ct);
             await RmaSupport.SendStaffAsync(Templates, settings, order, rma, "Refund failed", ex.Message, ct);
             throw;
