@@ -1,209 +1,87 @@
 <template>
-  <nav class="sf-megamenu">
-    <div class="sf-container row items-center no-wrap">
-      <!-- Mobile: hamburger opens the category drawer -->
-       <!-- Commented As it's reference in storefront_layout page with menu icons. -->
-      <!-- <q-btn
-        flat
-        dense
-        round
-        icon="o_menu"
-        class="lt-md"
-        aria-label="Browse categories"
-        @click="drawer = true"
-      />
-      <span class="lt-md text-weight-medium q-ml-sm cursor-pointer" @click="drawer = true">Shop by category</span> -->
-
-      <!-- ===== Desktop ===== -->
-      <div class="gt-sm row items-center no-wrap full-width">
-        <!-- "All categories" pillar: a two-pane browser over the whole tree -->
-        <button
-          type="button"
-          class="sf-mm-pillar"
-          :class="{ 'sf-mm-pillar--open': pillarOpen }"
-          aria-haspopup="true"
-          :aria-expanded="pillarOpen"
-        >
-          <q-icon name="o_widgets" size="18px" />
-          <span>All Categories</span>
-          <q-icon
-            name="o_expand_more"
-            size="18px"
-            class="sf-mm-caret"
-            :class="{ 'sf-mm-caret--open': pillarOpen }"
-          />
-
-          <q-menu
-            anchor="bottom left"
-            self="top left"
-            :offset="[0, 1]"
-            class="sf-mm-panel sf-mm-panel--pillar"
-            transition-show="jump-down"
-            transition-hide="jump-up"
-            @show="onPillarShow"
-            @hide="pillarOpen = false"
-          >
-            <div v-if="categories.length" class="sf-mm-browser">
-              <!-- left: every top-level category -->
-              <div class="sf-mm-browser__aside">
-                <button
-                  v-for="cat in categories"
-                  :key="cat.id"
-                  type="button"
-                  class="sf-mm-browser__row"
-                  :class="{ 'sf-mm-browser__row--active': previewId === cat.id }"
-                  @mouseenter="previewId = cat.id"
-                  @focus="previewId = cat.id"
-                  @click="hasChildren(cat) ? (previewId = cat.id) : goTo(cat)"
-                >
-                  <span class="sf-mm-browser__name">{{ cat.name }}</span>
-                  <!-- <span class="sf-mm-browser__count">{{ totalCount(cat) }}</span> -->
-                  <q-icon v-if="hasChildren(cat)" name="o_chevron_right" size="17px" />
-                </button>
-              </div>
-
-              <!-- right: the previewed category -->
-              <div class="sf-mm-browser__pane">
-                <template v-if="preview">
-                  <div class="sf-mm-panel__head">
-                    <div>
-                      <div class="sf-mm-panel__eyebrow">Browsing</div>
-                      <div class="sf-mm-panel__title">{{ preview.name }}</div>
-                    </div>
-                    <router-link class="sf-mm-panel__all" :to="categoryTo(preview)" v-close-popup>
-                      View all <q-icon name="o_arrow_forward" size="15px" />
-                    </router-link>
-                  </div>
-
-                  <div v-if="hasChildren(preview)" class="sf-mm-cols">
-                    <div v-for="col in columnsFor(preview)" :key="col.key" class="sf-mm-col">
-                      <div v-for="g in col.items" :key="g.id" class="sf-mm-group">
-                        <router-link class="sf-mm-group__title" :to="categoryTo(g)" v-close-popup>
-                          {{ g.name }}
-                        </router-link>
-                        <router-link
-                          v-for="s in visibleChildren(g)"
-                          :key="s.id"
-                          class="sf-mm-link"
-                          :to="categoryTo(s)"
-                          v-close-popup
-                        >
-                          <span class="sf-mm-link__label">{{ s.name }}</span>
-                          <!-- <span class="sf-mm-link__count">{{ s.productCount }}</span> -->
-                        </router-link>
-                        <router-link
-                          v-if="moreCount(g)"
-                          class="sf-mm-more"
-                          :to="categoryTo(g)"
-                          v-close-popup
-                        >
-                          +{{ moreCount(g) }} more
-                        </router-link>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div v-else class="sf-mm-empty">
-                    <q-icon name="o_inventory_2" size="30px" />
-                    <span>{{ totalCount(preview) }} products in {{ preview.name }}</span>
-                    <router-link class="sf-btn sf-btn--primary q-mt-md" :to="categoryTo(preview)" v-close-popup>
-                      Shop {{ preview.name }}
-                    </router-link>
-                  </div>
-                </template>
-              </div>
-            </div>
-          </q-menu>
-        </button>
-
-        <!-- Top-level links -->
-        <div class="row items-center no-wrap sf-megamenu__bar">
-          <router-link
-            class="sf-megamenu__link"
-            :class="{ 'sf-megamenu__link--active': isHome }"
-            :to="{ name: 'shop-home' }"
-          >
-            Home
-          </router-link>
-
+  <nav class="sf-megamenu bg-09">
+    <div class="sf-container row items-center">
+      <!-- ===== Desktop Navigation ===== -->
+      <div class="gt-sm row items-center full-width">
+        <div class="row items-center sf-megamenu__bar justify-center">
           <div v-for="cat in topLevel" :key="cat.id" class="sf-megamenu__item">
-            <!-- Has children: the top-level entry is a toggle, not a link -->
             <button
               v-if="hasChildren(cat)"
               type="button"
-              class="sf-megamenu__link sf-megamenu__toggle"
-              :class="{ 'sf-megamenu__link--active': activeId === cat.id || openId === cat.id }"
+              class="sf-megamenu__link text-white sf-megamenu__toggle"
+              :class="{
+                'sf-megamenu__link--active':
+                  activeId === cat.id || openId === cat.id
+              }"
               :aria-expanded="openId === cat.id"
               aria-haspopup="true"
+              @mouseenter="openMenu(cat.id)"
+              @mouseleave="scheduleClose"
             >
               {{ cat.name }}
-              <q-icon
-                name="o_expand_more"
-                size="17px"
-                class="q-ml-xs sf-mm-caret"
-                :class="{ 'sf-mm-caret--open': openId === cat.id }"
-              />
+              <span><q-icon name="o_arrow_drop_down" size="20px" /></span>
 
               <q-menu
+                :model-value="openId === cat.id"
+                no-parent-event
                 anchor="bottom left"
                 self="top left"
                 :offset="[0, 1]"
-                class="sf-mm-panel"
+                class="sf-mm-panel bg-09"
                 transition-show="jump-down"
                 transition-hide="jump-up"
-                @show="openId = cat.id"
-                @hide="openId === cat.id && (openId = null)"
+                @update:model-value="val => !val && closeMenu()"
               >
-                <div class="sf-mm-panel__body" :style="panelStyle(cat)">
-                  <div class="sf-mm-cols">
-                    <div v-for="col in columnsFor(cat)" :key="col.key" class="sf-mm-col">
-                      <div v-for="g in col.items" :key="g.id" class="sf-mm-group">
-                        <router-link class="sf-mm-group__title" :to="categoryTo(g)" v-close-popup>
-                          {{ g.name }}
-                        </router-link>
-                        <router-link
-                          v-for="s in visibleChildren(g)"
-                          :key="s.id"
-                          class="sf-mm-link"
-                          :to="categoryTo(s)"
-                          v-close-popup
-                        >
-                          <span class="sf-mm-link__label">{{ s.name }}</span>
-                          <!-- <span class="sf-mm-link__count">{{ s.productCount }}</span> -->
-                        </router-link>
-                        <router-link
-                          v-if="moreCount(g)"
-                          class="sf-mm-more"
-                          :to="categoryTo(g)"
-                          v-close-popup
-                        >
-                          +{{ moreCount(g) }} more
-                        </router-link>
-                      </div>
-                    </div>
-                  </div>
+                <div
+                  class="sf-mm-panel__body sf-mm-direct"
+                  @mouseenter="cancelClose"
+                  @mouseleave="scheduleClose"
+                >
+                  <div
+                    v-for="child in cat.children"
+                    :key="child.id"
+                    class="sf-mm-direct__item"
+                  >
+                    <template v-if="hasChildren(child)">
+                      <router-link
+                        class="sf-mm-group__title text-white"
+                        :to="categoryTo(child)"
+                        v-close-popup
+                      >
+                        {{ child.name }}
+                      </router-link>
 
-                  <!-- Right rail -->
-                  <aside class="sf-mm-rail">
-                    <q-icon name="o_local_mall" class="sf-mm-rail__glyph" />
-                    <div class="sf-mm-rail__eyebrow">Explore</div>
-                    <div class="sf-mm-rail__title">{{ cat.name }}</div>
-                    <div class="sf-mm-rail__meta">
-                      {{ totalCount(cat) }} products &middot; {{ cat.children.length }} sub-categories
-                    </div>
-                    <router-link class="sf-mm-rail__cta" :to="categoryTo(cat)" v-close-popup>
-                      Shop all <q-icon name="o_arrow_forward" size="15px" />
+                      <router-link
+                        v-for="sub in child.children"
+                        :key="sub.id"
+                        class="sf-mm-link text-white"
+                        :to="categoryTo(sub)"
+                        v-close-popup
+                      >
+                        {{ sub.name }}
+                      </router-link>
+                    </template>
+
+                    <router-link
+                      v-else
+                      class="sf-mm-link sf-mm-direct__link text-white"
+                      :to="categoryTo(child)"
+                      v-close-popup
+                    >
+                      {{ child.name }}
                     </router-link>
-                  </aside>
+                  </div>
                 </div>
               </q-menu>
             </button>
 
-            <!-- Leaf category: navigate straight away -->
+            <!-- Category without children -->
             <router-link
               v-else
-              class="sf-megamenu__link"
-              :class="{ 'sf-megamenu__link--active': activeId === cat.id }"
+              class="sf-megamenu__link text-white"
+              :class="{
+                'sf-megamenu__link--active': activeId === cat.id
+              }"
               :to="categoryTo(cat)"
             >
               {{ cat.name }}
@@ -211,7 +89,7 @@
           </div>
         </div>
 
-        <!-- CMS quick-access pages (admin-flagged "show in top bar"), inline after the category links -->
+        <!-- CMS Quick Access Pages -->
         <router-link
           v-for="pg in inlinePages"
           :key="'qp-' + pg.slug"
@@ -222,9 +100,13 @@
           {{ pg.title }}
         </router-link>
 
-        <!-- Overflow when more pages are flagged than fit inline -->
+        <!-- Overflow CMS Pages -->
         <div v-if="overflowPages.length" class="sf-megamenu__item">
-          <button type="button" class="sf-megamenu__link sf-megamenu__toggle" :aria-expanded="moreOpen">
+          <button
+            type="button"
+            class="sf-megamenu__link sf-megamenu__toggle"
+            :aria-expanded="moreOpen"
+          >
             More
             <q-icon
               name="o_expand_more"
@@ -232,174 +114,32 @@
               class="q-ml-xs sf-mm-caret"
               :class="{ 'sf-mm-caret--open': moreOpen }"
             />
+
             <q-menu
               anchor="bottom left"
               self="top left"
               :offset="[0, 1]"
-              transition-show="jump-down"
-              transition-hide="jump-up"
               @show="moreOpen = true"
               @hide="moreOpen = false"
             >
               <q-list style="min-width: 200px">
-                <q-item v-for="pg in overflowPages" :key="'qpo-' + pg.slug" clickable v-close-popup :to="pageTo(pg)">
+                <q-item
+                  v-for="pg in overflowPages"
+                  :key="'qpo-' + pg.slug"
+                  clickable
+                  v-close-popup
+                  :to="pageTo(pg)"
+                >
                   <q-item-section>{{ pg.title }}</q-item-section>
                 </q-item>
               </q-list>
             </q-menu>
           </button>
         </div>
-
-        <!-- Right: support shortcut (the top bar collapses on scroll, this stays) -->
-        <a
-          v-if="branding.supportPhone"
-          :href="supportTel"
-          class="sf-megamenu__support gt-md"
-        >
-          <q-icon name="o_headset_mic" size="19px" />
-          <span class="sf-megamenu__support-text">
-            <small>Need help?</small>
-            <strong>{{ branding.supportPhone }}</strong>
-          </span>
-        </a>
       </div>
     </div>
-
-    <!-- ===== Mobile drawer: accordion category tree ===== -->
-    <q-drawer v-model="drawer" side="left" overlay bordered :width="300" class="sf-mobile-nav">
-      <div class="sf-mobile-nav__head row items-center justify-between q-pa-md">
-        <div class="row items-center q-gutter-sm no-wrap">
-          <q-icon name="o_widgets" size="20px" />
-          <span class="text-weight-bold">All Categories</span>
-        </div>
-        <q-btn flat dense round icon="o_close" @click="drawer = false" />
-      </div>
-      <q-scroll-area style="height: calc(100% - 64px)">
-        <q-list class="sf-mobile-nav__list">
-          <q-item clickable :to="{ name: 'shop-home' }" @click="drawer = false">
-            <q-item-section avatar><q-icon name="o_home" /></q-item-section>
-            <q-item-section>Home</q-item-section>
-          </q-item>
-          <!-- CMS quick-access pages flagged "show in top bar" -->
-          <template v-if="quickPages.length">
-            <q-separator />
-            <q-item-label header class="text-weight-bold text-grey-7">Quick Links</q-item-label>
-            <q-item v-for="pg in quickPages" :key="'qp-' + pg.slug" clickable :to="pageTo(pg)" @click="drawer = false">
-              <q-item-section avatar><q-icon name="o_description" /></q-item-section>
-              <q-item-section>{{ pg.title }}</q-item-section>
-            </q-item>
-          </template>
-          <q-separator />
-          <!-- <template v-for="cat in categories" :key="cat.id">
-            <q-expansion-item
-              v-if="hasChildren(cat)"
-              :label="cat.name"
-              dense
-              expand-separator
-              header-class="sf-mobile-nav__parent"
-            >
-              <q-item clickable :to="categoryTo(cat)" class="q-pl-lg" @click="drawer = false">
-                <q-item-section class="sf-mobile-nav__all">All {{ cat.name }}</q-item-section>
-              </q-item>
-              <q-item
-                v-for="child in cat.children"
-                :key="child.id"
-                clickable
-                :to="categoryTo(child)"
-                class="q-pl-lg"
-                @click="drawer = false"
-              >
-                <q-item-section class="sf-mobile-nav__category">{{ child.name }}</q-item-section>
-                <q-item-section side>
-                  <span class="sf-mobile-nav__count">{{ child.productCount }}</span>
-                </q-item-section>
-              </q-item>
-            </q-expansion-item>
-            <q-item v-else clickable :to="categoryTo(cat)" @click="drawer = false">
-              <q-item-section>{{ cat.name }}</q-item-section>
-              <q-item-section side>
-                <span class="sf-mobile-nav__count">{{ cat.productCount }}</span>
-              </q-item-section>
-            </q-item>
-          </template> -->
-
-        <template v-for="cat in categories" :key="cat.id">
-          <q-expansion-item
-            v-if="cat.children?.length"
-            :label="cat.name"
-            dense
-            expand-separator
-            expand-icon="o_add" class="product-filter-expansion"
-            header-class="sf-mobile-nav__parent"
-          >
-            <template v-for="child in cat.children" :key="child.id">
-              <q-expansion-item
-                v-if="child.children?.length"
-                :label="child.name"
-                dense
-                expand-separator class="product-filter-expansion"
-                expand-icon="o_add"
-              >
-               <template v-slot:header>
-                  <q-item-section>
-                    <router-link
-                      :to="categoryTo(child)"
-                      class="sf-mobile-nav__child-parent" 
-                      @click.stop
-                    >
-                      {{ child.name }}
-                    </router-link>
-                  </q-item-section>
-                </template>
-                <q-item
-                  v-for="subChild in child.children"
-                  :key="subChild.id"
-                  clickable
-                  :to="categoryTo(subChild)"
-                  class="q-ml-sm"
-                  @click="drawer = false"
-                >
-                  <q-item-section class="sf-mobile-nav__category">
-                    {{ subChild.name }}
-                  </q-item-section>
-                   <q-item-section side>
-                    <q-icon name="o_arrow_right" class="text-grey-6" size="17px" />
-                    </q-item-section>
-                </q-item>
-              </q-expansion-item>
-
-              <q-item
-                v-else
-                clickable
-                :to="categoryTo(child)"
-                class="q-pl-lg"
-                @click="drawer = false"
-              >
-                <q-item-section class="sf-mobile-nav__category">
-                  {{ child.name }}
-                </q-item-section>
-                <q-item-section side>
-                  <q-icon name="o_arrow_right" class="text-grey-6" size="17px" />
-                </q-item-section>
-              </q-item>
-            </template>
-          </q-expansion-item>
-
-          <q-item
-            v-else
-            clickable
-            :to="categoryTo(cat)"
-            @click="drawer = false"
-          >
-            <q-item-section>{{ cat.name }}</q-item-section>
-          </q-item>
-        </template>
-        </q-list>
-      </q-scroll-area>
-    </q-drawer>
   </nav>
 </template>
-
 <script setup>
 import { ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -433,11 +173,27 @@ const MAX_COLS = 4
 const MAX_INLINE_PAGES = 4
 
 // Show a reasonable number of top-level links in the bar; the pillar/drawer hold the full tree.
-const topLevel = computed(() => categories.value.slice(0, 7))
+// const topLevel = computed(() => categories.value.slice(0, 7))
 const isHome = computed(() => route.name === 'shop-home')
 const activeId = computed(() => (route.name === 'shop-category' ? route.params.idOrSlug : null))
 const preview = computed(() => categories.value.find(c => c.id === previewId.value) || null)
 const supportTel = computed(() => 'tel:' + (branding.value.supportPhone || ''))
+
+
+// Find the Top Level root category
+const menuRoot = computed(() => {
+  return categories.value.find(
+    c => c.name?.trim().toLowerCase() === 'top level'
+  ) || null
+})
+
+// Display its children directly in navigation
+const topLevel = computed(() => {
+  return (menuRoot.value?.children || []).filter(
+    c => c.name?.trim().toLowerCase() !== 'featured products'
+  )
+})
+
 
 // Quick-access CMS pages: the first few render inline, the rest collapse under "More".
 const inlinePages = computed(() => (props.quickPages || []).slice(0, MAX_INLINE_PAGES))
@@ -518,9 +274,128 @@ function openMobileDrawer () {
   drawer.value = true
 }
 
+
+// const openId = ref(null)
+let closeTimer = null
+
+function openMenu (id) {
+  clearTimeout(closeTimer)
+  openId.value = id
+}
+
+function scheduleClose () {
+  clearTimeout(closeTimer)
+
+  closeTimer = setTimeout(() => {
+    openId.value = null
+  }, 150)
+}
+
+function cancelClose () {
+  clearTimeout(closeTimer)
+}
+
+function closeMenu () {
+  clearTimeout(closeTimer)
+  openId.value = null
+}
+
+
 onMounted(loadCategories)
 
 defineExpose({
   openMobileDrawer
 })
 </script>
+<style scoped lang="scss">
+
+.sf-mm-direct {
+  display: flex;
+  flex-direction: column;
+  min-width: 300px;
+  max-width: 420px;
+  padding: 12px 0;
+}
+
+.sf-mm-direct__item {
+  display: flex;
+  flex-direction: column;
+  padding: 0 18px;
+}
+
+.sf-mm-direct__link {
+  padding: 0px 0;
+}
+
+.sf-mm-direct .sf-mm-group__title {
+  padding: 9px 0;
+}
+
+.sf-mm-direct .sf-mm-link:hover,
+.sf-mm-direct .sf-mm-group__title:hover {
+  color: var(--sf-primary);
+}
+.sf-megamenu {
+  --sf-mm-height: 50px;
+  background: #fff;
+  border-bottom: 1px solid var(--sf-border);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+  max-height: 400px;
+  opacity: 1;
+  transform: translateY(0);
+  overflow: visible;
+  transition:
+    max-height 0.35s ease,
+    opacity 0.25s ease,
+    transform 0.35s ease;
+
+  @media (max-width: 1023px) {
+    background: var(--sf-accent);
+  }
+
+  .sf-megamenu__bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: visible;
+  }
+
+  .sf-megamenu__item {
+    display: inline-flex;
+    flex: 0 0 auto;
+  }
+
+  .sf-megamenu__link {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--sf-mm-height);
+    height: auto;
+    padding: 0 15px;
+    font-family: var(--sf-font);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--sf-heading);
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+    background: none;
+    border: 0;
+    transition: color var(--sf-transition);
+  }
+
+  &.sf-megaMenu--collapsed {
+    max-height: 0;
+    opacity: 0;
+    transform: translateY(-10px);
+    pointer-events: none;
+    overflow: hidden;
+    border: 0;
+    box-shadow: none;
+  }
+}
+</style>
