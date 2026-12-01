@@ -9,6 +9,15 @@ public class AuthResponse
     public DateTime ExpiresAtUtc { get; set; }
     public string RefreshToken { get; set; } = string.Empty;
     public AuthUserDto User { get; set; } = new();
+
+    /// <summary>
+    /// True when the password was right but a staff login from this IP needs the emailed code (Security
+    /// two-factor). No tokens are issued; post the code to <c>/api/auth/two-factor/verify</c>.
+    /// </summary>
+    public bool TwoFactorRequired { get; set; }
+    public Guid? TwoFactorChallengeId { get; set; }
+    public string? TwoFactorEmailHint { get; set; }
+    public DateTime? TwoFactorExpiresAtUtc { get; set; }
 }
 
 public class AuthUserDto

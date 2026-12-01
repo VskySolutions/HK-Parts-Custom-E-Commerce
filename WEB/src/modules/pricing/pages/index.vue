@@ -10,6 +10,7 @@
     <q-card flat bordered class="app-tabs-toolbar q-mb-md">
       <div class="app-tabs-toolbar__body">
         <q-tabs v-model="tab" dense no-caps align="left" active-color="primary" indicator-color="primary" class="text-grey-7" @update:model-value="onTab">
+          <q-tab name="promotions" label="Coupons" icon="o_sell" />
           <q-tab name="discounts" label="Discounts" icon="o_local_offer" />
           <q-tab name="coupons" label="Coupon Codes" icon="o_confirmation_number" />
         </q-tabs>
@@ -40,21 +41,29 @@ import { usePermissions } from 'composables/usePermissions'
 import AppListHeader from 'components/common/AppListHeader.vue'
 import DiscountsPanel from 'modules/pricing/components/DiscountsPanel.vue'
 import CouponsPanel from 'modules/pricing/components/CouponsPanel.vue'
+import PromotionsPanel from 'modules/pricing/components/PromotionsPanel.vue'
 
 const route = useRoute()
 const router = useRouter()
 const { has } = usePermissions()
 const canWrite = computed(() => has('Catalog.Write'))
 
-const tab = ref(route.query.tab === 'coupons' ? 'coupons' : 'discounts')
+// "Coupons" = the PHP site's coupon screen (one form per coupon); "Discounts" are automatic rules and
+// "Coupon Codes" lists every code, including extra codes bound to a discount.
+const TABS = {
+  promotions: { component: PromotionsPanel, placeholder: 'Search name or code', add: 'Add New Coupon' },
+  discounts: { component: DiscountsPanel, placeholder: 'Search discounts', add: 'New discount' },
+  coupons: { component: CouponsPanel, placeholder: 'Search codes', add: 'New code' }
+}
+
+const tab = ref(TABS[route.query.tab] ? route.query.tab : 'promotions')
 const search = ref('')
 const filterCount = ref(0)
 const panelRef = ref(null)
 
-const isCoupons = computed(() => tab.value === 'coupons')
-const activeComponent = computed(() => (isCoupons.value ? CouponsPanel : DiscountsPanel))
-const searchPlaceholder = computed(() => (isCoupons.value ? 'Search codes' : 'Search discounts'))
-const addLabel = computed(() => (isCoupons.value ? 'New coupon' : 'New discount'))
+const activeComponent = computed(() => TABS[tab.value].component)
+const searchPlaceholder = computed(() => TABS[tab.value].placeholder)
+const addLabel = computed(() => TABS[tab.value].add)
 
 function onTab (value) {
   search.value = ''

@@ -13,12 +13,15 @@ public record AppliedDiscount(Guid DiscountId, string Name, DiscountScope Scope,
 /// applied, the aggregate reduction (<see cref="TotalDiscount"/> equals the sum of the amounts), and the
 /// per-line allocation of that reduction. <see cref="LineDiscounts"/> is index-aligned to the input lines
 /// (each is that line's share of every applied discount, scope-aware and proportional), and its sum equals
-/// <see cref="TotalDiscount"/> — the checkout uses it to tax each line on its discounted value.
+/// <see cref="TotalDiscount"/> less <see cref="ShippingDiscount"/> — the checkout uses it to tax each line on its
+/// discounted value. <see cref="ShippingDiscount"/> is the part taken off the shipping charge (PHP "Apply Discount to
+/// Shipping Cost?"); it is included in <see cref="TotalDiscount"/>.
 /// </summary>
 public record DiscountEvaluationResult(
     List<AppliedDiscount> Applied,
     decimal TotalDiscount,
-    IReadOnlyList<decimal> LineDiscounts);
+    IReadOnlyList<decimal> LineDiscounts,
+    decimal ShippingDiscount = 0m);
 
 /// <summary>
 /// One cart line projected for discount evaluation: the product, the categories it belongs to

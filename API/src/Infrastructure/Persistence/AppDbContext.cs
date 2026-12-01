@@ -43,6 +43,9 @@ public class AppDbContext : DbContext, IApplicationDbContext
     public DbSet<DeliveryZone> DeliveryZones => Set<DeliveryZone>();
     public DbSet<AdminAlert> AdminAlerts => Set<AdminAlert>();
     public DbSet<PlatformSetting> PlatformSettings => Set<PlatformSetting>();
+    public DbSet<SystemSetting> SystemSettings => Set<SystemSetting>();
+    public DbSet<TrustedLoginIp> TrustedLoginIps => Set<TrustedLoginIp>();
+    public DbSet<TwoFactorLoginCode> TwoFactorLoginCodes => Set<TwoFactorLoginCode>();
     public DbSet<SettingsChangeHistory> SettingsChangeHistory => Set<SettingsChangeHistory>();
     public DbSet<EmailTemplate> EmailTemplates => Set<EmailTemplate>();
     public DbSet<EmailQueue> EmailQueue => Set<EmailQueue>();
@@ -178,6 +181,7 @@ public class AppDbContext : DbContext, IApplicationDbContext
     // Commerce — pricing, cart, shipping, payments, tax (Phase 3)
     public DbSet<Discount> Discounts => Set<Discount>();
     public DbSet<CouponCode> CouponCodes => Set<CouponCode>();
+    public DbSet<CouponRedemption> CouponRedemptions => Set<CouponRedemption>();
     public DbSet<Cart> Carts => Set<Cart>();
     public DbSet<CartItem> CartItems => Set<CartItem>();
     public DbSet<Wishlist> Wishlists => Set<Wishlist>();

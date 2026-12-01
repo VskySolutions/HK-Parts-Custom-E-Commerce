@@ -1760,7 +1760,12 @@ public class CheckoutOrchestrator : ICheckoutOrchestrator
             await _giftCertificates.IssueForOrderAsync(order.Id, ct);
 
         if (!string.IsNullOrWhiteSpace(order.AppliedCouponCode))
-            await _coupons.RedeemAsync(order.AppliedCouponCode!, ct);
+        {
+            // PHP logs every use by customer and email so "Uses Per Customer" can be enforced.
+            var email = order.ShippingAddress?.Email ?? await _db.Orders.AsNoTracking()
+                .Where(o => o.Id == order.Id).Select(o => o.ShippingAddress!.Email).FirstOrDefaultAsync(ct);
+            await _coupons.RedeemAsync(order.AppliedCouponCode!, new CouponRedemptionInfo(order.Id, order.CustomerId, email), ct);
+        }
 
         // Debit the loyalty points redeemed on this order — once, now it is placed + paid (WO-27). Best-effort:
         // a balance change since the buyer staged them must never fail an already-paid order.
@@ -2141,7 +2146,7 @@ public class CheckoutOrchestrator : ICheckoutOrchestrator
         var unlockedDiscountIds = new List<Guid>();
         if (couponCode is not null)
         {
-            var validation = await _coupons.ValidateAsync(couponCode, ct);
+            var validation = await _coupons.ValidateAsync(couponCode, new CouponCheckContext(subtotal, FirstNonEmpty(shipTo.Email, cart.ContactEmail)), ct);
             couponValid = validation.IsValid;
             couponFreeShipping = validation.IsValid && validation.FreeShipping;
             if (validation.IsValid && validation.DiscountId is Guid unlockedId)
@@ -2188,6 +2193,9 @@ public class CheckoutOrchestrator : ICheckoutOrchestrator
 
         var shippingTotal = (shipping?.ShippingTotal ?? 0m) + (fflShipment?.Pricing.ShippingTotal ?? 0m);
 
+        // PHP "Apply Discount to Shipping Cost?": a percentage coupon also comes off the shipping charge.
+        discountResult = await _discounts.ApplyToShippingAsync(discountResult, shippingTotal, subtotal, ct);
+
         // Tax exemption (AC-TAX-003.3): an authenticated, flagged customer is calculated at zero tax.
         // Resolved here in the shared build path so the quote and the placed order agree. Guests are never exempt.
         var (taxExemption, exemptionNumber) = await LoadTaxExemptionAsync(ct);
@@ -2203,7 +2211,7 @@ public class CheckoutOrchestrator : ICheckoutOrchestrator
                 StoreTaxAddress(store),
                 new TaxAddress(taxTo.CountryCode, taxTo.Region, taxTo.PostalCode, taxTo.City, taxTo.Line1, taxTo.Line2),
                 BuildTaxLines(lines, discountResult.LineDiscounts),
-                shippingTotal,
+                shippingTotal - discountResult.ShippingDiscount,
                 taxExemption,
                 CustomerGroupId: groupId,
                 CustomerCode: FirstNonEmpty(shipTo.Email, _current.Email),
@@ -2367,7 +2375,7 @@ public class CheckoutOrchestrator : ICheckoutOrchestrator
         var unlockedDiscountIds = new List<Guid>();
         if (couponCode is not null)
         {
-            var validation = await _coupons.ValidateAsync(couponCode, ct);
+            var validation = await _coupons.ValidateAsync(couponCode, new CouponCheckContext(subtotal, FirstNonEmpty(shipTo.Email, cart.ContactEmail)), ct);
             couponValid = validation.IsValid;
             if (validation.IsValid && validation.DiscountId is Guid unlockedId)
                 unlockedDiscountIds.Add(unlockedId);
@@ -2442,7 +2450,7 @@ public class CheckoutOrchestrator : ICheckoutOrchestrator
         var unlockedDiscountIds = new List<Guid>();
         if (couponCode is not null)
         {
-            var validation = await _coupons.ValidateAsync(couponCode, ct);
+            var validation = await _coupons.ValidateAsync(couponCode, new CouponCheckContext(subtotal, cart.ContactEmail), ct);
             couponValid = validation.IsValid;
             if (validation.IsValid && validation.DiscountId is Guid unlockedId)
                 unlockedDiscountIds.Add(unlockedId);
@@ -2709,7 +2717,7 @@ public class CheckoutOrchestrator : ICheckoutOrchestrator
         var unlocked = new List<Guid>();
         if (couponCode is not null)
         {
-            var validation = await _coupons.ValidateAsync(couponCode, ct);
+            var validation = await _coupons.ValidateAsync(couponCode, new CouponCheckContext(subtotal, cart.ContactEmail), ct);
             couponValid = validation.IsValid;
             if (validation.IsValid && validation.DiscountId is Guid id)
                 unlocked.Add(id);

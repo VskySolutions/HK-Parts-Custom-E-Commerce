@@ -16,8 +16,13 @@ namespace HKPartsEcommerce.Infrastructure.Pricing;
 public class DiscountService : IDiscountService
 {
     private readonly IApplicationDbContext _db;
+    private readonly ICustomerGroupService? _groups;
 
-    public DiscountService(IApplicationDbContext db) => _db = db;
+    public DiscountService(IApplicationDbContext db, ICustomerGroupService? groups = null)
+    {
+        _db = db;
+        _groups = groups;
+    }
 
     public async Task<DiscountEvaluationResult> EvaluateAsync(
         IReadOnlyList<DiscountCartLine> lines, decimal subtotal,
@@ -32,7 +37,32 @@ public class DiscountService : IDiscountService
             .Where(d => d.StartDateUtc == null || d.StartDateUtc <= now)
             .Where(d => d.EndDateUtc == null || d.EndDateUtc >= now)
             .Where(d => d.MinimumOrderValue == null || subtotal >= d.MinimumOrderValue)
+            .Include(d => d.CustomerGroups)
+            .Include(d => d.Categories)
+            .Include(d => d.Manufacturers)
+            .Include(d => d.Products)
+            .AsSplitQuery()
             .ToListAsync(ct);
+
+        // PHP "Allowed For Selected Customer Groups": a discount limited to groups applies only to their members
+        // (the Retail sentinel = guests and customers with no group).
+        if (discounts.Any(d => d.CustomerGroups.Count > 0))
+        {
+            var groupId = (_groups is null ? null : await _groups.GetCurrentGroupIdAsync(ct)) ?? DiscountCustomerGroup.RetailGroupId;
+            discounts = discounts
+                .Where(d => d.CustomerGroups.Count == 0 || d.CustomerGroups.Any(g => g.CustomerGroupId == groupId))
+                .ToList();
+        }
+
+        // Brand conditions need each line's manufacturer.
+        IReadOnlyDictionary<Guid, Guid?> brands = new Dictionary<Guid, Guid?>();
+        if (discounts.Any(d => d.Manufacturers.Count > 0))
+        {
+            var productIds = lines.Select(l => l.ProductId).Distinct().ToList();
+            brands = await _db.Products.AsNoTracking().IgnoreQueryFilters()
+                .Where(p => productIds.Contains(p.Id))
+                .ToDictionaryAsync(p => p.Id, p => p.ManufacturerId, ct);
+        }
 
         // Turn each rule into a concrete reduction; drop rules that reduce nothing (no matching lines, etc.).
         var candidates = new List<(Discount Discount, AppliedDiscount Applied)>();
@@ -43,7 +73,7 @@ public class DiscountService : IDiscountService
             if (d.RequiresCoupon && (unlockedDiscountIds is null || !unlockedDiscountIds.Contains(d.Id)))
                 continue;
 
-            var amount = ComputeReduction(d, lines, subtotal);
+            var amount = ComputeReduction(d, lines, subtotal, brands);
             if (amount <= 0m)
                 continue;
             candidates.Add((d, new AppliedDiscount(d.Id, d.Name, d.Scope, amount)));
@@ -57,14 +87,48 @@ public class DiscountService : IDiscountService
                 .OrderByDescending(c => c.Applied.Amount)
                 .ThenBy(c => c.Applied.DiscountId)
                 .First();
-            var (bestLineDiscounts, bestTotal) = AllocateToLines(new[] { best }, lines);
+            var (bestLineDiscounts, bestTotal) = AllocateToLines(new[] { best }, lines, brands);
             return new DiscountEvaluationResult(new List<AppliedDiscount> { best.Applied }, bestTotal, bestLineDiscounts);
         }
 
         // Otherwise every non-exclusive discount stacks.
         var applied = candidates.Select(c => c.Applied).ToList();
-        var (lineDiscounts, total) = AllocateToLines(candidates, lines);
+        var (lineDiscounts, total) = AllocateToLines(candidates, lines, brands);
         return new DiscountEvaluationResult(applied, total, lineDiscounts);
+    }
+
+    public async Task<DiscountEvaluationResult> ApplyToShippingAsync(
+        DiscountEvaluationResult result, decimal shippingTotal, decimal subtotal, CancellationToken ct = default)
+    {
+        if (shippingTotal <= 0m || result.Applied.Count == 0)
+            return result;
+
+        var ids = result.Applied.Select(a => a.DiscountId).ToList();
+        var rates = await _db.Discounts.AsNoTracking()
+            .Where(d => ids.Contains(d.Id) && d.ApplyToShipping && d.Type == DiscountType.Percentage)
+            .ToDictionaryAsync(d => d.Id, d => d.Value, ct);
+        if (rates.Count == 0)
+            return result;
+
+        var applied = new List<AppliedDiscount>(result.Applied.Count);
+        var total = result.TotalDiscount;
+        var shippingDiscount = 0m;
+        foreach (var a in result.Applied)
+        {
+            var extra = 0m;
+            if (rates.TryGetValue(a.DiscountId, out var pct))
+            {
+                extra = decimal.Round(shippingTotal * pct / 100m, 2, MidpointRounding.AwayFromZero);
+                extra = Math.Min(extra, shippingTotal - shippingDiscount);
+                extra = Math.Min(extra, Math.Max(0m, subtotal - total));
+                if (extra < 0m) extra = 0m;
+            }
+            total += extra;
+            shippingDiscount += extra;
+            applied.Add(extra > 0m ? a with { Amount = a.Amount + extra } : a);
+        }
+
+        return shippingDiscount <= 0m ? result : new DiscountEvaluationResult(applied, total, result.LineDiscounts, shippingDiscount);
     }
 
     /// <summary>
@@ -76,12 +140,12 @@ public class DiscountService : IDiscountService
     /// </summary>
     private static (IReadOnlyList<decimal> LineDiscounts, decimal Total) AllocateToLines(
         IReadOnlyList<(Discount Discount, AppliedDiscount Applied)> finalDiscounts,
-        IReadOnlyList<DiscountCartLine> lines)
+        IReadOnlyList<DiscountCartLine> lines, IReadOnlyDictionary<Guid, Guid?> brands)
     {
         var lineDiscounts = new decimal[lines.Count];
 
         foreach (var (discount, applied) in finalDiscounts)
-            AllocateAcross(applied.Amount, TargetLineIndices(discount, lines), lines, lineDiscounts);
+            AllocateAcross(applied.Amount, TargetLineIndices(discount, lines, brands), lines, lineDiscounts);
 
         decimal total = 0m;
         for (var i = 0; i < lines.Count; i++)
@@ -95,26 +159,44 @@ public class DiscountService : IDiscountService
     }
 
     /// <summary>The indices of the lines a discount's scope targets (only lines with a positive value).</summary>
-    private static List<int> TargetLineIndices(Discount d, IReadOnlyList<DiscountCartLine> lines)
+    private static List<int> TargetLineIndices(Discount d, IReadOnlyList<DiscountCartLine> lines, IReadOnlyDictionary<Guid, Guid?> brands)
     {
         var indices = new List<int>();
         for (var i = 0; i < lines.Count; i++)
         {
-            if (lines[i].LineTotal <= 0m)
-                continue;
-
-            var matches = d.Scope switch
-            {
-                DiscountScope.CartTotal or DiscountScope.OrderSubtotal => true,
-                DiscountScope.Product => d.ProductId.HasValue && lines[i].ProductId == d.ProductId.Value,
-                DiscountScope.Category => d.CategoryId.HasValue && lines[i].CategoryIds.Contains(d.CategoryId.Value),
-                _ => false,
-            };
-            if (matches)
+            if (lines[i].LineTotal > 0m && LineMatches(d, lines[i], brands))
                 indices.Add(i);
         }
         return indices;
     }
+
+    /// <summary>
+    /// Whether a line is in a discount's reach: its scope target (whole cart, one product, one category) and every
+    /// PHP condition set that is not empty — any selected category, any selected brand, any selected product
+    /// (PHP <c>EcommPromotion::checkConditions</c>: category AND product AND brand).
+    /// </summary>
+    private static bool LineMatches(Discount d, DiscountCartLine line, IReadOnlyDictionary<Guid, Guid?> brands)
+    {
+        var inScope = d.Scope switch
+        {
+            DiscountScope.CartTotal or DiscountScope.OrderSubtotal => true,
+            DiscountScope.Product => d.ProductId.HasValue && line.ProductId == d.ProductId.Value,
+            DiscountScope.Category => d.CategoryId.HasValue && line.CategoryIds.Contains(d.CategoryId.Value),
+            _ => false,
+        };
+        if (!inScope)
+            return false;
+        if (d.Categories.Count > 0 && !d.Categories.Any(c => line.CategoryIds.Contains(c.CategoryId)))
+            return false;
+        if (d.Products.Count > 0 && d.Products.All(p => p.ProductId != line.ProductId))
+            return false;
+        if (d.Manufacturers.Count > 0
+            && !(brands.TryGetValue(line.ProductId, out var brand) && brand is Guid b && d.Manufacturers.Any(m => m.ManufacturerId == b)))
+            return false;
+        return true;
+    }
+
+    private static bool HasConditions(Discount d) => d.Categories.Count > 0 || d.Products.Count > 0 || d.Manufacturers.Count > 0;
 
     /// <summary>
     /// Spreads <paramref name="amount"/> across <paramref name="targetIndices"/> proportional to each line's
@@ -148,19 +230,12 @@ public class DiscountService : IDiscountService
     /// its scope targets (whole subtotal for cart/order rules, matching product lines for product rules,
     /// matching-category lines for category rules). Never reduces the targeted base below zero.
     /// </summary>
-    private static decimal ComputeReduction(Discount d, IReadOnlyList<DiscountCartLine> lines, decimal subtotal)
+    private static decimal ComputeReduction(
+        Discount d, IReadOnlyList<DiscountCartLine> lines, decimal subtotal, IReadOnlyDictionary<Guid, Guid?> brands)
     {
-        var @base = d.Scope switch
-        {
-            DiscountScope.CartTotal or DiscountScope.OrderSubtotal => subtotal,
-            DiscountScope.Product => lines
-                .Where(l => d.ProductId.HasValue && l.ProductId == d.ProductId.Value)
-                .Sum(l => l.LineTotal),
-            DiscountScope.Category => lines
-                .Where(l => d.CategoryId.HasValue && l.CategoryIds.Contains(d.CategoryId.Value))
-                .Sum(l => l.LineTotal),
-            _ => 0m,
-        };
+        var @base = d.Scope is (DiscountScope.CartTotal or DiscountScope.OrderSubtotal) && !HasConditions(d)
+            ? subtotal
+            : lines.Where(l => LineMatches(d, l, brands)).Sum(l => l.LineTotal);
 
         if (@base <= 0m)
             return 0m;

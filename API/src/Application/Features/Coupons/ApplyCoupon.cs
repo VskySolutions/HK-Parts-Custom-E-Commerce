@@ -3,6 +3,7 @@ using MediatR;
 using Microsoft.EntityFrameworkCore;
 using HKPartsEcommerce.Application.Common.Exceptions;
 using HKPartsEcommerce.Application.Common.Interfaces;
+using HKPartsEcommerce.Application.Common.Models;
 using HKPartsEcommerce.Domain.Entities;
 
 namespace HKPartsEcommerce.Application.Features.Coupons;
@@ -40,10 +41,14 @@ public class ApplyCouponCommandHandler : IRequestHandler<ApplyCouponCommand, App
     public async Task<ApplyCouponResult> Handle(ApplyCouponCommand request, CancellationToken cancellationToken)
     {
         var cart = await _db.Carts
+            .Include(c => c.Items)
             .FirstOrDefaultAsync(c => c.Id == request.CartId, cancellationToken)
             ?? throw new NotFoundException(nameof(Cart), request.CartId);
 
-        var validation = await _coupons.ValidateAsync(request.Code, cancellationToken);
+        // PHP checks the minimum amount against the cart subtotal and the per-customer limit by email/account.
+        var subtotal = cart.Items.Sum(i => i.UnitPrice * i.Quantity);
+        var validation = await _coupons.ValidateAsync(
+            request.Code, new CouponCheckContext(subtotal, cart.ContactEmail), cancellationToken);
         if (!validation.IsValid)
             throw new ConflictException(validation.Error ?? "The coupon code is invalid.");
 

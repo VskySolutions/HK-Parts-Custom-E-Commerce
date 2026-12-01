@@ -262,6 +262,9 @@ public abstract class GiftCertificateTestBase : CatalogTestBase
         public Task<CouponValidationResult> ValidateAsync(string code, CancellationToken ct = default) =>
             Task.FromResult(new CouponValidationResult(false, null, "invalid"));
         public Task RedeemAsync(string code, CancellationToken ct = default) => Task.CompletedTask;
+        public Task<CouponValidationResult> ValidateAsync(string code, CouponCheckContext context, CancellationToken ct = default) =>
+            ValidateAsync(code, ct);
+        public Task RedeemAsync(string code, CouponRedemptionInfo usage, CancellationToken ct = default) => Task.CompletedTask;
     }
 
     private sealed class FakeTemplates : IEmailTemplateSender

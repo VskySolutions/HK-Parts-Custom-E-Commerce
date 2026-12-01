@@ -26,19 +26,22 @@ public class LoginCommandHandler : IRequestHandler<LoginCommand, AuthResponse>
     private readonly IJwtTokenService _tokens;
     private readonly IDateTimeProvider _clock;
     private readonly ICurrentUserService _current;
+    private readonly ITwoFactorLoginService _twoFactor;
 
     public LoginCommandHandler(
         IApplicationDbContext db,
         IPasswordHasher hasher,
         IJwtTokenService tokens,
         IDateTimeProvider clock,
-        ICurrentUserService current)
+        ICurrentUserService current,
+        ITwoFactorLoginService twoFactor)
     {
         _db = db;
         _hasher = hasher;
         _tokens = tokens;
         _clock = clock;
         _current = current;
+        _twoFactor = twoFactor;
     }
 
     public async Task<AuthResponse> Handle(LoginCommand request, CancellationToken cancellationToken)
@@ -68,20 +71,55 @@ public class LoginCommandHandler : IRequestHandler<LoginCommand, AuthResponse>
         if (!user.EmailVerified && user.Customer is not null && !isStaff)
             throw new UnauthorizedException("Please verify your email address before signing in.");
 
-        user.LastLoginOnUtc = _clock.UtcNow;
+        // Security two-factor (PHP firewall): staff from an untrusted IP must enter an emailed code first.
+        if (isStaff)
+        {
+            var fullName = user.Customer is null ? null : $"{user.Customer.FirstName} {user.Customer.LastName}".Trim();
+            var challenge = await _twoFactor.BeginAsync(user.Id, user.Email,
+                string.IsNullOrWhiteSpace(fullName) ? null : fullName, _current.IpAddress, cancellationToken);
+            if (challenge is not null)
+            {
+                return new AuthResponse
+                {
+                    TwoFactorRequired = true,
+                    TwoFactorChallengeId = challenge.ChallengeId,
+                    TwoFactorEmailHint = challenge.EmailHint,
+                    TwoFactorExpiresAtUtc = challenge.ExpiresAtUtc,
+                };
+            }
+        }
 
-        var (accessToken, expiresAt) = _tokens.CreateAccessToken(user, roles, modules);
-        var refreshToken = _tokens.GenerateRefreshToken();
+        return await LoginSession.IssueAsync(_db, _tokens, _clock, _current, user, roles, modules, cancellationToken);
+    }
+}
 
-        _db.RefreshTokens.Add(new RefreshToken
+/// <summary>Stamps the login and issues an access + refresh token pair (shared by login and two-factor verify).</summary>
+public static class LoginSession
+{
+    public static async Task<AuthResponse> IssueAsync(
+        IApplicationDbContext db,
+        IJwtTokenService tokens,
+        IDateTimeProvider clock,
+        ICurrentUserService current,
+        User user,
+        List<string> roles,
+        List<string> modules,
+        CancellationToken cancellationToken)
+    {
+        user.LastLoginOnUtc = clock.UtcNow;
+
+        var (accessToken, expiresAt) = tokens.CreateAccessToken(user, roles, modules);
+        var refreshToken = tokens.GenerateRefreshToken();
+
+        db.RefreshTokens.Add(new RefreshToken
         {
             UserId = user.Id,
-            TokenHash = _tokens.HashRefreshToken(refreshToken),
-            CreatedOnUtc = _clock.UtcNow,
-            ExpiresOnUtc = _clock.UtcNow.AddDays(_tokens.RefreshTokenDays),
-            CreatedByIp = _current.IpAddress,
+            TokenHash = tokens.HashRefreshToken(refreshToken),
+            CreatedOnUtc = clock.UtcNow,
+            ExpiresOnUtc = clock.UtcNow.AddDays(tokens.RefreshTokenDays),
+            CreatedByIp = current.IpAddress,
         });
-        await _db.SaveChangesAsync(cancellationToken);
+        await db.SaveChangesAsync(cancellationToken);
 
         return AuthResponseFactory.Create(user, roles, modules, accessToken, expiresAt, refreshToken);
     }

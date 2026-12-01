@@ -15,6 +15,12 @@ public class AuthController : ApiControllerBase
     public async Task<ActionResult<AuthResponse>> Login([FromBody] LoginCommand command)
         => Ok(await Mediator.Send(command));
 
+    /// <summary>Second step when login answered <c>twoFactorRequired</c>: submit the emailed code.</summary>
+    [HttpPost("two-factor/verify")]
+    [AllowAnonymous]
+    public async Task<ActionResult<AuthResponse>> VerifyTwoFactor([FromBody] VerifyTwoFactorCommand command)
+        => Ok(await Mediator.Send(command));
+
     /// <summary>Exchange a valid refresh token for a new access token (rotates the refresh token).</summary>
     [HttpPost("refresh")]
     [AllowAnonymous]

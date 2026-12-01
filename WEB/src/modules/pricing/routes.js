@@ -7,6 +7,18 @@ export default [
     component: () => import('modules/pricing/pages/index.vue')
   },
   {
+    path: 'promotions/coupon/new',
+    name: 'promotion-new',
+    meta: { title: 'New coupon', permissions: ['Catalog.Write'] },
+    component: () => import('modules/pricing/pages/promotion-detail.vue')
+  },
+  {
+    path: 'promotions/coupon/:id',
+    name: 'promotion-detail',
+    meta: { title: 'Coupon', permissions: ['Catalog.Read'] },
+    component: () => import('modules/pricing/pages/promotion-detail.vue')
+  },
+  {
     path: 'promotions/discounts/new',
     name: 'discount-new',
     meta: { title: 'New discount', permissions: ['Catalog.Write'] },

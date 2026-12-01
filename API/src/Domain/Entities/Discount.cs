@@ -10,6 +10,10 @@ namespace HKPartsEcommerce.Domain.Entities;
 public class Discount : AuditableEntity, ISoftDeletable
 {
     public string Name { get; set; } = string.Empty;
+
+    /// <summary>PHP coupon "Description" (admin-only note).</summary>
+    public string? Description { get; set; }
+
     public DiscountScope Scope { get; set; }
     public DiscountType Type { get; set; }
 
@@ -34,6 +38,18 @@ public class Discount : AuditableEntity, ISoftDeletable
     /// present on the cart/checkout (REQ-PRP-002). When false the rule auto-applies to every eligible cart.
     /// </summary>
     public bool RequiresCoupon { get; set; }
+
+    /// <summary>PHP "Uses Per Customer": how many placed orders one customer (account or email) may use it on; null = no limit.</summary>
+    public int? UsesPerCustomer { get; set; }
+
+    /// <summary>PHP "Apply Discount to Shipping Cost?": a percentage discount also takes its percentage off the shipping charge.</summary>
+    public bool ApplyToShipping { get; set; }
+
+    // PHP "Coupon Conditions". Each empty set means "any"; a cart line qualifies only when it passes every non-empty set.
+    public ICollection<DiscountCustomerGroup> CustomerGroups { get; set; } = new List<DiscountCustomerGroup>();
+    public ICollection<DiscountCategory> Categories { get; set; } = new List<DiscountCategory>();
+    public ICollection<DiscountManufacturer> Manufacturers { get; set; } = new List<DiscountManufacturer>();
+    public ICollection<DiscountProduct> Products { get; set; } = new List<DiscountProduct>();
 
     public bool Deleted { get; set; }
     public DateTime? DeletedOnUtc { get; set; }

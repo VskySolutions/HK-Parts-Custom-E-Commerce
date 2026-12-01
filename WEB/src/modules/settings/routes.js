@@ -18,5 +18,19 @@ export default [
     name: 'settings-checkout',
     meta: { title: 'Checkout Settings', permissions: ['Settings.Read'] },
     component: () => import('modules/settings/pages/checkout-settings.vue')
+  },
+  {
+    // System Settings (PHP Settings -> System): admin-defined tabs / groups / fields.
+    path: 'settings/system',
+    name: 'settings-system',
+    meta: { title: 'System Settings', permissions: ['Settings.Read'] },
+    component: () => import('modules/settings/pages/system-settings.vue')
+  },
+  {
+    // Security (PHP /echo/firewall): admin two factor authentication + trusted IPs.
+    path: 'settings/security',
+    name: 'settings-security',
+    meta: { title: 'Security', permissions: ['Settings.Read'] },
+    component: () => import('modules/settings/pages/security-settings.vue')
   }
 ]

@@ -20,4 +20,13 @@ public interface IDiscountService
     Task<DiscountEvaluationResult> EvaluateAsync(
         IReadOnlyList<DiscountCartLine> lines, decimal subtotal,
         IReadOnlyCollection<Guid>? unlockedDiscountIds = null, CancellationToken ct = default);
+
+    /// <summary>
+    /// PHP "Apply Discount to Shipping Cost?": once shipping is priced, each applied percentage discount flagged
+    /// <see cref="HKPartsEcommerce.Domain.Entities.Discount.ApplyToShipping"/> also takes its percentage off the
+    /// shipping charge. The whole discount never exceeds <paramref name="subtotal"/> (PHP caps the coupon at the
+    /// subtotal). Returns <paramref name="result"/> unchanged when nothing applies.
+    /// </summary>
+    Task<DiscountEvaluationResult> ApplyToShippingAsync(
+        DiscountEvaluationResult result, decimal shippingTotal, decimal subtotal, CancellationToken ct = default);
 }

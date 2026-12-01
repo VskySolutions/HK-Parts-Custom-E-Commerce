@@ -18,6 +18,7 @@ import { parseUtc } from 'src/utils/datetime'
 function isAuthEndpoint (url = '') {
   return (
     url.includes('/api/auth/login') ||
+    url.includes('/api/auth/two-factor/') ||
     url.includes('/api/auth/refresh') ||
     url.includes('/api/auth/logout')
   )

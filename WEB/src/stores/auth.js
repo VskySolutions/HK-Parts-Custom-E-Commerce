@@ -113,8 +113,16 @@ export const useAuthStore = defineStore('auth', () => {
   // ---- Actions -------------------------------------------------------------
   async function login (credentials) {
     const data = await authApi.login(credentials)
+    // Security two-factor: no tokens yet — the page asks for the emailed code and calls verifyTwoFactor.
+    if (data?.twoFactorRequired) return data
     _applySession(data)
     // If the token carried permissions, they are already applied via _setTokens.
+    return data
+  }
+
+  async function verifyTwoFactor (challengeId, code) {
+    const data = await authApi.verifyTwoFactor(challengeId, code)
+    _applySession(data)
     return data
   }
 
@@ -210,6 +218,7 @@ export const useAuthStore = defineStore('auth', () => {
     hasAnyPermission,
     // actions
     login,
+    verifyTwoFactor,
     loadProfile,
     refresh,
     logout,

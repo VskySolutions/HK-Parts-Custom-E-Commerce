@@ -16,8 +16,18 @@ public interface ICouponService
     Task<CouponValidationResult> ValidateAsync(string code, CancellationToken ct = default);
 
     /// <summary>
+    /// The full PHP check for a shopper: the code checks above plus the bound discount being active and in its
+    /// window, the minimum amount, the customer-group condition and the per-customer use limit. Each failure
+    /// carries the PHP message.
+    /// </summary>
+    Task<CouponValidationResult> ValidateAsync(string code, CouponCheckContext context, CancellationToken ct = default);
+
+    /// <summary>
     /// Records a redemption of <paramref name="code"/> (increments the count and marks single-use codes
     /// redeemed), called on order completion (AC-PRP-002.4).
     /// </summary>
     Task RedeemAsync(string code, CancellationToken ct = default);
+
+    /// <summary>Records a redemption and logs which order / customer / email used it (for "uses per customer").</summary>
+    Task RedeemAsync(string code, CouponRedemptionInfo usage, CancellationToken ct = default);
 }

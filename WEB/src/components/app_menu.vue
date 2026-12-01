@@ -190,6 +190,8 @@ const sections = [
       { label: 'Currencies', icon: 'o_payments', to: '/currencies', permissions: [Permissions.CurrenciesRead] },
       { label: 'Commerce Mode', icon: 'o_storefront', to: '/settings/commerce', permissions: [Permissions.SettingsRead] },
       { label: 'Checkout Settings', icon: 'o_shopping_cart_checkout', to: '/settings/checkout', permissions: [Permissions.SettingsRead] },
+      { label: 'System Settings', icon: 'o_settings_suggest', to: '/settings/system', permissions: [Permissions.SettingsRead] },
+      { label: 'Security', icon: 'o_shield', to: '/settings/security', permissions: [Permissions.SettingsRead] },
       { label: 'Country Settings', icon: 'o_public', to: '/orders/country-settings', permissions: [Permissions.OrdersRead] },
       { label: 'Orders Config', icon: 'o_tune', to: '/orders/settings', permissions: [Permissions.OrdersRead] },
       { label: 'Order Attributes', icon: 'o_playlist_add_check', to: '/orders/attributes', permissions: [Permissions.OrdersRead] },

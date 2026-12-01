@@ -6,6 +6,10 @@ import { api, unwrap, qsSerializer } from 'services/api'
 
 const DISCOUNTS = '/api/admin/discounts'
 const COUPONS = '/api/admin/coupons'
+const PROMOTIONS = '/api/admin/promotions'
+
+/** Customer group id 0000… is "Retail" (guests / customers with no group), as on Price Rules. */
+export const RETAIL_GROUP_ID = '00000000-0000-0000-0000-000000000000'
 
 export const discountApi = {
   list (params = {}) {
@@ -25,6 +29,23 @@ export const couponApi = {
   create (payload) { return api.post(COUPONS, payload).then(unwrap) },
   update (id, payload) { return api.put(`${COUPONS}/${id}`, payload).then(unwrap) },
   remove (id) { return api.delete(`${COUPONS}/${id}`).then(unwrap) }
+}
+
+/* PHP coupons ("Promotions"): one form = a coupon-gated discount + its code. AdminPromotionsController. */
+export const promotionApi = {
+  list (params = {}) {
+    return api.get(PROMOTIONS, { params, paramsSerializer: qsSerializer }).then(unwrap)
+  },
+  get (id) { return api.get(`${PROMOTIONS}/${id}`).then(unwrap) },
+  create (payload) { return api.post(PROMOTIONS, payload).then(unwrap) },
+  update (id, payload) { return api.put(`${PROMOTIONS}/${id}`, payload).then(unwrap) },
+  remove (id) { return api.delete(`${PROMOTIONS}/${id}`).then(unwrap) },
+  customerGroups () { return api.get(`${PROMOTIONS}/customer-groups`).then(unwrap) },
+  brands () { return api.get(`${PROMOTIONS}/brands`).then(unwrap) },
+  categoryTree () { return api.get('/api/admin/categories/tree').then(unwrap) },
+  searchProducts (search) {
+    return api.get('/api/admin/products', { params: { search, page: 1, pageSize: 20 }, paramsSerializer: qsSerializer }).then(unwrap)
+  }
 }
 
 export const discountScopeOptions = [
@@ -50,4 +71,4 @@ export function discountValueLabel (d) {
   return d.type === 'Percentage' ? `${d.value}%` : Number(d.value).toFixed(2)
 }
 
-export default { discountApi, couponApi, discountScopeOptions, discountTypeOptions, couponUsageOptions, discountValueLabel }
+export default { discountApi, couponApi, promotionApi, discountScopeOptions, discountTypeOptions, couponUsageOptions, discountValueLabel }

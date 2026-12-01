@@ -142,6 +142,12 @@ export const authApi = {
     return unwrap(res)
   },
 
+  // Second sign-in step when login answered twoFactorRequired (Security two-factor).
+  async verifyTwoFactor (challengeId, code) {
+    const res = await anonApi.post('/api/auth/two-factor/verify', { challengeId, code })
+    return unwrap(res)
+  },
+
   async refresh (refreshToken) {
     const res = await anonApi.post('/api/auth/refresh', { refreshToken })
     return unwrap(res)

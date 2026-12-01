@@ -22,6 +22,9 @@ public interface IApplicationDbContext
     DbSet<DeliveryZone> DeliveryZones { get; }
     DbSet<AdminAlert> AdminAlerts { get; }
     DbSet<PlatformSetting> PlatformSettings { get; }
+    DbSet<SystemSetting> SystemSettings { get; }
+    DbSet<TrustedLoginIp> TrustedLoginIps { get; }
+    DbSet<TwoFactorLoginCode> TwoFactorLoginCodes { get; }
     DbSet<SettingsChangeHistory> SettingsChangeHistory { get; }
     DbSet<EmailTemplate> EmailTemplates { get; }
     DbSet<EmailQueue> EmailQueue { get; }
@@ -157,6 +160,7 @@ public interface IApplicationDbContext
     // Commerce — pricing, cart, shipping, payments, tax (Phase 3)
     DbSet<Discount> Discounts { get; }
     DbSet<CouponCode> CouponCodes { get; }
+    DbSet<CouponRedemption> CouponRedemptions { get; }
     DbSet<Cart> Carts { get; }
     DbSet<CartItem> CartItems { get; }
     DbSet<Wishlist> Wishlists { get; }

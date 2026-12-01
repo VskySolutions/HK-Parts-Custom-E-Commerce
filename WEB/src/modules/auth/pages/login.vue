@@ -54,6 +54,8 @@ import { getApiErrorMessage } from 'services/api'
 const email = ref('')
 const password = ref('')
 const loading = ref(false)
+const challenge = ref(null) // set when the API asks for the emailed two-factor code
+const code = ref('')
 
 const auth = useAuthStore()
 const tenant = useTenantStore()
@@ -64,19 +66,47 @@ const notify = useNotify()
 async function onSubmit () {
   loading.value = true
   try {
-    await auth.login({ email: email.value, password: password.value })
-    notify.success('Signed in successfully')
-    // Unified login (WO-112): honour an explicit ?redirect, else send each role to its
-    // home — staff (any role) to the admin dashboard, customers (no role) to the storefront.
-    if (typeof route.query.redirect === 'string' && route.query.redirect) {
-      router.push(route.query.redirect)
-    } else {
-      router.push(auth.isStaff ? { path: '/dashboard' } : { name: 'shop-home' })
+    const data = await auth.login({ email: email.value, password: password.value })
+    if (data?.twoFactorRequired) {
+      challenge.value = data
+      code.value = ''
+      return
     }
+    finishSignIn()
   } catch (err) {
     notify.error(getApiErrorMessage(err))
   } finally {
     loading.value = false
+  }
+}
+
+async function onVerify () {
+  loading.value = true
+  try {
+    await auth.verifyTwoFactor(challenge.value.twoFactorChallengeId, code.value.trim())
+    challenge.value = null
+    finishSignIn()
+  } catch (err) {
+    notify.error(getApiErrorMessage(err))
+  } finally {
+    loading.value = false
+  }
+}
+
+function cancelChallenge () {
+  challenge.value = null
+  code.value = ''
+  password.value = ''
+}
+
+function finishSignIn () {
+  notify.success('Signed in successfully')
+  // Unified login (WO-112): honour an explicit ?redirect, else send each role to its
+  // home — staff (any role) to the admin dashboard, customers (no role) to the storefront.
+  if (typeof route.query.redirect === 'string' && route.query.redirect) {
+    router.push(route.query.redirect)
+  } else {
+    router.push(auth.isStaff ? { path: '/dashboard' } : { name: 'shop-home' })
   }
 }
 </script>
