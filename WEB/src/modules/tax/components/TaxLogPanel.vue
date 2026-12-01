@@ -84,8 +84,8 @@ const statusOptions = [
   { label: 'Failed', value: 'false' }
 ]
 const columns = [
-  { name: 'createdOnUtc', label: 'Date', field: 'createdOnUtc', align: 'left' },
-  { name: 'action', label: 'Action', field: 'action', align: 'left' },
+  { name: 'createdOnUtc', label: 'Date', field: 'createdOnUtc', align: 'left', sortable: true },
+  { name: 'action', label: 'Action', field: 'action', align: 'left', sortable: true },
   { name: 'orderNumber', label: 'Order', field: (r) => r.orderNumber || '—', align: 'left' },
   { name: 'success', label: 'Status', field: 'success', align: 'left' },
   { name: 'durationMs', label: 'Time (ms)', field: 'durationMs', align: 'right' },
@@ -103,7 +103,9 @@ async function fetch ({ pagination: p }) {
       success: status.value === '' ? undefined : status.value,
       search: search.value || undefined,
       page: p.page,
-      pageSize: p.rowsPerPage
+      pageSize: p.rowsPerPage,
+      sortBy: p.sortBy || undefined,
+      sortDescending: !!p.descending
     })
     rows.value = res?.items || []
     pagination.value = { ...p, rowsNumber: res?.totalCount || 0 }

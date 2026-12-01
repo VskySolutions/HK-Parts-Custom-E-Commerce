@@ -13,14 +13,14 @@
           <div v-if="current.fflNumber" class="text-caption text-grey-7">FFL {{ current.fflNumber }}</div>
         </div>
 
-        <div class="row q-col-gutter-sm items-start">
+        <div class="row q-col-gutter-sm items-center">
           <div class="col-12 col-sm-5">
             <AppTextField v-model="zip" label="Zip Code" maxlength="15" @keydown.enter.prevent="search" />
           </div>
           <div class="col-7 col-sm-4">
             <AppSelect v-model="radius" label="Search Radius" :options="radiusOptions" @update:model-value="search" />
           </div>
-          <div class="col-5 col-sm-3">
+          <div class="col-5 col-sm-3 q-mt-xs">
             <q-btn unelevated no-caps color="primary" class="full-width" style="min-height: 40px" label="Search Dealers" :loading="searching" @click="search" />
           </div>
         </div>

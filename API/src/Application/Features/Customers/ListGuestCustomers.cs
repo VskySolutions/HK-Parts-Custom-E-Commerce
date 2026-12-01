@@ -179,8 +179,7 @@ internal static class GuestListQuery
                 FirstOrderUtc = orders.Where(o => o.GuestId == x.Guest.Id).Min(o => o.PlacedOnUtc),
                 LastOrderUtc = orders.Where(o => o.GuestId == x.Guest.Id).Max(o => o.PlacedOnUtc),
                 BlacklistEntryId = x.EntryId,
-            })
-            .OrderByDescending(x => x.LastOrderUtc);
+            }).OrderByDescending(x => x.LastOrderUtc);
     }
 
     /// <summary>Location, currency and latest order number for the page, plus which emails now have an account.</summary>
@@ -245,19 +244,30 @@ internal static class GuestListQuery
 }
 
 public record ListGuestCustomersQuery(int Page = 1, int PageSize = 25, string? Search = null, GuestStatusFilter Status = GuestStatusFilter.All,
-    GuestAccountFilter Account = GuestAccountFilter.All)
+    GuestAccountFilter Account = GuestAccountFilter.All, string? SortBy = null, bool SortDescending = false)
     : IRequest<PaginatedList<GuestCustomerDto>>;
 
 public class ListGuestCustomersQueryHandler : IRequestHandler<ListGuestCustomersQuery, PaginatedList<GuestCustomerDto>>
 {
+
+    private static readonly IReadOnlyDictionary<string, string> SortMap = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+    {
+        ["name"] = "Guest.FirstName",
+        ["orderCount"] = "OrderCount",
+        ["totalSpent"] = "TotalSpent",
+        ["lastOrderUtc"] = "LastOrderUtc"
+    };
+
     private readonly IApplicationDbContext _db;
 
     public ListGuestCustomersQueryHandler(IApplicationDbContext db) => _db = db;
 
     public async Task<PaginatedList<GuestCustomerDto>> Handle(ListGuestCustomersQuery request, CancellationToken ct)
     {
-        var page = await PaginatedList<GuestRow>.CreateAsync(
-            GuestListQuery.Build(_db, request.Search, request.Status, request.Account), request.Page, Math.Clamp(request.PageSize, 1, 200), ct);
+        var query = GuestListQuery.Build(_db, request.Search, request.Status, request.Account);
+        var ordered = query.ApplySort(request.SortBy, request.SortDescending, SortMap,
+           defaultSort: q => q.OrderByDescending(m => m.LastOrderUtc));
+        var page = await PaginatedList<GuestRow>.CreateAsync(ordered, request.Page, request.PageSize, ct);
         var items = await GuestListQuery.ToDtosAsync(_db, page.Items, ct);
         return new PaginatedList<GuestCustomerDto>(items, page.TotalCount, page.PageNumber, page.PageSize);
     }

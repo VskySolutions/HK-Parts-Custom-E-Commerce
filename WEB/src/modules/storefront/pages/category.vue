@@ -22,7 +22,7 @@
           <q-icon name="o_chevron_right" size="16px" class="sf-crumbs__sep" />
           <h1 class="sf-crumbs__current">{{ heading || category.name || 'Category' }}</h1>
         </nav>
-        <div v-if="category.description" class="text-body2 text-grey-7 q-mb-md">{{ category.description }}</div>
+        <div v-if="category.description" class="text-body2 text-grey-7 q-mb-md" v-html="category.description" />
 
         <div class="row q-col-gutter-lg">
           <!-- ===== Sidebar ===== -->
