@@ -1,8 +1,5 @@
-using System.Globalization;
-using System.Text;
-using MediatR;
-using Microsoft.EntityFrameworkCore;
 using HKPartsEcommerce.Application.Common.Exceptions;
+using HKPartsEcommerce.Application.Common.Extensions;
 using HKPartsEcommerce.Application.Common.Interfaces;
 using HKPartsEcommerce.Application.Common.Models;
 using HKPartsEcommerce.Application.Common.Utilities;
@@ -11,6 +8,10 @@ using HKPartsEcommerce.Application.Features.Orders;
 using HKPartsEcommerce.Application.Features.Shipping;
 using HKPartsEcommerce.Domain.Entities;
 using HKPartsEcommerce.Domain.Enums;
+using MediatR;
+using Microsoft.EntityFrameworkCore;
+using System.Globalization;
+using System.Text;
 
 namespace HKPartsEcommerce.Application.Features.Tax;
 
@@ -38,11 +39,17 @@ public class TaxLogDetailDto : TaxLogListItemDto
 
 /// <summary>The tax request log, newest first (PHP: 25 per page). Filter by action, outcome or order number.</summary>
 public record ListTaxLogsQuery(
-    string? Action = null, bool? Success = null, string? Search = null, int Page = 1, int PageSize = 25)
+    string? Action = null, bool? Success = null, string? Search = null, int Page = 1, int PageSize = 25, string? SortBy = null, bool SortDescending = false)
     : IRequest<PaginatedList<TaxLogListItemDto>>;
 
 public class ListTaxLogsQueryHandler : IRequestHandler<ListTaxLogsQuery, PaginatedList<TaxLogListItemDto>>
 {
+    private static readonly IReadOnlyDictionary<string, string> SortMap = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+    {
+        ["createdOnUtc"] = "CreatedOnUtc",
+        ["action"] = "Action"
+    };
+
     private readonly IApplicationDbContext _db;
 
     public ListTaxLogsQueryHandler(IApplicationDbContext db) => _db = db;
@@ -60,9 +67,7 @@ public class ListTaxLogsQueryHandler : IRequestHandler<ListTaxLogsQuery, Paginat
             query = query.Where(l => l.OrderNumber != null && l.OrderNumber.Contains(term));
         }
 
-        var projected = query
-            .OrderByDescending(l => l.CreatedOnUtc)
-            .Select(l => new TaxLogListItemDto
+        var projected = query.Select(l => new TaxLogListItemDto
             {
                 Id = l.Id,
                 CreatedOnUtc = l.CreatedOnUtc,
@@ -74,8 +79,11 @@ public class ListTaxLogsQueryHandler : IRequestHandler<ListTaxLogsQuery, Paginat
                 DurationMs = l.DurationMs,
                 ErrorMessage = l.ErrorMessage,
             });
-        return await PaginatedList<TaxLogListItemDto>.CreateAsync(
-            projected, Math.Max(1, request.Page), Math.Clamp(request.PageSize, 1, 200), ct);
+
+        var ordered = projected.ApplySort(request.SortBy, request.SortDescending, SortMap,
+            defaultSort: q => q.OrderByDescending(l => l.CreatedOnUtc));
+
+        return await PaginatedList<TaxLogListItemDto>.CreateAsync(ordered, request.Page, request.PageSize, ct);
     }
 }
 

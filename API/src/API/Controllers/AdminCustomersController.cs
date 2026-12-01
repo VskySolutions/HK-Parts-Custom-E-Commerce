@@ -43,8 +43,8 @@ public class AdminCustomersController : ApiControllerBase
     [HttpGet("guests")]
     public async Task<ActionResult<PaginatedList<GuestCustomerDto>>> ListGuests(
         [FromQuery] int page = 1, [FromQuery] int pageSize = 25, [FromQuery] string? search = null,
-        [FromQuery] GuestStatusFilter status = GuestStatusFilter.All, [FromQuery] GuestAccountFilter account = GuestAccountFilter.All)
-        => Ok(await Mediator.Send(new ListGuestCustomersQuery(page, pageSize, search, status, account)));
+        [FromQuery] GuestStatusFilter status = GuestStatusFilter.All, [FromQuery] GuestAccountFilter account = GuestAccountFilter.All, [FromQuery] string? sortBy = null, [FromQuery] bool sortDescending = false)
+        => Ok(await Mediator.Send(new ListGuestCustomersQuery(page, pageSize, search, status, account, sortBy, sortDescending)));
 
     /// <summary>A-17: the filtered guest list as a download: <c>format=csv</c> (default) or <c>format=xlsx</c> (Excel).</summary>
     [HttpGet("guests/export")]

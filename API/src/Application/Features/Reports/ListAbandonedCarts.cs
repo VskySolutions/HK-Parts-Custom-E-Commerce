@@ -59,7 +59,7 @@ public class ListAbandonedCartsQueryHandler : IRequestHandler<ListAbandonedCarts
     public async Task<PaginatedList<AbandonedCartDto>> Handle(ListAbandonedCartsQuery request, CancellationToken ct)
     {
         var page = await PaginatedList<AbandonedCartDto>.CreateAsync(
-            Build(_db, _clock.UtcNow, request), request.Page, Math.Clamp(request.PageSize, 1, 200), ct);
+            Build(_db, _clock.UtcNow, request), request.Page, request.PageSize, ct);
         return page;
     }
 

@@ -86,8 +86,8 @@ public class AdminTaxController : ApiControllerBase
     [HttpGet("logs")]
     public async Task<ActionResult<PaginatedList<TaxLogListItemDto>>> Logs(
         [FromQuery] string? action = null, [FromQuery] bool? success = null, [FromQuery] string? search = null,
-        [FromQuery] int page = 1, [FromQuery] int pageSize = 25)
-        => Ok(await Mediator.Send(new ListTaxLogsQuery(action, success, search, page, pageSize)));
+        [FromQuery] int page = 1, [FromQuery] int pageSize = 25, [FromQuery] string? sortBy = null, [FromQuery] bool sortDescending = false)
+        => Ok(await Mediator.Send(new ListTaxLogsQuery(action, success, search, page, pageSize, sortBy, sortDescending)));
 
     [HttpGet("logs/{id:guid}")]
     public async Task<ActionResult<TaxLogDetailDto>> Log(Guid id)

@@ -274,7 +274,7 @@
               </template>
             </div>
             <div class="text-body2" v-html="branding.tagline" />
-            <div class="text-center">
+            <div class="text-center q-mt-sm">
               <q-img src="~modules/storefront/heckler-koch-logo.png" width="100px" height="64px" />
             </div>
           </div>

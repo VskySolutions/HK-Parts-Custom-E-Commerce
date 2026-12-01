@@ -9,9 +9,9 @@
       ]"
       @back="backToOrder"
     >
-      <template #actions>
+      <!-- <template #actions>
         <q-btn outline color="grey-8" no-caps icon="o_arrow_back" label="Back to order" @click="backToOrder" />
-      </template>
+      </template> -->
     </AppDetailHeader>
 
     <q-inner-loading :showing="loading" />

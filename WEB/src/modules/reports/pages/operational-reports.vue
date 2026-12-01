@@ -27,7 +27,7 @@
       <q-tab-panels v-model="tab" animated>
         <!-- ============ Best Sellers ============ -->
         <q-tab-panel name="best-sellers" class="q-pa-md">
-          <div class="row items-center q-gutter-sm q-mb-md">
+          <div class="row items-start q-gutter-sm q-mb-md">
             <AppSelect
               v-model="bestPeriod"
               label=""
@@ -100,7 +100,7 @@
 
         <!-- ============ Customers ============ -->
         <q-tab-panel name="customers" class="q-pa-md">
-          <div class="row items-center q-gutter-sm q-mb-md">
+          <div class="row items-start q-gutter-sm q-mb-md">
             <AppSelect
               v-model="custPeriod"
               label=""
@@ -158,7 +158,7 @@
 
         <!-- ============ Sales by State (guest checkout A-40/A-41) ============ -->
         <q-tab-panel name="sales-by-state" class="q-pa-md">
-          <div class="row items-center q-gutter-sm q-mb-md">
+          <div class="row items-start q-gutter-sm q-mb-md">
             <AppSelect v-model="statePeriod" label="" :options="periodOptions" hide-bottom-space style="min-width: 150px" @update:model-value="onStatePeriod" />
             <template v-if="statePeriod === 'custom'">
               <AppDateField v-model="stateFrom" label="" placeholder="From" style="min-width: 140px" @update:model-value="onStateCustom" />
@@ -193,14 +193,14 @@
 
         <!-- ============ Taxes (PHP "Tax Report") ============ -->
         <q-tab-panel name="taxes" class="q-pa-md">
-          <div class="row items-center q-gutter-sm q-mb-md">
+          <div class="row items-start q-gutter-sm q-mb-md">
             <AppSelect v-model="taxPeriod" label="" :options="periodOptions" hide-bottom-space style="min-width: 150px" @update:model-value="onTaxPeriod" />
             <template v-if="taxPeriod === 'custom'">
               <AppDateField v-model="taxFrom" label="" placeholder="From" style="min-width: 140px" @update:model-value="onTaxCustom" />
               <AppDateField v-model="taxTo" label="" placeholder="To" style="min-width: 140px" @update:model-value="onTaxCustom" />
             </template>
             <q-space />
-            <q-btn outline color="primary" no-caps icon="o_download" label="Export CSV" :loading="taxExporting" :disable="taxLoading" @click="exportTaxes" />
+            <q-btn outline color="primary" no-caps icon="o_download" label="Export CSV" class="q-mt-sm" :loading="taxExporting" :disable="taxLoading" @click="exportTaxes" />
           </div>
 
           <div class="row q-col-gutter-md q-mb-md">
@@ -257,13 +257,13 @@
 
         <!-- ============ Abandoned Carts (guest checkout A-40/A-43) ============ -->
         <q-tab-panel name="abandoned-carts" class="q-pa-md">
-          <div class="row items-center q-gutter-sm q-mb-md">
+          <div class="row items-start q-gutter-sm q-mb-md">
             <AppSelect v-model="cartIdle" label="" :options="idleOptions" hide-bottom-space style="min-width: 170px" aria-label="Idle for" @update:model-value="reloadCarts" />
             <AppSelect v-model="cartCustomerType" label="" :options="customerTypeOptions" hide-bottom-space style="min-width: 150px" aria-label="Customer type" @update:model-value="reloadCarts" />
             <q-input v-model="cartSearch" dense outlined debounce="400" placeholder="Search email or name" style="min-width: 220px" @update:model-value="reloadCarts">
               <template #prepend><q-icon name="o_search" /></template>
             </q-input>
-            <q-checkbox v-model="cartOnlyWithEmail" dense label="Only with an email" @update:model-value="reloadCarts" />
+            <q-checkbox v-model="cartOnlyWithEmail" dense label="Only with an email" class="q-mt-md" @update:model-value="reloadCarts" />
             <q-space />
             <q-btn outline color="primary" no-caps icon="o_download" label="Export CSV" :loading="cartExporting" :disable="cartLoading" @click="exportCarts" />
           </div>

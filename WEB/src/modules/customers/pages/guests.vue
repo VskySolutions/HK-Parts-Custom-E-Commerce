@@ -216,13 +216,13 @@ const statusOptions = [
 ]
 
 const columns = [
-  { name: 'name', label: 'Name', field: (r) => nameOf(r), align: 'left' },
+  { name: 'name', label: 'Name', field: (r) => nameOf(r), align: 'left', sortable: true },
   { name: 'email', label: 'Email', field: 'email', align: 'left' },
   { name: 'phoneNumber', label: 'Phone', field: (r) => r.phoneNumber || '—', align: 'left' },
   { name: 'location', label: 'Location', field: (r) => locationOf(r), align: 'left' },
-  { name: 'orderCount', label: 'Orders', field: 'orderCount', align: 'center' },
-  { name: 'totalSpent', label: 'Total spent', field: 'totalSpent', align: 'right' },
-  { name: 'lastOrderUtc', label: 'Last order', field: 'lastOrderUtc', align: 'left' }
+  { name: 'orderCount', label: 'Orders', field: 'orderCount', align: 'center', sortable: true },
+  { name: 'totalSpent', label: 'Total spent', field: 'totalSpent', align: 'right', sortable: true },
+  { name: 'lastOrderUtc', label: 'Last order', field: 'lastOrderUtc', align: 'left', sortable: true }
 ]
 const orderColumns = [
   { name: 'orderNumber', label: 'Order #', field: 'orderNumber', align: 'left' },
@@ -287,7 +287,8 @@ async function fetch (props) {
   saveFilters()
   loading.value = true
   try {
-    const r = await customerAdminApi.listGuests({ page: p.page, pageSize: p.rowsPerPage, ...queryParams() })
+    const r = await customerAdminApi.listGuests({ page: p.page, pageSize: p.rowsPerPage, ...queryParams(), sortBy: p.sortBy || undefined,
+      sortDescending: !!p.descending })
     rows.value = Array.isArray(r?.items) ? r.items : []
     pagination.value = { ...p, rowsNumber: r?.totalCount ?? rows.value.length }
   } catch (e) {

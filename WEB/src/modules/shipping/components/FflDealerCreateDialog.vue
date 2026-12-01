@@ -23,17 +23,17 @@
             lazy-rules
             :rules="[(v) => licenseError(v)]"
           />
-          <div class="row q-col-gutter-md">
-            <div class="col-12 col-sm-6">
+          <div class="row">
+            <div class="col-12 col-sm-6 q-pr-sm">
               <AppTextField v-model="form.licenseName" label="Licence Name" required maxlength="255" lazy-rules :rules="[req('Dealer Name required')]" />
             </div>
-            <div class="col-12 col-sm-6">
+            <div class="col-12 col-sm-6 q-pl-sm">
               <AppTextField v-model="form.businessName" label="Business Name" maxlength="255" hint="Shown to buyers when set" />
             </div>
           </div>
           <AppTextField v-model="form.street" label="Premise Street" required maxlength="200" lazy-rules :rules="[req('Dealer Shipping Address required')]" />
-          <div class="row q-col-gutter-md">
-            <div class="col-12 col-sm-5">
+          <div class="row q-gutter-sm justify-between">
+            <div class="col-12 col-sm-4">
               <AppTextField v-model="form.city" label="City" required maxlength="100" lazy-rules :rules="[req('Dealer Shipping City required')]" />
             </div>
             <div class="col-6 col-sm-3">
@@ -51,8 +51,8 @@
               />
             </div>
           </div>
-          <div class="row q-col-gutter-md">
-            <div class="col-12 col-sm-6">
+          <div class="row q-gutter-sm justify-between">
+            <div class="col-12 col-sm-5">
               <AppTextField
                 v-model="form.phone"
                 label="Phone"
