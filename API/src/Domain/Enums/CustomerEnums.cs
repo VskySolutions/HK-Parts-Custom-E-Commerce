@@ -35,3 +35,12 @@ public enum TaxExemptionRequestStatus
     /// <summary>Rejected — the customer remains taxable and may submit a new request (AC-TAX-003.6).</summary>
     Rejected = 2
 }
+
+/// <summary>Input type of a customer attribute (PHP: dropdown, textfield, textarea, WYSIWYG).</summary>
+public enum CustomerAttributeType
+{
+    Dropdown = 0,
+    TextField = 1,
+    TextArea = 2,
+    Wysiwyg = 3,
+}

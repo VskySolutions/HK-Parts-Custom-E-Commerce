@@ -162,6 +162,7 @@ import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { getApiErrorMessage } from 'services/api'
 import { productApi, productTypeOptions } from 'modules/catalog/api'
+import { catalogSettingsApi } from 'modules/tools/api'
 import { usePermissions } from 'composables/usePermissions'
 import { useNotify } from 'composables/useNotify'
 import { deleteConfirmation } from 'dialogs/delete_confirmation'
@@ -352,5 +353,14 @@ async function onBulkDelete () {
   }
 }
 
-onMounted(() => fetch())
+// Catalog Config "Default Listing Sort" sets the grid's starting order (stock sort is not supported server-side).
+onMounted(async () => {
+  try {
+    const s = await catalogSettingsApi.productList()
+    if (s?.defaultSort && s.defaultSort !== 'stock') {
+      pagination.value = { ...pagination.value, sortBy: s.defaultSort, descending: s.defaultSortDir === 'desc' }
+    }
+  } catch { /* defaults stay */ }
+  fetch()
+})
 </script>

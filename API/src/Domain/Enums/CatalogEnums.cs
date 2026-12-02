@@ -67,7 +67,9 @@ public enum InventoryScanSource
     /// <summary>SKU typed by hand.</summary>
     Manual = 3,
     /// <summary>USB / Bluetooth keyboard-wedge handheld scanner.</summary>
-    Hardware = 4
+    Hardware = 4,
+    /// <summary>Tools → Data Pump inventory import (CSV).</summary>
+    Import = 5
 }
 
 /// <summary>Which field the scanned code matched.</summary>
@@ -76,4 +78,12 @@ public enum InventoryMatchType
     Sku = 1,
     /// <summary>GTIN / UPC / EAN.</summary>
     Barcode = 2
+}
+
+/// <summary>Outcome of a Data Pump run (PHP ecomm_data_batch.status: 0 active, 1 done, 2 failed).</summary>
+public enum DataBatchStatus
+{
+    Running = 0,
+    Completed = 1,
+    Failed = 2,
 }

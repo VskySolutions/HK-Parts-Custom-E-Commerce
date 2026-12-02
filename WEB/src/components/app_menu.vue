@@ -81,10 +81,11 @@
  * header to LocalStorage so it survives navigation and reloads. The header-less first group
  * (Dashboard) is always visible.
  */
-import { computed, reactive } from 'vue'
+import { computed, reactive, onMounted } from 'vue'
 import { usePermissions, Permissions } from 'composables/usePermissions'
 import { useAuthStore } from 'stores/auth'
 import { STORAGE_KEYS, getItem, setItem } from 'services/storage'
+import { useLayoutMenuStore } from 'modules/layout/menu'
 
 const { hasAny } = usePermissions()
 const auth = useAuthStore()
@@ -147,6 +148,20 @@ const sections = [
     ]
   },
   {
+    // PHP admin "Layout" menu. Component items (Media, Features, Testimonials …) are spliced in
+    // between CTAs and Widgets from the active components — see layoutItems().
+    header: 'Layout',
+    dynamic: 'layout',
+    items: [
+      { label: 'Blocks', icon: 'o_grid_view', to: '/layout/blocks', permissions: [Permissions.CmsRead] },
+      { label: 'Marketing Panels', icon: 'o_crop_free', to: '/layout/marketing-panels', permissions: [Permissions.CmsRead] },
+      { label: 'CTAs', icon: 'o_mouse', to: '/layout/ctas', permissions: [Permissions.CmsRead] },
+      { label: 'Widgets', icon: 'o_speed', to: '/layout/widgets', permissions: [Permissions.CmsRead] },
+      { label: 'Overlay Manager', icon: 'o_web_asset', to: '/layout/overlays', permissions: [Permissions.CmsRead] },
+      { label: 'Manage Components', icon: 'o_build', to: '/layout/components', permissions: [Permissions.CmsWrite] }
+    ]
+  },
+  {
     header: 'Customer Management',
     items: [
       { label: 'Active Customers', icon: 'o_people', to: '/customers', permissions: [Permissions.UsersRead] },
@@ -195,7 +210,21 @@ const sections = [
       { label: 'Country Settings', icon: 'o_public', to: '/orders/country-settings', permissions: [Permissions.OrdersRead] },
       { label: 'Orders Config', icon: 'o_tune', to: '/orders/settings', permissions: [Permissions.OrdersRead] },
       { label: 'Order Attributes', icon: 'o_playlist_add_check', to: '/orders/attributes', permissions: [Permissions.OrdersRead] },
-      { label: 'Admin Alerts', icon: 'o_notification_important', to: '/alerts', permissions: [Permissions.AlertsRead] }
+      { label: 'Admin Alerts', icon: 'o_notification_important', to: '/alerts', permissions: [Permissions.AlertsRead] },
+      { label: 'Catalog Config', icon: 'o_menu_book', to: '/settings/catalog', permissions: [Permissions.SettingsRead] },
+      { label: 'Update Inventory', icon: 'o_qr_code_scanner', to: '/inventory-scanner', permissions: [Permissions.CatalogRead] },
+      { label: 'Customer Attributes', icon: 'o_badge', to: '/customer-attributes', permissions: [Permissions.UsersRead] }
+    ]
+  },
+  {
+    // PHP admin "Tools" menu.
+    header: 'Tools',
+    items: [
+      { label: 'System Information', icon: 'o_info', to: '/tools/system-info', permissions: [Permissions.SettingsRead] },
+      { label: 'Spam Filter', icon: 'o_gpp_maybe', to: '/tools/spam-filter', permissions: [Permissions.SettingsRead] },
+      { label: 'Manage Components', icon: 'o_build', to: '/layout/components', permissions: [Permissions.CmsWrite] },
+      { label: 'Data Pump', icon: 'o_local_fire_department', to: '/tools/data-pump', permissions: [Permissions.CatalogRead] },
+      { label: 'Manage Cache', icon: 'o_bolt', to: '/tools/cache', permissions: [Permissions.SettingsRead] }
     ]
   },
   // {
@@ -214,9 +243,24 @@ function isVisible (item) {
   return (!item.permissions || hasAny(item.permissions)) && hasRole(item.roles)
 }
 
+// Layout group: the static items with the active components inserted before Widgets.
+const layoutMenu = useLayoutMenuStore()
+function layoutItems (items) {
+  const components = layoutMenu.items.map((c) => ({
+    label: c.name,
+    icon: c.menuIcon || 'o_widgets',
+    to: `/layout/c/${c.alias}`,
+    permissions: [Permissions.CmsRead]
+  }))
+  const at = items.findIndex((i) => i.to === '/layout/widgets')
+  return [...items.slice(0, at), ...components, ...items.slice(at)]
+}
+onMounted(() => { if (hasAny([Permissions.CmsRead])) layoutMenu.load() })
+
 const visibleSections = computed(() =>
   sections
     .filter((section) => hasRole(section.roles))
+    .map((section) => (section.dynamic === 'layout' ? { ...section, items: layoutItems(section.items) } : section))
     .map((section) => ({ ...section, items: section.items.filter(isVisible) }))
     .filter((section) => section.items.length > 0)
 )

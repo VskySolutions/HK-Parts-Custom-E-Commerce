@@ -499,7 +499,8 @@ public class CheckoutOrchestrator : ICheckoutOrchestrator
         var shortItem = await TotalStockCheck.FirstShortItemAsync(_db,
             lines.Where(l => !l.IsGiftCertificate)
                 .Select(l => new StockCheckLine(l.ProductId, l.ProductVariantId, l.Quantity, l.ProductName))
-                .ToList(), ct);
+                .ToList(), ct,
+            await Application.Features.Settings.CatalogSettingsReader.GetBoolAsync(_settings, Application.Features.Settings.CatalogSettingKeys.AllowBackorders, false, ct));
         if (shortItem is not null)
             throw CheckoutErrorCodes.Conflict(CheckoutErrorCodes.OutOfStock, TotalStockCheck.MessagePrefix + shortItem,
                 new Dictionary<string, object?> { ["item"] = shortItem });

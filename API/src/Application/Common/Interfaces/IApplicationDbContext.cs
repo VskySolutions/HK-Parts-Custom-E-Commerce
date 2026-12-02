@@ -207,6 +207,31 @@ public interface IApplicationDbContext
     DbSet<CMSCategoryPinnedProduct> CMSCategoryPinnedProducts { get; }
     DbSet<CMSSearchPageContent> CMSSearchPageContents { get; }
     DbSet<CMSNewsletterSubscription> CMSNewsletterSubscriptions { get; }
+    // CMS Layout (PHP Layout menu: blocks, panels, CTAs, components, widgets, overlays)
+    DbSet<CMSContentBlock> CMSContentBlocks { get; }
+    DbSet<CMSMarketingPanel> CMSMarketingPanels { get; }
+    DbSet<CMSCta> CMSCtas { get; }
+    DbSet<CMSCtaPage> CMSCtaPages { get; }
+    DbSet<CMSComponent> CMSComponents { get; }
+    DbSet<CMSComponentCategory> CMSComponentCategories { get; }
+    DbSet<CMSComponentEntry> CMSComponentEntries { get; }
+    DbSet<CMSComponentEntryProduct> CMSComponentEntryProducts { get; }
+    DbSet<CMSComponentEntryCategory> CMSComponentEntryCategories { get; }
+    DbSet<CMSComponentEntryPage> CMSComponentEntryPages { get; }
+    DbSet<CMSWidget> CMSWidgets { get; }
+    DbSet<CMSWidgetPage> CMSWidgetPages { get; }
+    DbSet<OverlayCampaign> OverlayCampaigns { get; }
+    DbSet<OverlayCampaignPage> OverlayCampaignPages { get; }
+    DbSet<Overlay> Overlays { get; }
+    // PHP Tools/Settings parity (customer attributes, spam log, data pump)
+    DbSet<CustomerAttribute> CustomerAttributes { get; }
+    DbSet<CustomerAttributeChoice> CustomerAttributeChoices { get; }
+    DbSet<CustomerAttributeValue> CustomerAttributeValues { get; }
+    DbSet<SpamLogEntry> SpamLogEntries { get; }
+    DbSet<DataBatch> DataBatches { get; }
+    DbSet<DataBatchError> DataBatchErrors { get; }
+
+
 
     // Phase 5 — loyalty points (WO-27)
     DbSet<CustomerPointsBalance> CustomerPointsBalances { get; }

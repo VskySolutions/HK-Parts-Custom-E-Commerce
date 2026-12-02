@@ -1,0 +1,114 @@
+<template>
+  <q-page class="app-page">
+    <AppListHeader
+      title="Manage Components"
+      subtitle="Content types listed under Layout (Media, Features, Testimonials …). Choose each one's fields; the arrows set the menu order."
+      :breadcrumbs="[{ label: 'Home', icon: 'o_home', to: '/dashboard' }, { label: 'Layout' }, { label: 'Manage Components' }]"
+      :show-add="canWrite"
+      add-label="New component"
+      @add="router.push({ name: 'layout-component-new' })"
+    />
+
+    <AppDataTable
+      page-key="layout-components"
+      row-key="id"
+      title="Components"
+      :rows="rows"
+      :columns="columns"
+      :loading="loading"
+      :pagination="{ page: 1, rowsPerPage: 0 }"
+      show-actions
+      hide-pagination
+      @refresh="load"
+    >
+      <template #body-cell-name="cell">
+        <q-td :props="cell">
+          <q-icon :name="cell.row.menuIcon || 'o_widgets'" size="18px" class="q-mr-sm text-grey-7" />
+          <a class="text-primary cursor-pointer text-weight-medium" @click="open(cell.row)">{{ cell.row.name }}</a>
+        </q-td>
+      </template>
+      <template #body-cell-alias="cell">
+        <q-td :props="cell"><code>{{ cell.row.alias }}</code></q-td>
+      </template>
+      <template #body-cell-fields="cell">
+        <q-td :props="cell" class="text-caption" style="max-width: 360px; white-space: normal">
+          {{ cell.row.fields.filter((f) => f.enabled).map((f) => f.label).join(', ') || '—' }}
+        </q-td>
+      </template>
+      <template #body-cell-isActive="cell">
+        <q-td :props="cell"><q-badge :color="cell.row.isActive ? 'positive' : 'grey'" :label="cell.row.isActive ? 'Active' : 'Inactive'" /></q-td>
+      </template>
+      <template #actions="{ row }">
+        <template v-if="canWrite">
+          <q-btn flat round dense size="sm" icon="o_arrow_upward" :disable="indexOf(row) === 0" @click="move(row, -1)" />
+          <q-btn flat round dense size="sm" icon="o_arrow_downward" :disable="indexOf(row) === rows.length - 1" @click="move(row, 1)" />
+        </template>
+        <q-btn flat round dense icon="o_list" @click="router.push({ name: 'layout-entries', params: { alias: row.alias } })"><q-tooltip>Entries</q-tooltip></q-btn>
+        <q-btn flat round dense icon="o_tune" @click="open(row)"><q-tooltip>Fields & settings</q-tooltip></q-btn>
+        <q-btn v-if="canWrite" flat round dense icon="o_delete" color="negative" @click="onDelete(row)"><q-tooltip>Delete</q-tooltip></q-btn>
+      </template>
+    </AppDataTable>
+  </q-page>
+</template>
+
+<script setup>
+/* Layout → Manage Components (PHP /echo/components). Changes refresh the Layout menu. */
+import { ref, computed, onMounted } from 'vue'
+import { useRouter } from 'vue-router'
+import { componentApi } from 'modules/layout/api'
+import { useLayoutMenuStore } from 'modules/layout/menu'
+import { moveInArray } from 'modules/cms-dynamic/reorder'
+import { getApiErrorMessage } from 'services/api'
+import { useNotify } from 'composables/useNotify'
+import { usePermissions } from 'composables/usePermissions'
+import { deleteConfirmation } from 'dialogs/delete_confirmation'
+
+const router = useRouter()
+const notify = useNotify()
+const { has } = usePermissions()
+const menu = useLayoutMenuStore()
+const canWrite = computed(() => has('Cms.Write'))
+
+const columns = [
+  { name: 'name', label: 'Name', field: 'name', align: 'left' },
+  { name: 'alias', label: 'Alias', field: 'alias', align: 'left' },
+  { name: 'fields', label: 'Fields', field: 'fields', align: 'left' },
+  { name: 'entryCount', label: 'Entries', field: 'entryCount', align: 'right' },
+  { name: 'isActive', label: 'Status', field: 'isActive', align: 'center' }
+]
+
+const rows = ref([])
+const loading = ref(false)
+
+async function load () {
+  loading.value = true
+  try { rows.value = await componentApi.list() } catch (err) { notify.error(getApiErrorMessage(err)) } finally { loading.value = false }
+}
+
+function indexOf (row) { return rows.value.findIndex((r) => r.id === row.id) }
+
+async function move (row, direction) {
+  const next = moveInArray(rows.value, indexOf(row), direction)
+  if (next === rows.value) return
+  rows.value = next
+  try {
+    await componentApi.reorder(next.map((r) => r.id))
+    menu.refresh()
+  } catch (err) { notify.error(getApiErrorMessage(err)); load() }
+}
+
+function open (row) { router.push({ name: 'layout-component-detail', params: { id: row.id } }) }
+
+async function onDelete (row) {
+  const extra = row.entryCount ? ` and its ${row.entryCount} entr${row.entryCount === 1 ? 'y' : 'ies'}` : ''
+  if (!(await deleteConfirmation(`the component "${row.name}"${extra}`))) return
+  try {
+    await componentApi.remove(row.id)
+    notify.success('Component deleted')
+    menu.refresh()
+    load()
+  } catch (err) { notify.error(getApiErrorMessage(err)) }
+}
+
+onMounted(load)
+</script>

@@ -20,7 +20,7 @@ public static class TotalStockCheck
     public const string MessagePrefix = "We are sorry, but some item(s) in your cart are now out of stock: ";
 
     public static async Task<string?> FirstShortItemAsync(
-        IApplicationDbContext db, IReadOnlyList<StockCheckLine> lines, CancellationToken ct)
+        IApplicationDbContext db, IReadOnlyList<StockCheckLine> lines, CancellationToken ct, bool allowBackorders = false)
     {
         if (lines.Count == 0)
             return null;
@@ -58,6 +58,9 @@ public static class TotalStockCheck
                 ? variant.AllowBackorder
                 : product.AllowBackorder;
             if (backorder || product.StockStatusOverride == StockStatus.Backordered)
+                continue;
+            // Catalog Config "Enable Backorders": every item may be sold short, unless it is explicitly marked out of stock.
+            if (allowBackorders && product.StockStatusOverride != StockStatus.OutOfStock)
                 continue;
 
             var available = totals.TryGetValue((w.ProductId, w.VariantId), out var total) ? total : 0;

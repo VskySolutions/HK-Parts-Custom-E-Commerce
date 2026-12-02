@@ -19,11 +19,25 @@ public record CreateContactUsCommand(
 public class CreateContactUsCommandHandler : IRequestHandler<CreateContactUsCommand, ContactUsDto>
 {
     private readonly IApplicationDbContext _db;
+    private readonly ISpamFilter _spam;
 
-    public CreateContactUsCommandHandler(IApplicationDbContext db) => _db = db;
+    public CreateContactUsCommandHandler(IApplicationDbContext db, ISpamFilter spam)
+    {
+        _db = db;
+        _spam = spam;
+    }
 
     public async Task<ContactUsDto> Handle(CreateContactUsCommand request, CancellationToken cancellationToken)
     {
+        // Spam filter (Tools → Spam Filter) runs before anything is written.
+        await _spam.EnsureNotSpamAsync(new SpamCheckRequest(
+            "contact-us", request.Email, $"{request.FirstName} {request.LastName}".Trim(), request.Comments,
+            new Dictionary<string, string?>
+            {
+                ["firstName"] = request.FirstName, ["lastName"] = request.LastName, ["email"] = request.Email,
+                ["phoneNumber"] = request.PhoneNumber, ["comments"] = request.Comments,
+            }), cancellationToken);
+
         if (await _db.ContactUsEnquiries.AnyAsync(f => f.Email == request.Email, cancellationToken))
             throw new ConflictException($"Email '{request.Email}' already exists. Please try another one.");
 

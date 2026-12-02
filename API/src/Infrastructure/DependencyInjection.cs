@@ -252,6 +252,10 @@ public static class DependencyInjection
         services.AddScoped<ICheckoutLockService, CheckoutLockService>();
         // reCAPTCHA server-side verification for protected forms (WO-107).
         services.AddScoped<IRecaptchaVerifier, RecaptchaVerifier>();
+        // Tools → Spam Filter (Akismet + duplicate check) and Tools → Manage Cache.
+        services.AddHttpClient(HKPartsEcommerce.Infrastructure.Spam.AkismetSpamFilter.HttpClientName, c => c.Timeout = TimeSpan.FromSeconds(10));
+        services.AddScoped<ISpamFilter, HKPartsEcommerce.Infrastructure.Spam.AkismetSpamFilter>();
+        services.AddSingleton<ICacheManager, HKPartsEcommerce.Infrastructure.Caching.CacheManager>();
 
         // File storage (WO-88): provider-agnostic service with Local + Azure Blob adapters.
         services.AddScoped<IFileStorageAdapter, LocalFilesystemAdapter>();

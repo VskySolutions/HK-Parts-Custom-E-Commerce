@@ -20,12 +20,17 @@ public class InventoryService : IInventoryService
     private readonly IApplicationDbContext _db;
     private readonly IAdminAlertService _alerts;
     private readonly IPublisher _publisher;
+    private readonly ISettingsService? _settings;
+    private readonly IEmailEnqueuer? _emails;
 
-    public InventoryService(IApplicationDbContext db, IAdminAlertService alerts, IPublisher publisher)
+    public InventoryService(IApplicationDbContext db, IAdminAlertService alerts, IPublisher publisher,
+        ISettingsService? settings = null, IEmailEnqueuer? emails = null)
     {
         _db = db;
         _alerts = alerts;
         _publisher = publisher;
+        _settings = settings;
+        _emails = emails;
     }
 
     public async Task<bool> DecrementStockAsync(Guid productId, Guid? variantId, Guid storeId, int quantity, CancellationToken ct = default)
@@ -239,9 +244,35 @@ public class InventoryService : IInventoryService
                           $"{level.StockQuantity}, at or below the low-stock threshold of {level.LowStockThreshold}.";
 
             await _alerts.RaiseAsync("LowStock", title, message, "Warning", "InventoryService", ct);
+            await EmailLowStockAsync(level, ct);
             level.LowStockAlerted = true;
             await _db.SaveChangesAsync(ct);
         }
+    }
+
+    /// <summary>
+    /// Catalog Config "Send Low Stock Notifications": emails the configured address(es) once per level each time
+    /// it drops to its threshold (same trigger as the admin alert).
+    /// </summary>
+    private async Task EmailLowStockAsync(InventoryLevel level, CancellationToken ct)
+    {
+        if (_settings is null || _emails is null)
+            return;
+        if (!await Application.Features.Settings.CatalogSettingsReader.GetBoolAsync(_settings, Application.Features.Settings.CatalogSettingKeys.LowStockNotify, false, ct))
+            return;
+        var to = await _settings.GetValueAsync(Application.Features.Settings.CatalogSettingKeys.LowStockEmail, ct);
+        if (string.IsNullOrWhiteSpace(to))
+            return;
+
+        var item = await _db.Products.AsNoTracking().Where(p => p.Id == level.ProductId)
+            .Select(p => new { p.Name, p.Sku }).FirstOrDefaultAsync(ct);
+        var store = await _db.Stores.AsNoTracking().Where(s => s.Id == level.StoreId).Select(s => s.Name).FirstOrDefaultAsync(ct);
+        var enc = (string? s) => System.Net.WebUtility.HtmlEncode(s ?? string.Empty);
+        var body = $"<p>Low stock: <strong>{enc(item?.Name)}</strong> (SKU {enc(item?.Sku)}) at {enc(store)} has {level.StockQuantity} left, "
+            + $"at or below its threshold of {level.LowStockThreshold}.</p>";
+        foreach (var address in to.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            await _emails.EnqueueAsync("inventory.low-stock", address, null, $"Low stock: {item?.Name ?? "product"}", body,
+                Domain.Enums.NotificationCategory.Transactional, isHtml: true, cancellationToken: ct);
     }
 
     /// <summary>

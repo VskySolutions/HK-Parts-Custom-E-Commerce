@@ -228,6 +228,31 @@ public class AppDbContext : DbContext, IApplicationDbContext
     public DbSet<CMSCategoryPinnedProduct> CMSCategoryPinnedProducts => Set<CMSCategoryPinnedProduct>();
     public DbSet<CMSSearchPageContent> CMSSearchPageContents => Set<CMSSearchPageContent>();
     public DbSet<CMSNewsletterSubscription> CMSNewsletterSubscriptions => Set<CMSNewsletterSubscription>();
+    // CMS Layout (PHP Layout menu: blocks, panels, CTAs, components, widgets, overlays)
+    public DbSet<CMSContentBlock> CMSContentBlocks => Set<CMSContentBlock>();
+    public DbSet<CMSMarketingPanel> CMSMarketingPanels => Set<CMSMarketingPanel>();
+    public DbSet<CMSCta> CMSCtas => Set<CMSCta>();
+    public DbSet<CMSCtaPage> CMSCtaPages => Set<CMSCtaPage>();
+    public DbSet<CMSComponent> CMSComponents => Set<CMSComponent>();
+    public DbSet<CMSComponentCategory> CMSComponentCategories => Set<CMSComponentCategory>();
+    public DbSet<CMSComponentEntry> CMSComponentEntries => Set<CMSComponentEntry>();
+    public DbSet<CMSComponentEntryProduct> CMSComponentEntryProducts => Set<CMSComponentEntryProduct>();
+    public DbSet<CMSComponentEntryCategory> CMSComponentEntryCategories => Set<CMSComponentEntryCategory>();
+    public DbSet<CMSComponentEntryPage> CMSComponentEntryPages => Set<CMSComponentEntryPage>();
+    public DbSet<CMSWidget> CMSWidgets => Set<CMSWidget>();
+    public DbSet<CMSWidgetPage> CMSWidgetPages => Set<CMSWidgetPage>();
+    public DbSet<OverlayCampaign> OverlayCampaigns => Set<OverlayCampaign>();
+    public DbSet<OverlayCampaignPage> OverlayCampaignPages => Set<OverlayCampaignPage>();
+    public DbSet<Overlay> Overlays => Set<Overlay>();
+    // PHP Tools/Settings parity (customer attributes, spam log, data pump)
+    public DbSet<CustomerAttribute> CustomerAttributes => Set<CustomerAttribute>();
+    public DbSet<CustomerAttributeChoice> CustomerAttributeChoices => Set<CustomerAttributeChoice>();
+    public DbSet<CustomerAttributeValue> CustomerAttributeValues => Set<CustomerAttributeValue>();
+    public DbSet<SpamLogEntry> SpamLogEntries => Set<SpamLogEntry>();
+    public DbSet<DataBatch> DataBatches => Set<DataBatch>();
+    public DbSet<DataBatchError> DataBatchErrors => Set<DataBatchError>();
+
+
 
     // Phase 5 — loyalty points (WO-27)
     public DbSet<CustomerPointsBalance> CustomerPointsBalances => Set<CustomerPointsBalance>();

@@ -212,7 +212,8 @@ public class OrderRoutingEngine : IOrderRoutingEngine
         var lines = request.Items
             .Select(i => new Application.Features.Inventory.StockCheckLine(i.ProductId, i.ProductVariantId, i.Quantity, i.ProductId.ToString()))
             .ToList();
-        return await Application.Features.Inventory.TotalStockCheck.FirstShortItemAsync(_db, lines, ct) is null;
+        var allowBackorders = await Application.Features.Settings.CatalogSettingsReader.GetBoolAsync(_settings, Application.Features.Settings.CatalogSettingKeys.AllowBackorders, false, ct);
+        return await Application.Features.Inventory.TotalStockCheck.FirstShortItemAsync(_db, lines, ct, allowBackorders) is null;
     }
 
     private static bool SameRegion(string zoneRegion, string? region, string? countryCode)

@@ -25,11 +25,13 @@ public class GetCategoryPageQueryHandler : IRequestHandler<GetCategoryPageQuery,
 {
     private readonly IApplicationDbContext _db;
     private readonly ICustomerGroupService _groups;
+    private readonly ISettingsService _settings;
 
-    public GetCategoryPageQueryHandler(IApplicationDbContext db, ICustomerGroupService groups)
+    public GetCategoryPageQueryHandler(IApplicationDbContext db, ICustomerGroupService groups, ISettingsService settings)
     {
         _db = db;
         _groups = groups;
+        _settings = settings;
     }
 
     public async Task<CategoryPageDto> Handle(GetCategoryPageQuery request, CancellationToken cancellationToken)
@@ -42,11 +44,12 @@ public class GetCategoryPageQueryHandler : IRequestHandler<GetCategoryPageQuery,
             : await enabled.FirstOrDefaultAsync(c => c.Slug == key, cancellationToken))
             ?? throw new NotFoundException(nameof(Category), key);
 
-        var productsQuery = _db.Products
-            .AsNoTracking()
+        // Catalog Config "Show Out of Stock Products on Front End".
+        var visible = await Settings.CatalogVisibility.ApplyAsync(
+            _db.Products.AsNoTracking().Published().Where(p => p.ProductCategories.Any(pc => pc.CategoryId == category.Id)),
+            _settings, cancellationToken);
+        var productsQuery = visible
             .AsSplitQuery()
-            .Published()
-            .Where(p => p.ProductCategories.Any(pc => pc.CategoryId == category.Id))
             .Include(p => p.InventoryLevels)
             .WithSummaryImages()
             .ApplyStorefrontSort(request.Sort);

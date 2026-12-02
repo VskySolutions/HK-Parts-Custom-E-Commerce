@@ -37,6 +37,9 @@ public class ListProductsQueryHandler : IRequestHandler<ListProductsQuery, Pagin
         ["price"] = "Price",
         ["isPublished"] = "IsPublished",
         ["isFeatured"] = "IsFeatured",
+        // Catalog Config "Default Listing Sort" options.
+        ["created"] = "CreatedOnUtc",
+        ["updated"] = "UpdatedOnUtc",
     };
 
     private readonly IApplicationDbContext _db;

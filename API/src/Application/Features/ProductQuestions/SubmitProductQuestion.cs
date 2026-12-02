@@ -37,12 +37,15 @@ public class SubmitProductQuestionCommandHandler : IRequestHandler<SubmitProduct
     private readonly IApplicationDbContext _db;
     private readonly IRecaptchaVerifier _recaptcha;
     private readonly ICurrentUserService _current;
+    private readonly ISpamFilter _spam;
 
     public SubmitProductQuestionCommandHandler(
         IApplicationDbContext db,
         IRecaptchaVerifier recaptcha,
-        ICurrentUserService current)
+        ICurrentUserService current,
+        ISpamFilter spam)
     {
+        _spam = spam;
         _db = db;
         _recaptcha = recaptcha;
         _current = current;
@@ -54,6 +57,9 @@ public class SubmitProductQuestionCommandHandler : IRequestHandler<SubmitProduct
             throw new NotFoundException(nameof(Product), request.ProductId);
 
         await _recaptcha.VerifyOrThrowAsync(RecaptchaFormType.QaSubmit, request.RecaptchaToken, cancellationToken);
+        await _spam.EnsureNotSpamAsync(new SpamCheckRequest("question", request.AskerEmail, request.AskerName, request.QuestionText,
+            new Dictionary<string, string?> { ["askerName"] = request.AskerName, ["askerEmail"] = request.AskerEmail, ["question"] = request.QuestionText }),
+            cancellationToken);
 
         var askerName = request.AskerName.Trim();
         var askerEmail = string.IsNullOrWhiteSpace(request.AskerEmail) ? null : request.AskerEmail.Trim();

@@ -61,11 +61,15 @@ import logViewerRoutes from 'modules/log-viewer/routes'
 import auditTrailRoutes from 'modules/audit-trail/routes'
 import operationalReportsRoutes from 'modules/reports/operational-routes'
 import contactUsRoutes from 'modules/contact-us/routes'
+import layoutRoutes from 'modules/layout/routes'
+import toolsRoutes from 'modules/tools/routes'
 
 // Append every app-module child route under the authenticated shell.
 const moduleChildren = [
   ...dashboardRoutes,
   ...widgetRoutes,
+  ...layoutRoutes,
+  ...toolsRoutes,
   ...storesRoutes,
   ...currenciesRoutes,
   ...emailTemplatesRoutes,

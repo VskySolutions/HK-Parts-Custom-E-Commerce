@@ -211,6 +211,8 @@
                     <AppTextField v-model="editForm.longText" label="Long" type="textarea" autogrow :maxlength="LONG_TEXT_MAX" counter :disable="!canWrite || saving" />
                     <AppSelect v-model="editForm.allowRestrictedCapacityPurchases" label="Allow Restricted Capacity Purchases" :options="yesNoOptions" :disable="!canWrite || saving" />
                   </div>
+                  <!-- Settings → Customers → Attributes: saved on their own button. -->
+                  <CustomerAttributesPanel v-if="customer" :customer-id="customer.id" :can-write="canWrite" />
                 </AppSection>
 
                 <!-- Admin password reset: its own form + action, independent of the profile Save below. -->
@@ -455,6 +457,7 @@ import { customerAdminApi, customerGroupOptionsApi } from 'modules/customers/api
 import { formatMoney, formatDate, orderStatusColor as statusColor } from 'modules/orders/api'
 import AppDetailHeader from 'components/common/AppDetailHeader.vue'
 import AppSection from 'components/common/AppSection.vue'
+import CustomerAttributesPanel from 'modules/customers/components/CustomerAttributesPanel.vue'
 import AppTextField from 'components/common/AppTextField.vue'
 import AppSelect from 'components/common/AppSelect.vue'
 import AppPasswordField from 'components/common/AppPasswordField.vue'

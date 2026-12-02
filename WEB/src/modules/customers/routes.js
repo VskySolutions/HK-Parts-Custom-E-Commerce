@@ -21,6 +21,13 @@ export default [
     component: () => import('modules/customers/pages/blacklist.vue')
   },
   {
+    // Settings → Customers → Attributes (PHP customer-attribute). Static path, never captured by customers/:id.
+    path: 'customer-attributes',
+    name: 'admin-customer-attributes',
+    meta: { title: 'Customer attributes', permissions: ['Users.Read'] },
+    component: () => import('modules/customers/pages/attributes.vue')
+  },
+  {
     path: 'customers/:id',
     name: 'admin-customer-detail',
     meta: { title: 'Customer', permissions: ['Users.Read'] },

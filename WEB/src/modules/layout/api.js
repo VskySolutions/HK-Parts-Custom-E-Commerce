@@ -1,0 +1,202 @@
+/*
+ * Layout module API layer (PHP admin "Layout" menu): Blocks, Marketing Panels, CTAs, components
+ * (Media / Features / Testimonials / Product Blocks / Category Banners …) with their entries and
+ * categories, Widgets and the Overlay Manager. Every admin endpoint lives under /api/admin/layout.
+ */
+import { api, unwrap, qsSerializer } from 'services/api'
+
+const BASE = '/api/admin/layout'
+
+// Simple CRUD + reorder resource factory for the flat Layout lists.
+function resource (path) {
+  const url = `${BASE}/${path}`
+  return {
+    list (params = {}) { return api.get(url, { params, paramsSerializer: qsSerializer }).then(unwrap) },
+    get (id) { return api.get(`${url}/${id}`).then(unwrap) },
+    create (payload) { return api.post(url, payload).then(unwrap) },
+    update (id, payload) { return api.put(`${url}/${id}`, payload).then(unwrap) },
+    remove (id) { return api.delete(`${url}/${id}`).then(unwrap) },
+    // PUT { orderedIds, pageId? } — pageId switches to the per-page order where supported.
+    reorder (orderedIds, pageId = null) { return api.put(`${url}/reorder`, { orderedIds, pageId }).then(unwrap) }
+  }
+}
+
+export const blockApi = resource('blocks')
+export const panelApi = resource('marketing-panels')
+export const ctaApi = resource('ctas')
+export const widgetApi = resource('widgets')
+export const campaignApi = resource('overlay-campaigns')
+
+// ---- Components (definitions) ----------------------------------------------
+const COMPONENTS = `${BASE}/components`
+export const componentApi = {
+  list (params = {}) { return api.get(COMPONENTS, { params }).then(unwrap) },
+  menu () { return api.get(`${COMPONENTS}/menu`).then(unwrap) },
+  fieldCatalog () { return api.get(`${COMPONENTS}/field-catalog`).then(unwrap) },
+  get (id) { return api.get(`${COMPONENTS}/${id}`).then(unwrap) },
+  getByAlias (alias) { return api.get(`${COMPONENTS}/by-alias/${encodeURIComponent(alias)}`).then(unwrap) },
+  create (payload) { return api.post(COMPONENTS, payload).then(unwrap) },
+  update (id, payload) { return api.put(`${COMPONENTS}/${id}`, payload).then(unwrap) },
+  remove (id) { return api.delete(`${COMPONENTS}/${id}`).then(unwrap) },
+  reorder (orderedIds) { return api.put(`${COMPONENTS}/reorder`, { orderedIds }).then(unwrap) }
+}
+
+export const componentCategoryApi = {
+  list (componentId) { return api.get(`${COMPONENTS}/${componentId}/categories`).then(unwrap) },
+  create (componentId, payload) { return api.post(`${COMPONENTS}/${componentId}/categories`, payload).then(unwrap) },
+  update (componentId, id, payload) { return api.put(`${COMPONENTS}/${componentId}/categories/${id}`, payload).then(unwrap) },
+  remove (componentId, id) { return api.delete(`${COMPONENTS}/${componentId}/categories/${id}`).then(unwrap) }
+}
+
+export const componentEntryApi = {
+  list (componentId, params = {}) {
+    return api.get(`${COMPONENTS}/${componentId}/entries`, { params, paramsSerializer: qsSerializer }).then(unwrap)
+  },
+  get (componentId, id) { return api.get(`${COMPONENTS}/${componentId}/entries/${id}`).then(unwrap) },
+  create (componentId, payload) { return api.post(`${COMPONENTS}/${componentId}/entries`, payload).then(unwrap) },
+  update (componentId, id, payload) { return api.put(`${COMPONENTS}/${componentId}/entries/${id}`, payload).then(unwrap) },
+  duplicate (componentId, id) { return api.post(`${COMPONENTS}/${componentId}/entries/${id}/duplicate`).then(unwrap) },
+  remove (componentId, id) { return api.delete(`${COMPONENTS}/${componentId}/entries/${id}`).then(unwrap) },
+  reorder (componentId, orderedIds, pageId = null) {
+    return api.put(`${COMPONENTS}/${componentId}/entries/reorder`, { orderedIds, pageId }).then(unwrap)
+  }
+}
+
+// ---- Overlays inside a campaign --------------------------------------------
+export const overlayApi = {
+  list (campaignId) { return api.get(`${BASE}/overlay-campaigns/${campaignId}/overlays`).then(unwrap) },
+  get (campaignId, id) { return api.get(`${BASE}/overlay-campaigns/${campaignId}/overlays/${id}`).then(unwrap) },
+  create (campaignId, payload) { return api.post(`${BASE}/overlay-campaigns/${campaignId}/overlays`, payload).then(unwrap) },
+  update (campaignId, id, payload) { return api.put(`${BASE}/overlay-campaigns/${campaignId}/overlays/${id}`, payload).then(unwrap) },
+  resetStats (campaignId, id) { return api.post(`${BASE}/overlay-campaigns/${campaignId}/overlays/${id}/reset-stats`).then(unwrap) },
+  remove (campaignId, id) { return api.delete(`${BASE}/overlay-campaigns/${campaignId}/overlays/${id}`).then(unwrap) }
+}
+
+// ---- Option lists ------------------------------------------------------------
+export const urlTargetOptions = [
+  { label: 'Same window', value: '' },
+  { label: 'New window (_blank)', value: '_blank' }
+]
+
+export const ctaLocationOptions = [
+  { label: 'Sidebar', value: 'sidebar' },
+  { label: 'Content top', value: 'content-top' },
+  { label: 'Content bottom', value: 'content-bottom' },
+  { label: 'Header', value: 'header' },
+  { label: 'Footer', value: 'footer' }
+]
+
+// Storefront templates carried over from the PHP theme (components/Widgets); free text is allowed too.
+export const widgetTemplateOptions = [
+  { label: 'Features section', value: 'features-section' },
+  { label: 'Testimonials (full-width fader)', value: 'testimonials-full-fader' },
+  { label: 'Latest media', value: 'latest-media' },
+  { label: 'Image carousel', value: 'image-carousel' },
+  { label: 'Page related products', value: 'page-related-products' }
+]
+
+export const entryOrderOptions = [
+  { label: 'Manual order', value: 'sort' },
+  { label: 'Name', value: 'name' },
+  { label: 'Date', value: 'date' },
+  { label: 'Date created', value: 'created' }
+]
+
+export const widgetOrderOptions = [
+  { label: 'Component default', value: '' },
+  ...entryOrderOptions,
+  { label: 'Random', value: 'random' }
+]
+
+export const campaignTypeOptions = [
+  { label: 'Newsletter signup', value: 'newsletter' },
+  { label: 'Age verification', value: 'age-verify' },
+  { label: 'Promotion', value: 'promotion' },
+  { label: 'Top banner', value: 'top-banner' },
+  { label: 'Custom', value: 'custom' }
+]
+
+export const delayTypeOptions = [
+  { label: 'No delay', value: 'none' },
+  { label: 'Delay by seconds', value: 'seconds' },
+  { label: 'Delay by page views', value: 'pages' },
+  { label: 'Delay by seconds & page views', value: 'both' },
+  { label: 'Trigger: click activated', value: 'trigger' },
+  { label: 'Trigger: hover activated', value: 'trigger_hover' }
+]
+
+export const targetingOptions = [
+  { label: 'Active globally', value: 1 },
+  { label: 'Active by pages', value: 0 },
+  { label: 'Active by template flag', value: 2 }
+]
+
+export const screensOptions = [
+  { label: 'Desktop & mobile', value: 'desktop_mobile' },
+  { label: 'Desktop only', value: 'desktop' },
+  { label: 'Mobile only', value: 'mobile' }
+]
+
+export function optionLabel (options, value) {
+  return options.find((o) => o.value === value)?.label || value || ''
+}
+
+// Calendar-day helpers shared by the schedule fields (pickers use YYYY-MM-DD).
+export function dayOnly (value) {
+  return value ? String(value).slice(0, 10) : ''
+}
+
+export function formatDay (value) {
+  if (!value) return ''
+  const d = new Date(value)
+  if (Number.isNaN(d.getTime()) || d.getFullYear() <= 1) return ''
+  return d.toLocaleDateString(undefined, { day: '2-digit', month: 'short', year: 'numeric' })
+}
+
+export function windowText (start, end) {
+  const s = formatDay(start)
+  const e = formatDay(end)
+  if (s && e) return `${s} – ${e}`
+  if (s) return `From ${s}`
+  if (e) return `Until ${e}`
+  return 'Always on'
+}
+
+// Normalises PaginatedList / array responses for the list pages.
+export function pageItems (result) {
+  const items = Array.isArray(result) ? result : result?.items || []
+  const total = Array.isArray(result) ? result.length : result?.totalCount ?? items.length
+  return { items, total }
+}
+
+// ---- Shared lookups (cached per app session) --------------------------------
+let pagesPromise = null
+export function loadCmsPages (force = false) {
+  if (force || !pagesPromise) {
+    pagesPromise = api.get('/api/admin/cms-pages', { params: { page: 1, pageSize: 0 } })
+      .then(unwrap)
+      .then((r) => (Array.isArray(r) ? r : r?.items || []).map((p) => ({ id: p.id, title: p.title, slug: p.slug })))
+      .catch((err) => { pagesPromise = null; throw err })
+  }
+  return pagesPromise
+}
+
+let categoriesPromise = null
+export function loadCatalogCategories () {
+  if (!categoriesPromise) {
+    categoriesPromise = api.get('/api/admin/categories/tree')
+      .then(unwrap)
+      .then((tree) => {
+        const out = []
+        const walk = (nodes, path) => (nodes || []).forEach((n) => {
+          const label = path ? `${path} › ${n.name}` : n.name
+          out.push({ id: n.id, name: n.name, label })
+          walk(n.children, label)
+        })
+        walk(Array.isArray(tree) ? tree : tree?.items || [], '')
+        return out
+      })
+      .catch((err) => { categoriesPromise = null; throw err })
+  }
+  return categoriesPromise
+}

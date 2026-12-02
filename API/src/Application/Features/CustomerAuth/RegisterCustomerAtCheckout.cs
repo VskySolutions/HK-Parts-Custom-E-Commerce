@@ -57,6 +57,7 @@ public class RegisterCustomerAtCheckoutCommandHandler : IRequestHandler<Register
     private readonly IPasswordHasher _hasher;
     private readonly IEmailEnqueuer _emails;
     private readonly IRecaptchaVerifier _recaptcha;
+    private readonly ISpamFilter _spam;
     private readonly IDateTimeProvider _clock;
 
     public RegisterCustomerAtCheckoutCommandHandler(
@@ -64,8 +65,10 @@ public class RegisterCustomerAtCheckoutCommandHandler : IRequestHandler<Register
         IPasswordHasher hasher,
         IEmailEnqueuer emails,
         IRecaptchaVerifier recaptcha,
-        IDateTimeProvider clock)
+        IDateTimeProvider clock,
+        ISpamFilter spam)
     {
+        _spam = spam;
         _db = db;
         _hasher = hasher;
         _emails = emails;
@@ -76,6 +79,9 @@ public class RegisterCustomerAtCheckoutCommandHandler : IRequestHandler<Register
     public async Task<RegisterAtCheckoutResult> Handle(RegisterCustomerAtCheckoutCommand request, CancellationToken cancellationToken)
     {
         await _recaptcha.VerifyOrThrowAsync(RecaptchaFormType.Register, request.RecaptchaToken, cancellationToken);
+        await _spam.EnsureNotSpamAsync(new SpamCheckRequest("checkout-register", request.Email, $"{request.FirstName} {request.LastName}".Trim(), null,
+            new Dictionary<string, string?> { ["email"] = request.Email, ["firstName"] = request.FirstName, ["lastName"] = request.LastName, ["phoneNumber"] = request.PhoneNumber, ["city"] = request.City, ["countryCode"] = request.CountryCode }),
+            cancellationToken);
 
         var email = request.Email.Trim().ToLowerInvariant();
         if (await _db.Users.AnyAsync(u => u.Email == email, cancellationToken))

@@ -41,6 +41,7 @@ public class RegisterCustomerCommandHandler : IRequestHandler<RegisterCustomerCo
     private readonly IEmailTemplateSender _templates;
     private readonly IRecaptchaVerifier _recaptcha;
     private readonly IStorefrontUrlBuilder _urls;
+    private readonly ISpamFilter _spam;
 
     public RegisterCustomerCommandHandler(
         IApplicationDbContext db,
@@ -49,8 +50,10 @@ public class RegisterCustomerCommandHandler : IRequestHandler<RegisterCustomerCo
         IDateTimeProvider clock,
         IEmailTemplateSender templates,
         IRecaptchaVerifier recaptcha,
-        IStorefrontUrlBuilder urls)
+        IStorefrontUrlBuilder urls,
+        ISpamFilter spam)
     {
+        _spam = spam;
         _db = db;
         _hasher = hasher;
         _tokens = tokens;
@@ -63,6 +66,9 @@ public class RegisterCustomerCommandHandler : IRequestHandler<RegisterCustomerCo
     public async Task<Guid> Handle(RegisterCustomerCommand request, CancellationToken cancellationToken)
     {
         await _recaptcha.VerifyOrThrowAsync(RecaptchaFormType.Register, request.RecaptchaToken, cancellationToken);
+        await _spam.EnsureNotSpamAsync(new SpamCheckRequest("register", request.Email, $"{request.FirstName} {request.LastName}".Trim(), null,
+            new Dictionary<string, string?> { ["email"] = request.Email, ["firstName"] = request.FirstName, ["lastName"] = request.LastName, ["phoneNumber"] = request.PhoneNumber }),
+            cancellationToken);
 
         var email = request.Email.Trim().ToLowerInvariant();
         if (await _db.Users.AnyAsync(u => u.Email == email, cancellationToken))

@@ -29,11 +29,13 @@ public class SearchProductsQueryHandler : IRequestHandler<SearchProductsQuery, S
 
     private readonly IApplicationDbContext _db;
     private readonly ICustomerGroupService _groups;
+    private readonly ISettingsService _settings;
 
-    public SearchProductsQueryHandler(IApplicationDbContext db, ICustomerGroupService groups)
+    public SearchProductsQueryHandler(IApplicationDbContext db, ICustomerGroupService groups, ISettingsService settings)
     {
         _db = db;
         _groups = groups;
+        _settings = settings;
     }
 
     public async Task<SearchResultsDto> Handle(SearchProductsQuery request, CancellationToken cancellationToken)
@@ -48,6 +50,9 @@ public class SearchProductsQueryHandler : IRequestHandler<SearchProductsQuery, S
         IQueryable<Product> baseQuery = _db.Products
             .AsNoTracking()
             .Where(p => p.IsPublished);
+
+        // Catalog Config "Show Out of Stock Products on Front End".
+        baseQuery = await Settings.CatalogVisibility.ApplyAsync(baseQuery, _settings, cancellationToken);
 
         // Only products having total available stock greater than zero.
         if (request.InStockOnly)
