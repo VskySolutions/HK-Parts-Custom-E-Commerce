@@ -257,6 +257,9 @@
     />
 
     <q-page-container>
+      <!-- Layout → Overlay Manager campaigns for the current page (PHP overlays.include in master.blade).
+           Popups are fixed-position; a top-banner campaign renders here, above the page content. -->
+      <OverlayHost />
       <router-view />
     </q-page-container>
 
@@ -273,15 +276,22 @@
                 <span class="sf-heading text-h6 text-weight-bold">{{ branding.brandName }}</span>
               </template>
             </div>
-            <div class="text-body2" v-html="branding.tagline" />
-            <div class="text-center q-mt-sm">
-              <q-img src="~modules/storefront/heckler-koch-logo.png" width="100px" height="64px" />
-            </div>
+            <!-- Layout → Blocks "footer-tagline" (PHP footer); branding tagline + logo when the block is absent. -->
+            <CmsBlock alias="footer-tagline" class="text-body2">
+              <div class="text-body2" v-html="branding.tagline" />
+              <div class="text-center q-mt-sm">
+                <q-img src="~modules/storefront/heckler-koch-logo.png" width="100px" height="64px" />
+              </div>
+            </CmsBlock>
           </div>
 
-          <!-- Information — CMS Page Groups (WO-54). Falls back to the static links
-               below when the navigation API is empty or unreachable. -->
-          <template v-if="cmsNavGroups.length">
+          <!-- Quick links — Layout → Blocks "footer-links" (PHP footer). Without the block: CMS Page
+               Groups (WO-54), then the static links. -->
+          <div v-if="footerLinksBlock" class="col-6 col-md-3">
+            <div class="sf-footer__title">Quick Links</div>
+            <CmsBlock alias="footer-links" class="sf-footer__block-links" />
+          </div>
+          <template v-else-if="cmsNavGroups.length">
             <div v-for="group in cmsNavGroups" :key="group.groupSlug || group.groupName" class="col-6 col-md-3">
               <div class="sf-footer__title">{{ group.groupName }}</div>
               <a href="/shop/category/hk-parts"
@@ -314,8 +324,19 @@
           <!-- Contact + newsletter -->
           <div class="col-12 col-md-3">
             <div class="sf-footer__title">Stay in touch</div>
-            <div v-if="branding.supportPhone" class="q-mb-xs"><q-icon name="o_call" size="16px" class="q-mr-xs" />{{ branding.supportPhone }}</div>
-            <div v-if="branding.supportEmail" class="q-mb-md"><q-icon name="o_mail" size="16px" class="q-mr-xs" />{{ branding.supportEmail }}</div>
+            <!-- Layout → Blocks company-address / company-phone / company-email (PHP "Contact Us"); branding
+                 phone / email when those blocks are absent. -->
+            <div v-if="block('company-address')" class="row no-wrap q-mb-xs">
+              <q-icon name="o_place" size="16px" class="q-mr-xs q-mt-xs" /><CmsBlock alias="company-address" class="sf-footer__contact" />
+            </div>
+            <div v-if="block('company-phone')" class="row no-wrap q-mb-xs">
+              <q-icon name="o_call" size="16px" class="q-mr-xs q-mt-xs" /><CmsBlock alias="company-phone" class="sf-footer__contact" />
+            </div>
+            <div v-else-if="branding.supportPhone" class="q-mb-xs"><q-icon name="o_call" size="16px" class="q-mr-xs" />{{ branding.supportPhone }}</div>
+            <div v-if="block('company-email')" class="row no-wrap q-mb-md">
+              <q-icon name="o_mail" size="16px" class="q-mr-xs q-mt-xs" /><CmsBlock alias="company-email" class="sf-footer__contact" />
+            </div>
+            <div v-else-if="branding.supportEmail" class="q-mb-md"><q-icon name="o_mail" size="16px" class="q-mr-xs" />{{ branding.supportEmail }}</div>
             <div class="row q-gutter-sm q-mb-md">
               <a
                 v-for="s in branding.social"
@@ -382,6 +403,9 @@ import CartDrawer from 'modules/storefront/components/CartDrawer.vue'
 import NewsletterForm from 'modules/storefront/components/NewsletterForm.vue'
 import MobileSearchDialog from 'modules/storefront/components/MobileSearchDialog.vue'
 import MobileCategoryDrawer from 'modules/storefront/components/MobileCategoryDrawer.vue'
+import CmsBlock from 'modules/storefront/components/layout/CmsBlock.vue'
+import OverlayHost from 'modules/storefront/components/layout/OverlayHost.vue'
+import { useCmsBlocks } from 'modules/storefront/composables/useCmsBlocks'
 
 const router = useRouter()
 const { compareIds } = useCompare()
@@ -392,6 +416,10 @@ const { menuCategories: categories, loadCategories } = useCategories()
 const { itemCount, ensureLoaded } = useCart()
 
 const year = new Date().getFullYear()
+
+// Footer content blocks (one batched request; see useCmsBlocks).
+const { block } = useCmsBlocks(['footer-tagline', 'footer-links', 'company-address', 'company-phone', 'company-email'])
+const footerLinksBlock = computed(() => block('footer-links'))
 const accountLabel = computed(() => customerAuth.displayName || 'Account')
 // WO-112 unified session: staff carry an admin role; customers carry only the Customer role.
 // Show the Admin Portal shortcut only for signed-in staff.

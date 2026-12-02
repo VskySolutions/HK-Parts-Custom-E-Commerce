@@ -26,4 +26,9 @@
     <ProjectReference Include="..\Infrastructure\HKPartsEcommerce.Infrastructure.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- Images referenced by imported content (e.g. the PHP Layout import); copied into the local uploads root at startup. -->
+    <Content Include="SeedAssets\**" CopyToPublishDirectory="PreserveNewest" CopyToOutputDirectory="Never" />
+  </ItemGroup>
+
 </Project>

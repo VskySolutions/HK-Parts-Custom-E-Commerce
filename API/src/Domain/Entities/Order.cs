@@ -113,6 +113,10 @@ public class Order : AuditableEntity, ISoftDeletable
 
     public string? AppliedCouponCode { get; set; }
 
+    /// <summary>The referral program (Referral → Programs) the buyer arrived through; a placed order counts as its conversion.
+    /// Plain column like PHP <c>referral_link_id</c>: deleting a program leaves the id on its old orders.</summary>
+    public Guid? ReferralLinkId { get; set; }
+
     /// <summary>Loyalty points redeemed against this order at placement, and the discount value they bought
     /// (folded into <see cref="DiscountTotal"/>) (WO-27). The balance is debited once the order is placed + paid.</summary>
     public int PointsRedeemed { get; set; }

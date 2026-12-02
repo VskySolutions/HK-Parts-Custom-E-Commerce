@@ -57,6 +57,8 @@ public class SaveCmsWidgetCommandValidator : AbstractValidator<SaveCmsWidgetComm
             p.RuleFor(x => x.PageId).NotEmpty();
             p.RuleFor(x => x.Heading).MaximumLength(300);
             p.RuleFor(x => x.CssClass).MaximumLength(200);
+            p.RuleFor(x => x.Location).Must(l => string.IsNullOrWhiteSpace(l) || CmsWidgetLocations.All.Contains(l))
+                .WithMessage("Location must be one of: " + string.Join(", ", CmsWidgetLocations.All) + ".");
         });
     }
 }
@@ -126,6 +128,7 @@ public class SaveCmsWidgetCommandHandler : IRequestHandler<SaveCmsWidgetCommand,
                 link.Heading = string.IsNullOrWhiteSpace(input.Heading) ? null : input.Heading.Trim();
                 link.Summary = string.IsNullOrWhiteSpace(input.Summary) ? null : input.Summary;
                 link.CssClass = string.IsNullOrWhiteSpace(input.CssClass) ? null : input.CssClass.Trim();
+                link.Location = string.IsNullOrWhiteSpace(input.Location) ? CmsWidgetLocations.AfterContent : input.Location.Trim();
             }
         }
 

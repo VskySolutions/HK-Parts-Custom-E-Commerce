@@ -64,5 +64,9 @@ public class CMSWidgetPage : BaseEntity
     public string? Summary { get; set; }
     public string? CssClass { get; set; }
 
+    /// <summary>Where on the page it renders (PHP <c>components_widget_pages.location</c>): after_content,
+    /// upper_body, middle_body or lower_body. See <c>CmsWidgetLocations</c>.</summary>
+    public string Location { get; set; } = "after_content";
+
     public int DisplayOrder { get; set; }
 }

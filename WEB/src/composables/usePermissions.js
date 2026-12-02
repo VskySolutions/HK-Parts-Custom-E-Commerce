@@ -50,7 +50,9 @@ export const Permissions = Object.freeze({
   InquiriesWrite: 'Inquiries.Write',
   EbayRead: 'Ebay.Read',
   EbayWrite: 'Ebay.Write',
-  GiftCertificatesManage: 'GiftCertificates.Manage'
+  GiftCertificatesManage: 'GiftCertificates.Manage',
+  ReferralsRead: 'Referrals.Read',
+  ReferralsWrite: 'Referrals.Write'
 })
 
 export function usePermissions () {

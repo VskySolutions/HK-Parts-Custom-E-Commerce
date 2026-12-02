@@ -14,7 +14,23 @@ namespace HKPartsEcommerce.Application.Features.Overlays;
 public static class OverlayOptions
 {
     public static readonly string[] CampaignTypes = { "newsletter", "age-verify", "promotion", "top-banner", "custom" };
-    public static readonly string[] DelayTypes = { "none", "seconds", "pages", "both", "trigger", "trigger_hover" };
+    public static readonly string[] DelayTypes =
+        { "none", "seconds", "pages", "both", "trigger", "trigger_hover", "scroll", "inactivity", "sequence", "sequence_delay", "exit" };
+
+    /// <summary>PHP templates per campaign type (resources/views/overlays/{type}/{template}.blade.php).</summary>
+    public static readonly IReadOnlyDictionary<string, string[]> TemplatesByType = new Dictionary<string, string[]>
+    {
+        ["newsletter"] = new[] { "newsletter-corner", "emailz-direct-newsletter" },
+        ["age-verify"] = new[] { "age-verify", "age-check" },
+        ["promotion"] = new[] { "promotional-ad", "promotional-corner-ad", "promotional-exit-survey" },
+        ["top-banner"] = new[] { "banner" },
+        ["custom"] = new[] { "custom" },
+    };
+    /// <summary>A PHP template, or a bare campaign type (rows saved before templates were split by type).</summary>
+    public static bool IsKnownTemplate(string? template)
+        => !string.IsNullOrWhiteSpace(template)
+           && (CampaignTypes.Contains(template) || TemplatesByType.Values.Any(v => v.Contains(template)));
+
     public static readonly string[] Screens = { "desktop_mobile", "desktop", "mobile" };
 
     /// <summary>One path per line (or comma separated); a trailing '*' matches a prefix.</summary>

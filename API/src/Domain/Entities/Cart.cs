@@ -16,6 +16,10 @@ public class Cart : AuditableEntity, ISoftDeletable
 
     public string? AppliedCouponCode { get; set; }
 
+    /// <summary>The referral program whose URL this cart's visitor last came through (PHP <c>ecomm_quote.referral_link_id</c>);
+    /// copied onto the order at placement.</summary>
+    public Guid? ReferralLinkId { get; set; }
+
     /// <summary>Loyalty points staged for redemption at checkout, and the discount they buy (WO-27). Spent
     /// only at order placement — like a coupon, applying does not deduct the balance.</summary>
     public int PointsApplied { get; set; }

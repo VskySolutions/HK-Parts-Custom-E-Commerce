@@ -9,6 +9,7 @@ public class OrderConfiguration : IEntityTypeConfiguration<Order>
     public void Configure(EntityTypeBuilder<Order> b)
     {
         b.ToTable("Orders");
+        b.HasIndex(x => x.ReferralLinkId);
         b.HasKey(x => x.Id);
         b.Property(x => x.OrderNumber).HasMaxLength(40).IsRequired();
         b.Property(x => x.EbayOrderId).HasMaxLength(50);

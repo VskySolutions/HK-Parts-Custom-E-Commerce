@@ -63,6 +63,7 @@ import operationalReportsRoutes from 'modules/reports/operational-routes'
 import contactUsRoutes from 'modules/contact-us/routes'
 import layoutRoutes from 'modules/layout/routes'
 import toolsRoutes from 'modules/tools/routes'
+import referralRoutes from 'modules/referrals/routes'
 
 // Append every app-module child route under the authenticated shell.
 const moduleChildren = [
@@ -70,6 +71,7 @@ const moduleChildren = [
   ...widgetRoutes,
   ...layoutRoutes,
   ...toolsRoutes,
+  ...referralRoutes,
   ...storesRoutes,
   ...currenciesRoutes,
   ...emailTemplatesRoutes,

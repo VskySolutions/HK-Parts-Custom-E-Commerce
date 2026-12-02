@@ -832,6 +832,7 @@ public class CheckoutOrchestrator : ICheckoutOrchestrator
             // Provider calculation reference (e.g. Stripe Tax calculation id) for post-completion reporting (WO-37).
             TaxProviderCalculationRef = priced.Tax.ProviderReference,
             AppliedCouponCode = priced.CouponValid ? priced.CouponCode : null,
+            ReferralLinkId = priced.Cart.ReferralLinkId,
             ShippingMethodId = priced.SelectedShipping?.MethodId,
             ShippingMethodName = priced.SelectedShipping?.Name,
             ShippingCarrier = priced.SelectedShipping?.Carrier,
@@ -1280,6 +1281,7 @@ public class CheckoutOrchestrator : ICheckoutOrchestrator
             TaxFlaggedForReview = priced.Tax.FallbackApplied,
             TaxProviderCalculationRef = priced.Tax.ProviderReference,
             AppliedCouponCode = priced.CouponValid ? priced.CouponCode : null,
+            ReferralLinkId = priced.Cart.ReferralLinkId,
             ShippingMethodId = priced.SelectedShipping?.MethodId,
             ShippingMethodName = priced.SelectedShipping?.Name,
             ShippingCarrier = priced.SelectedShipping?.Carrier,

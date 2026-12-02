@@ -44,6 +44,8 @@ public static class Modules
     public const string Ebay = "Ebay";
     // Gift certificates (old role level 1600)
     public const string GiftCertificates = "GiftCertificates";
+    // Referral -> Programs (PHP edreamz/referral)
+    public const string Referrals = "Referrals";
 
     public static readonly IReadOnlyList<ModuleInfo> All = new List<ModuleInfo>
     {
@@ -78,6 +80,7 @@ public static class Modules
         new(Inquiries, "Inquiries"),
         new(Ebay, "eBay Channel"),
         new(GiftCertificates, "Gift Certificates"),
+        new(Referrals, "Referral Programs"),
     };
 
     private static readonly HashSet<string> Keys = new(All.Select(m => m.Key), StringComparer.Ordinal);

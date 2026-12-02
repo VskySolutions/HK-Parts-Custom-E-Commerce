@@ -223,6 +223,9 @@ public interface IApplicationDbContext
     DbSet<OverlayCampaign> OverlayCampaigns { get; }
     DbSet<OverlayCampaignPage> OverlayCampaignPages { get; }
     DbSet<Overlay> Overlays { get; }
+    // Referral -> Programs (PHP edreamz/referral)
+    DbSet<ReferralLink> ReferralLinks { get; }
+    DbSet<ReferralVisit> ReferralVisits { get; }
     // PHP Tools/Settings parity (customer attributes, spam log, data pump)
     DbSet<CustomerAttribute> CustomerAttributes { get; }
     DbSet<CustomerAttributeChoice> CustomerAttributeChoices { get; }

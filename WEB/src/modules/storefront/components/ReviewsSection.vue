@@ -144,6 +144,14 @@ import { getApiErrorMessage } from 'services/api'
 import { formatDate } from 'src/utils/datetime'
 import { reviewsApi } from 'modules/storefront/product-engagement-api'
 import StarRating from 'modules/storefront/components/StarRating.vue'
+import { useCmsBlocks } from 'modules/storefront/composables/useCmsBlocks'
+
+// Layout → Blocks "review-confirmation" (PHP review thank-you text) as the submitted toast, plain text.
+const { block: cmsBlock } = useCmsBlocks(['review-confirmation'])
+function reviewThanks () {
+  const text = (cmsBlock('review-confirmation')?.body || '').replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim()
+  return text || 'Thanks! Your review was submitted for approval.'
+}
 
 const props = defineProps({
   productId: { type: [String, Number], default: null }
@@ -274,7 +282,7 @@ async function submit () {
       title: form.title.trim(),
       body: form.body.trim()
     })
-    notify.success('Thanks! Your review was submitted for approval.')
+    notify.success(reviewThanks())
     showForm.value = false
     form.rating = 5
     form.title = ''

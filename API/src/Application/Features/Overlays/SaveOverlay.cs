@@ -44,7 +44,7 @@ public class SaveOverlayCommandValidator : AbstractValidator<SaveOverlayCommand>
     {
         RuleFor(x => x.CampaignId).NotEmpty();
         RuleFor(x => x.Name).NotEmpty().MaximumLength(200);
-        RuleFor(x => x.Template).Must(t => OverlayOptions.CampaignTypes.Contains(t)).WithMessage("Unknown template.");
+        RuleFor(x => x.Template).Must(t => OverlayOptions.IsKnownTemplate(t)).WithMessage("Unknown template.");
         RuleFor(x => x.Screens).Must(s => OverlayOptions.Screens.Contains(s)).WithMessage("Unknown screens option.");
         RuleFor(x => x.AgeRestriction).InclusiveBetween(1, 120).When(x => x.AgeRestriction.HasValue);
         RuleFor(x => x.CloseLinkText).MaximumLength(200);

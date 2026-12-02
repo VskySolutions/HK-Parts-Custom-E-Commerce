@@ -217,6 +217,7 @@ public class CMSWidgetPageConfiguration : IEntityTypeConfiguration<CMSWidgetPage
     {
         b.ToTable("CMSWidgetPages");
         b.HasKey(x => x.Id);
+        b.Property(x => x.Location).HasMaxLength(50).IsRequired().HasDefaultValue("after_content");
         b.Property(x => x.Heading).HasMaxLength(300);
         b.Property(x => x.CssClass).HasMaxLength(200);
         b.HasOne(x => x.Widget).WithMany(w => w.Pages).HasForeignKey(x => x.WidgetId).OnDelete(DeleteBehavior.Cascade);

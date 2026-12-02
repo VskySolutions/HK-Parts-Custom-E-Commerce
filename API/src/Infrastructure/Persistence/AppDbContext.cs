@@ -244,6 +244,8 @@ public class AppDbContext : DbContext, IApplicationDbContext
     public DbSet<OverlayCampaign> OverlayCampaigns => Set<OverlayCampaign>();
     public DbSet<OverlayCampaignPage> OverlayCampaignPages => Set<OverlayCampaignPage>();
     public DbSet<Overlay> Overlays => Set<Overlay>();
+    public DbSet<ReferralLink> ReferralLinks => Set<ReferralLink>();
+    public DbSet<ReferralVisit> ReferralVisits => Set<ReferralVisit>();
     // PHP Tools/Settings parity (customer attributes, spam log, data pump)
     public DbSet<CustomerAttribute> CustomerAttributes => Set<CustomerAttribute>();
     public DbSet<CustomerAttributeChoice> CustomerAttributeChoices => Set<CustomerAttributeChoice>();

@@ -267,8 +267,11 @@
                    the buyer, so a personal shipping address is still required here. -->
               <q-banner v-if="fflMixed" dense class="bg-blue-1 text-blue-9 rounded-borders q-mb-md">
                 <template #avatar><q-icon name="o_home" color="blue-9" /></template>
-                Non-FFL items from your order may be shipped directly to your home. Please provide your personal
-                shipping address to directly receive any items that do not require transfer through a licensed dealer.
+                <!-- Layout → Blocks "non-ffl-shipping-text" (PHP checkout); built-in text when the block is absent. -->
+                <CmsBlock alias="non-ffl-shipping-text">
+                  Non-FFL items from your order may be shipped directly to your home. Please provide your personal
+                  shipping address to directly receive any items that do not require transfer through a licensed dealer.
+                </CmsBlock>
               </q-banner>
               <div
                 v-if="fflMixed && isAuthed && savedAddresses.length"
@@ -1634,6 +1637,7 @@ import { useCardPointePayment, useHostedPciPayment } from 'modules/storefront/co
 import { openAffirm } from 'modules/storefront/composables/useAffirm'
 import { useNotify } from 'composables/useNotify'
 import { getApiErrorMessage } from 'services/api'
+import CmsBlock from 'modules/storefront/components/layout/CmsBlock.vue'
 
 const { sessionId, cart, items, subtotal, appliedCouponCode, loading, refresh } = useCart()
 const { format, load: loadCurrencies } = useCurrency()

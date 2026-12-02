@@ -10,7 +10,10 @@
 
       <template v-if="!notFound">
         <!-- Configurable category banner (WO-101) — above the breadcrumb/description block -->
-        <div v-if="bannerImageUrl" class="sf-cat-banner q-mb-md">
+        <!-- Layout → Components "Category Banners" attached to this category (PHP ctg-banners); when
+             any exist they replace the configured banner image, as on the PHP site. -->
+        <CategoryBanners :category-id="categoryId" @loaded="cmsBannerCount = $event" />
+        <div v-if="bannerImageUrl && !cmsBannerCount" class="sf-cat-banner q-mb-md">
           <img :src="$media(bannerImageUrl)" :alt="(category.name || 'Category') + ' banner'" class="sf-cat-banner__img">
         </div>
 
@@ -189,6 +192,8 @@
                 />
               </q-card>
             </div>
+            <!-- Layout → CTAs, location "product_left" (PHP ctaEcom include in the category left column) -->
+            <CmsCtas location="product_left" />
           </div>
 
           <!-- ===== Main ===== -->
@@ -318,6 +323,8 @@ import { useCategories } from 'modules/storefront/composables/useCategories'
 import { useRecentlyViewed } from 'modules/storefront/composables/useStorefrontStorage'
 import { useCart } from 'modules/storefront/composables/useCart'
 import FilterPanel from 'modules/storefront/components/FilterPanel.vue'
+import CategoryBanners from 'modules/storefront/components/layout/CategoryBanners.vue'
+import CmsCtas from 'modules/storefront/components/layout/CmsCtas.vue'
 import StorefrontProductCard from 'modules/storefront/components/StorefrontProductCard.vue'
 import ProductCarousel from 'modules/storefront/components/ProductCarousel.vue'
 
@@ -342,6 +349,7 @@ const { heading } = useStorefrontSeo(() => category.value.categoryId && {
   description: category.value.description
 })
 const categoryId = ref(null)
+const cmsBannerCount = ref(0)
 const items = ref([])
 const totalCount = ref(0)
 const page = ref(1)

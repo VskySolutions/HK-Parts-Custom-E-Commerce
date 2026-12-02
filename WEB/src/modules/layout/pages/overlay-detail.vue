@@ -33,7 +33,7 @@
         <div class="col-12 col-md-7">
           <AppSection title="Overlay">
             <AppTextField v-model="form.name" label="Name" required :v="v$.name" :disable="!canWrite" />
-            <AppSelect v-model="form.template" label="Template" :options="campaignTypeOptions" :disable="!canWrite" />
+            <AppSelect v-model="form.template" label="Template" :options="templateOptions" :disable="!canWrite" />
             <AppRichText v-model="form.body" label="Content" min-height="12rem" />
             <AppTextField v-model="form.url" label="Overlay URL" hint="Where a click on the overlay goes" :disable="!canWrite" />
             <AppTextField v-model="form.cssClass" label="Custom class" :disable="!canWrite" />
@@ -46,7 +46,7 @@
             <AppTextField v-model="form.closeLinkText" label="Close link text" placeholder="No thanks" :disable="!canWrite" />
             <div class="row q-col-gutter-sm">
               <div class="col-12 col-sm-6"><AppTextField v-model="form.trigger" label="Trigger class" hint="For click/hover delay types" :disable="!canWrite" /></div>
-              <div class="col-12 col-sm-6"><AppTextField v-model="form.scrollTo" label="Scroll to height" hint="px or %, e.g. 50%" :disable="!canWrite" /></div>
+              <div class="col-12 col-sm-6"><AppTextField v-model="form.scrollTo" label="Scroll to height" hint="Scroll delay type: pixels from the top, e.g. 800" :disable="!canWrite" /></div>
             </div>
             <div class="row q-col-gutter-sm">
               <div class="col-12 col-sm-6"><AppSelect v-model="form.screens" label="Active on screens" :options="screensOptions" :disable="!canWrite" /></div>
@@ -98,7 +98,7 @@
 /* Layout → Overlay create/manage (PHP overlays add/edit + reset), auto-save. */
 import { ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { campaignApi, overlayApi, campaignTypeOptions, screensOptions } from 'modules/layout/api'
+import { campaignApi, overlayApi, overlayTemplatesByType, campaignTypeOptions, screensOptions } from 'modules/layout/api'
 import { getApiErrorMessage } from 'services/api'
 import { useNotify } from 'composables/useNotify'
 import { usePermissions } from 'composables/usePermissions'
@@ -112,6 +112,17 @@ const perms = usePermissions()
 const canWrite = computed(() => perms.has('Cms.Write'))
 const campaignId = computed(() => route.params.campaignId)
 const campaign = ref(null)
+
+// PHP templates for the campaign's type (plus the current value, for overlays saved before the split).
+const templateOptions = computed(() => {
+  const list = overlayTemplatesByType[campaign.value?.type] || Object.values(overlayTemplatesByType).flat()
+  const current = form.template
+  if (current && !list.some((o) => o.value === current)) {
+    const legacy = campaignTypeOptions.find((o) => o.value === current)
+    return [...list, { label: legacy ? legacy.label + ' (old)' : current, value: current }]
+  }
+  return list
+})
 
 const colorFields = [
   { key: 'maskColor', label: 'Mask colour' },
@@ -181,8 +192,9 @@ async function resetStats () {
 onMounted(async () => {
   try {
     campaign.value = await campaignApi.get(campaignId.value)
-    // New overlays default to the campaign's type as their template.
-    if (isCreate.value && campaign.value?.type) form.template = campaign.value.type
+    // New overlays default to the first PHP template of the campaign's type.
+    const first = overlayTemplatesByType[campaign.value?.type]?.[0]
+    if (isCreate.value && first) form.template = first.value
   } catch { /* breadcrumb falls back to "Campaign" */ }
 })
 </script>

@@ -15,6 +15,8 @@ public class CmsWidgetPublicDto
     public string Name { get; set; } = string.Empty;
     public string? Template { get; set; }
     public string? ComponentAlias { get; set; }
+    /// <summary>after_content | upper_body | middle_body | lower_body (see <see cref="CmsWidgetLocations"/>).</summary>
+    public string Location { get; set; } = CmsWidgetLocations.AfterContent;
     public string? Heading { get; set; }
     public string? Summary { get; set; }
     public string? Body { get; set; }
@@ -84,6 +86,7 @@ public class GetPublicCmsWidgetsQueryHandler : IRequestHandler<GetPublicCmsWidge
                 Name = w.Name,
                 Template = w.Template,
                 ComponentAlias = w.Component?.Alias,
+                Location = link.Location,
                 Heading = link.Heading ?? w.Title ?? w.Name,
                 Summary = link.Summary ?? w.Summary,
                 Body = w.Body,

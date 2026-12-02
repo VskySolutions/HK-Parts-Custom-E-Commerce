@@ -238,6 +238,46 @@ export default [
             component: () => import('modules/storefront/pages/account/privacy.vue')
           }
         ]
+      },
+      // Media Center (Layout → Components "media"; PHP /media-center, /media-category/{slug}, /media/{slug}).
+      {
+        path: 'shop/media-center',
+        name: 'shop-media-center',
+        meta: { title: 'Media Center' },
+        component: () => import('modules/storefront/pages/media-center.vue')
+      },
+      {
+        path: 'shop/media-category/:slug',
+        name: 'shop-media-category',
+        meta: { title: 'Media Center' },
+        component: () => import('modules/storefront/pages/media-center.vue')
+      },
+      {
+        path: 'shop/media/:slug',
+        name: 'shop-media-detail',
+        meta: { title: 'Media' },
+        component: () => import('modules/storefront/pages/media-detail.vue')
+      },
+      // PHP-era URLs still linked from imported content (blocks, CTAs, panels) and old bookmarks.
+      { path: 'media-center', redirect: { name: 'shop-media-center' } },
+      { path: 'media-category/:slug', redirect: (to) => ({ name: 'shop-media-category', params: { slug: to.params.slug } }) },
+      { path: 'media/:slug', redirect: (to) => ({ name: 'shop-media-detail', params: { slug: to.params.slug } }) },
+      { path: 'customer/dashboard', redirect: { name: 'shop-account-profile' } },
+      // Referral → Programs: /r/{slug}, and /{slug} like the PHP site's links. Any static route (admin
+      // /dashboard, /shop/…) outranks the one-segment param, so it only catches otherwise-unknown paths.
+      // A slug that is not a program is then resolved like PHP's catch-all (renamed page, CMS page,
+      // category, product) before showing a 404 — see pages/referral.vue.
+      {
+        path: 'r/:slug',
+        name: 'shop-referral',
+        meta: { title: 'Referral' },
+        component: () => import('modules/storefront/pages/referral.vue')
+      },
+      {
+        path: ':referralSlug([A-Za-z0-9][A-Za-z0-9_-]*)',
+        name: 'shop-referral-root',
+        meta: { title: 'Referral' },
+        component: () => import('modules/storefront/pages/referral.vue')
       }
     ]
   }

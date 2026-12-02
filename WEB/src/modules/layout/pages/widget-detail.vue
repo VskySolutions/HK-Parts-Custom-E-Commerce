@@ -32,16 +32,19 @@
             <AppRichText v-model="form.body" label="Body" min-height="8rem" />
           </AppSection>
 
-          <AppSection title="Pages" subtitle="Pages this widget appears on, with optional per-page heading, summary and class.">
+          <AppSection title="Pages" subtitle="Pages this widget appears on, where on the page (location), and optional per-page heading, summary and class.">
             <PageSelect :model-value="null" label="Add a page" :disable="!canWrite" @update:model-value="addPage" />
             <q-list bordered separator class="rounded-borders q-mt-sm">
               <q-item v-for="p in form.pages" :key="p.pageId" class="q-py-sm">
                 <q-item-section>
                   <div class="text-weight-medium q-mb-xs">{{ pageTitle(p.pageId) }}</div>
                   <div class="row q-col-gutter-sm">
-                    <div class="col-12 col-sm-5"><q-input v-model="p.heading" dense outlined label="Heading" :disable="!canWrite" /></div>
+                    <div class="col-12 col-sm-3">
+                      <q-select v-model="p.location" :options="widgetLocationOptions" emit-value map-options dense outlined label="Location" :disable="!canWrite" />
+                    </div>
+                    <div class="col-12 col-sm-3"><q-input v-model="p.heading" dense outlined label="Heading" :disable="!canWrite" /></div>
                     <div class="col-12 col-sm-4"><q-input v-model="p.summary" dense outlined label="Summary" :disable="!canWrite" /></div>
-                    <div class="col-12 col-sm-3"><q-input v-model="p.cssClass" dense outlined label="Class" :disable="!canWrite" /></div>
+                    <div class="col-12 col-sm-2"><q-input v-model="p.cssClass" dense outlined label="Class" :disable="!canWrite" /></div>
                   </div>
                 </q-item-section>
                 <q-item-section v-if="canWrite" side top>
@@ -103,7 +106,7 @@
 /* Layout → Widget create/manage (PHP widgets add/edit + widget-page heading/summary), auto-save. */
 import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
-import { widgetApi, componentApi, widgetTemplateOptions, widgetOrderOptions, loadCmsPages } from 'modules/layout/api'
+import { widgetApi, componentApi, widgetTemplateOptions, widgetOrderOptions, widgetLocationOptions, loadCmsPages } from 'modules/layout/api'
 import PageSelect from 'modules/layout/components/PageSelect.vue'
 import { usePermissions } from 'composables/usePermissions'
 import { useDetailForm } from 'composables/useDetailForm'
@@ -120,7 +123,7 @@ function pageTitle (id) { return pages.value.find((p) => p.id === id)?.title || 
 
 function addPage (pageId) {
   if (!pageId || form.pages.some((p) => p.pageId === pageId)) return
-  form.pages = [...form.pages, { pageId, heading: '', summary: '', cssClass: '' }]
+  form.pages = [...form.pages, { pageId, location: 'after_content', heading: '', summary: '', cssClass: '' }]
 }
 
 const { form, v$, entity, loading, creating, isCreate, saveStatus, create } = useDetailForm({
@@ -148,7 +151,7 @@ const { form, v$, entity, loading, creating, isCreate, saveStatus, create } = us
     orderDescending: !!f.orderDescending,
     limit: Number(f.limit) || 100,
     isActive: f.isActive,
-    pages: (f.pages || []).map((p) => ({ pageId: p.pageId, heading: p.heading || null, summary: p.summary || null, cssClass: p.cssClass || null }))
+    pages: (f.pages || []).map((p) => ({ pageId: p.pageId, location: p.location || 'after_content', heading: p.heading || null, summary: p.summary || null, cssClass: p.cssClass || null }))
   }),
   empty: {
     name: '', componentId: null, title: '', summary: '', body: '', cssClass: '', template: '', featuredOnly: false,
@@ -157,7 +160,7 @@ const { form, v$, entity, loading, creating, isCreate, saveStatus, create } = us
   },
   hydrateForm: (f, e) => {
     f.orderBy = e.orderBy || ''
-    f.pages = (e.pages || []).map((p) => ({ pageId: p.pageId, heading: p.heading || '', summary: p.summary || '', cssClass: p.cssClass || '' }))
+    f.pages = (e.pages || []).map((p) => ({ pageId: p.pageId, location: p.location || 'after_content', heading: p.heading || '', summary: p.summary || '', cssClass: p.cssClass || '' }))
   },
   rules: { name: { required, maxLength: maxLength(200) }, limit: { minValue: minValue(1) } }
 })

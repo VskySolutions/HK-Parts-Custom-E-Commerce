@@ -55,6 +55,28 @@ using (var scope = app.Services.CreateScope())
     Directory.CreateDirectory(uploadsRoot);
 }
 
+// Copy bundled seed images (SeedAssets/<set>/...) into the uploads root when missing, so Media rows created
+// by data migrations (e.g. ImportPhpLayoutContent → /uploads/php-layout/...) resolve on every machine.
+// Existing files are never overwritten.
+var seedAssetsRoot = Path.Combine(app.Environment.ContentRootPath, "SeedAssets");
+if (Directory.Exists(seedAssetsRoot))
+{
+    try
+    {
+        foreach (var source in Directory.EnumerateFiles(seedAssetsRoot, "*", SearchOption.AllDirectories))
+        {
+            var target = Path.Combine(uploadsRoot, Path.GetRelativePath(seedAssetsRoot, source));
+            if (File.Exists(target)) continue;
+            Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+            File.Copy(source, target);
+        }
+    }
+    catch (Exception ex)
+    {
+        app.Logger.LogWarning(ex, "Could not copy seed assets from {Source} to {Target}", seedAssetsRoot, uploadsRoot);
+    }
+}
+
 // Correlation id first, so the request-summary log line carries it.
 app.UseMiddleware<CorrelationIdMiddleware>();
 app.UseSerilogRequestLogging();

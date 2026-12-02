@@ -867,6 +867,13 @@
     margin-bottom: 18px;
   }
   .sf-footer__link { display: block; padding: 5px 0; font-size: 13.5px; }
+  // Layout → Blocks rendered in the footer (PHP footer-links list, company-* contact blocks).
+  .sf-footer__block-links {
+    ul { list-style: none; margin: 0; padding: 0; }
+    li a { display: block; padding: 5px 0; font-size: 13.5px; }
+    br { display: none; }
+  }
+  .sf-footer__contact { font-size: 13.5px; p { margin: 0; } }
   .sf-footer__social {
     width: 36px; height: 36px; border-radius: 50%;
     background: #fff;

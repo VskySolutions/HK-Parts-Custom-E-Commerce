@@ -1,8 +1,14 @@
 <template>
   <q-page class="storefront-root">
+    <!-- Layout → Marketing Panels (PHP home flexslider). When any panel is live it takes the hero's
+         place: HeroBanner sections and the fallback hero are skipped. -->
+    <MarketingSlider @loaded="panelCount = $event" />
+    <!-- Layout → Widgets placed "upper_body" on the home-page system page -->
+    <CmsWidgets page-slug="home-page" location="upper_body" />
+
     <!-- Loading skeleton -->
     <template v-if="loading">
-      <div class="sf-section">
+      <div v-if="!panelCount" class="sf-section">
         <div class="sf-container">
           <q-skeleton height="clamp(280px, 42vw, 520px)" class="sf-skeleton-card" />
         </div>
@@ -23,7 +29,7 @@
       <template v-for="(section, index) in visibleSections" :key="section.id ?? index">
         <!-- Hero Banner -->
         <HeroCarousel
-          v-if="section.type === 'HeroBanner'"
+          v-if="section.type === 'HeroBanner' && !panelCount"
           :slides="toHeroSlides(section.banners)"
         />
 
@@ -64,10 +70,17 @@
          Falls back to an empty hero + featured categories over the static trust
          bar and newsletter, each degrading gracefully on its own. -->
     <template v-else>
-      <HeroCarousel />
+      <HeroCarousel v-if="!panelCount" />
       <FeatureBar />
       <CategoryGrid :limit="8" />
       <NewsletterStrip />
+    </template>
+
+    <!-- Layout → Widgets on the home-page system page (PHP page 33 → layouts/home widgets include) -->
+    <template v-if="!loading">
+      <CmsWidgets page-slug="home-page" location="middle_body" />
+      <CmsWidgets page-slug="home-page" location="after_content" />
+      <CmsWidgets page-slug="home-page" location="lower_body" />
     </template>
 
     <!-- Recently viewed (client-side history) — a personalisation strip appended
@@ -110,9 +123,12 @@ import CustomHtmlBlock from 'modules/storefront/components/home/CustomHtmlBlock.
 import NewsletterStrip from 'modules/storefront/components/home/NewsletterStrip.vue'
 import ProductCarousel from 'modules/storefront/components/ProductCarousel.vue'
 import RecentlyViewed from 'modules/storefront/components/RecentlyViewed.vue'
+import MarketingSlider from 'modules/storefront/components/layout/MarketingSlider.vue'
+import CmsWidgets from 'modules/storefront/components/layout/CmsWidgets.vue'
 
 const sections = ref([])
 const loading = ref(true)
+const panelCount = ref(0)
 
 const { recentlyViewedIds } = useRecentlyViewed()
 const showRecent = computed(() => (recentlyViewedIds.value || []).length > 0)

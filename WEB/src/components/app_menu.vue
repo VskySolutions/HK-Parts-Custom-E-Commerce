@@ -162,6 +162,13 @@ const sections = [
     ]
   },
   {
+    // PHP admin "Referral" menu (edreamz/referral).
+    header: 'Referral',
+    items: [
+      { label: 'Programs', icon: 'o_rocket_launch', to: '/referral/programs', permissions: [Permissions.ReferralsRead] }
+    ]
+  },
+  {
     header: 'Customer Management',
     items: [
       { label: 'Active Customers', icon: 'o_people', to: '/customers', permissions: [Permissions.UsersRead] },

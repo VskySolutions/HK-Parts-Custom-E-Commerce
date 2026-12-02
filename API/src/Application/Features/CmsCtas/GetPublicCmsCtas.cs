@@ -11,6 +11,7 @@ namespace HKPartsEcommerce.Application.Features.CmsCtas;
 public class CmsCtaPublicDto
 {
     public Guid Id { get; set; }
+    public string Name { get; set; } = string.Empty;
     public string? Title { get; set; }
     public string? Body { get; set; }
     public string? Url { get; set; }
@@ -70,6 +71,7 @@ public class GetPublicCmsCtasQueryHandler : IRequestHandler<GetPublicCmsCtasQuer
         return await ordered.Select(c => new CmsCtaPublicDto
         {
             Id = c.Id,
+            Name = c.Name,
             Title = c.Title,
             Body = c.Body,
             Url = c.Url,

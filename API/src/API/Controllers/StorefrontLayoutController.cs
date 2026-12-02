@@ -38,6 +38,16 @@ public class StorefrontLayoutController : ApiControllerBase
         [FromQuery] Guid? productCategoryId = null, [FromQuery] int limit = 50)
         => Ok(await Mediator.Send(new GetPublicCmsComponentEntriesQuery(alias, categorySlug, featuredOnly, pageSlug, productCategoryId, limit)));
 
+    /// <summary>One live entry by slug, e.g. a Media Center article: <c>/components/media/entries/by-slug/{slug}</c>.</summary>
+    [HttpGet("components/{alias}/entries/by-slug/{slug}")]
+    public async Task<ActionResult<CmsComponentEntryPublicDto>> ComponentEntry(string alias, string slug)
+        => Ok(await Mediator.Send(new GetPublicCmsComponentEntryQuery(alias, slug)));
+
+    /// <summary>Active categories of a component (Media Center category nav).</summary>
+    [HttpGet("components/{alias}/categories")]
+    public async Task<ActionResult<IReadOnlyList<CmsComponentCategoryPublicDto>>> ComponentCategories(string alias)
+        => Ok(await Mediator.Send(new GetPublicCmsComponentCategoriesQuery(alias)));
+
     [HttpGet("widgets")]
     public async Task<ActionResult<IReadOnlyList<CmsWidgetPublicDto>>> Widgets([FromQuery] string pageSlug)
         => Ok(await Mediator.Send(new GetPublicCmsWidgetsQuery(pageSlug)));

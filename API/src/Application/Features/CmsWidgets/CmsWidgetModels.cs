@@ -15,6 +15,7 @@ namespace HKPartsEcommerce.Application.Features.CmsWidgets;
 public class CmsWidgetPageDto
 {
     public Guid PageId { get; set; }
+    public string Location { get; set; } = CmsWidgetLocations.AfterContent;
     public string? PageTitle { get; set; }
     public string? PageSlug { get; set; }
     public string? Heading { get; set; }
@@ -87,6 +88,7 @@ public class CmsWidgetDto
             Heading = p.Heading,
             Summary = p.Summary,
             CssClass = p.CssClass,
+            Location = p.Location,
             DisplayOrder = p.DisplayOrder,
         }).ToList(),
     };
@@ -96,9 +98,21 @@ public class CmsWidgetDto
 public class CmsWidgetPageInput
 {
     public Guid PageId { get; set; }
+    public string? Location { get; set; }
     public string? Heading { get; set; }
     public string? Summary { get; set; }
     public string? CssClass { get; set; }
+}
+
+/// <summary>PHP components_widget_locations: where a widget renders on its page.</summary>
+public static class CmsWidgetLocations
+{
+    public const string AfterContent = "after_content";
+    public const string UpperBody = "upper_body";
+    public const string MiddleBody = "middle_body";
+    public const string LowerBody = "lower_body";
+
+    public static readonly string[] All = { AfterContent, UpperBody, MiddleBody, LowerBody };
 }
 
 internal static class WidgetQuery

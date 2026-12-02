@@ -24,11 +24,28 @@
           <h1 class="sf-crumbs__current">{{ heading || page.title }}</h1>
         </nav>
 
-        <!-- eslint-disable-next-line vue/no-v-html -->
-        <div class="sf-cms-body" v-html="safeBody" />
+        <!-- Layout → Widgets placed "upper_body" on this page -->
+        <CmsWidgets :page-slug="page.slug" location="upper_body" />
+
+        <div class="row q-col-gutter-lg">
+          <!-- Layout → CTAs, location "left", linked to this page (PHP content-left / ctas include) -->
+          <div v-show="ctaCount" class="col-12 col-md-3">
+            <CmsCtas location="left" :page-slug="page.slug" @loaded="ctaCount = $event" />
+          </div>
+          <div class="col-12" :class="{ 'col-md-9': ctaCount }">
+            <!-- eslint-disable-next-line vue/no-v-html -->
+            <div class="sf-cms-body" v-html="safeBody" @click="onBodyClick" />
+            <CmsWidgets :page-slug="page.slug" location="middle_body" />
+          </div>
+        </div>
       </article>
     </div>
     <ContactUsForm v-if="page && page.slug === 'contact-us'" />
+    <!-- Layout → Widgets placed "after_content" / "lower_body" (PHP layouts/default widgets include) -->
+    <template v-if="page">
+      <CmsWidgets :page-slug="page.slug" location="after_content" />
+      <CmsWidgets :page-slug="page.slug" location="lower_body" />
+    </template>
   </q-page>
 </template>
 
@@ -40,19 +57,35 @@
  * friendly not-found state. metaTitle/metaDescription drive the document head.
  */
 import { ref, computed, watch, onMounted } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { useStorefrontSeo } from 'composables/useStorefrontSeo'
 import { cmsApi, sanitizeCmsHtml } from 'modules/storefront/cms-api'
+import { absolutizeMedia, siteUrl, isInternalUrl } from 'modules/storefront/layout-api'
+import CmsWidgets from 'modules/storefront/components/layout/CmsWidgets.vue'
+import CmsCtas from 'modules/storefront/components/layout/CmsCtas.vue'
 
 import ContactUsForm from 'modules/contact-us/components/contact-us.vue'
 
 const route = useRoute()
+const router = useRouter()
 
 const page = ref(null)
 const loading = ref(true)
 const notFound = ref(false)
+const ctaCount = ref(0)
 
-const safeBody = computed(() => sanitizeCmsHtml(page.value && page.value.body))
+const safeBody = computed(() => absolutizeMedia(sanitizeCmsHtml(page.value && page.value.body)))
+
+// Same-site links in the page body (often PHP-era paths like /contact-us) open through the router.
+function onBodyClick (e) {
+  if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
+  const a = e.target.closest && e.target.closest('a[href]')
+  if (!a || (a.target && a.target !== '_self')) return
+  const href = a.getAttribute('href')
+  if (!isInternalUrl(href)) return
+  e.preventDefault()
+  router.push(siteUrl(href))
+}
 
 // <head> SEO from the central SEO record, falling back to the page title / body.
 const { heading } = useStorefrontSeo(() => page.value && {
@@ -65,6 +98,7 @@ async function load () {
   loading.value = true
   notFound.value = false
   page.value = null
+  ctaCount.value = 0
   try {
     const data = await cmsApi.page(route.params.slug)
     if (data) page.value = data

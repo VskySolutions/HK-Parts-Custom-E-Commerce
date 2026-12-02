@@ -34,14 +34,14 @@
           <AppSection title="Timing">
             <AppSelect v-model="form.delayType" label="Delay type" :options="delayTypeOptions" :disable="!canWrite" />
             <div class="row q-col-gutter-sm">
-              <div v-if="['seconds', 'both'].includes(form.delayType)" class="col-6">
+              <div v-if="['seconds', 'both', 'inactivity', 'sequence_delay'].includes(form.delayType)" class="col-6">
                 <AppTextField v-model="form.delaySeconds" label="Seconds to delay" type="number" hint="Seconds delay or inactivity timeout" :disable="!canWrite" />
               </div>
               <div v-if="['pages', 'both'].includes(form.delayType)" class="col-6">
                 <AppTextField v-model="form.delayPageViews" label="Page views to delay" type="number" :disable="!canWrite" />
               </div>
             </div>
-            <AppTextField v-model="form.sequence" label="Sequence pages allowed" hint="Comma-separated page-view numbers the overlay may show on, e.g. 1,3,5" :disable="!canWrite" />
+            <AppTextField v-model="form.sequence" label="Sequence pages allowed" hint="Sequence delay types: the ?page= numbers the overlay may show on (no ?page counts as 1), e.g. 1,3,5" :disable="!canWrite" />
             <div class="row q-col-gutter-sm">
               <div class="col-6"><AppDateField v-model="form.activeAtUtc" label="Active from" required :v="v$.activeAtUtc" /></div>
               <div class="col-6"><AppDateField v-model="form.expireAtUtc" label="Expires" /></div>

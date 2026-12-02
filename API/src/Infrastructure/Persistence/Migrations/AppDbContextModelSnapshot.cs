@@ -2018,6 +2018,13 @@ namespace HKPartsEcommerce.Infrastructure.Persistence.Migrations
                         .HasMaxLength(300)
                         .HasColumnType("nvarchar(300)");
 
+                    b.Property<string>("Location")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)")
+                        .HasDefaultValue("after_content");
+
                     b.Property<Guid>("PageId")
                         .HasColumnType("uniqueidentifier");
 
@@ -2190,6 +2197,9 @@ namespace HKPartsEcommerce.Infrastructure.Persistence.Migrations
                     b.Property<decimal>("PointsDiscountAmount")
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
+
+                    b.Property<Guid?>("ReferralLinkId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("SessionId")
                         .HasMaxLength(128)
@@ -5287,6 +5297,9 @@ namespace HKPartsEcommerce.Infrastructure.Persistence.Migrations
                     b.Property<DateTime?>("QuotedOnUtc")
                         .HasColumnType("datetime2");
 
+                    b.Property<Guid?>("ReferralLinkId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<DateTime?>("RequiredByUtc")
                         .HasColumnType("datetime2");
 
@@ -5390,6 +5403,8 @@ namespace HKPartsEcommerce.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("OrderNumber")
                         .IsUnique();
+
+                    b.HasIndex("ReferralLinkId");
 
                     b.HasIndex("ShippingAddressId");
 
@@ -7623,6 +7638,100 @@ namespace HKPartsEcommerce.Infrastructure.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("RecaptchaConfigs", (string)null);
+                });
+
+            modelBuilder.Entity("HKPartsEcommerce.Domain.Entities.ReferralLink", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Clicks")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Conversions")
+                        .HasColumnType("int");
+
+                    b.Property<Guid?>("CreatedById")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedOnUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("DiscountId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<int?>("LegacyId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("LinkType")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("ProgramName")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("RedirectTo")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
+
+                    b.Property<string>("Slug")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
+
+                    b.Property<int>("UniqueClicks")
+                        .HasColumnType("int");
+
+                    b.Property<Guid?>("UpdatedById")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("UpdatedOnUtc")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DiscountId");
+
+                    b.HasIndex("LegacyId");
+
+                    b.HasIndex("Slug")
+                        .IsUnique();
+
+                    b.ToTable("ReferralLinks", (string)null);
+                });
+
+            modelBuilder.Entity("HKPartsEcommerce.Domain.Entities.ReferralVisit", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("IpAddress")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<Guid>("ReferralLinkId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("VisitedOnUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("VisitorId")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ReferralLinkId", "VisitorId");
+
+                    b.ToTable("ReferralVisits", (string)null);
                 });
 
             modelBuilder.Entity("HKPartsEcommerce.Domain.Entities.RefreshToken", b =>
@@ -12269,6 +12378,27 @@ namespace HKPartsEcommerce.Infrastructure.Persistence.Migrations
                     b.Navigation("ProductVariant");
                 });
 
+            modelBuilder.Entity("HKPartsEcommerce.Domain.Entities.ReferralLink", b =>
+                {
+                    b.HasOne("HKPartsEcommerce.Domain.Entities.Discount", "Discount")
+                        .WithMany()
+                        .HasForeignKey("DiscountId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("Discount");
+                });
+
+            modelBuilder.Entity("HKPartsEcommerce.Domain.Entities.ReferralVisit", b =>
+                {
+                    b.HasOne("HKPartsEcommerce.Domain.Entities.ReferralLink", "ReferralLink")
+                        .WithMany("Visits")
+                        .HasForeignKey("ReferralLinkId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("ReferralLink");
+                });
+
             modelBuilder.Entity("HKPartsEcommerce.Domain.Entities.RefreshToken", b =>
                 {
                     b.HasOne("HKPartsEcommerce.Domain.Entities.User", "User")
@@ -12836,6 +12966,11 @@ namespace HKPartsEcommerce.Infrastructure.Persistence.Migrations
                     b.Navigation("InventoryLevels");
 
                     b.Navigation("TierPrices");
+                });
+
+            modelBuilder.Entity("HKPartsEcommerce.Domain.Entities.ReferralLink", b =>
+                {
+                    b.Navigation("Visits");
                 });
 
             modelBuilder.Entity("HKPartsEcommerce.Domain.Entities.Rma", b =>

@@ -78,12 +78,14 @@ export const urlTargetOptions = [
   { label: 'New window (_blank)', value: '_blank' }
 ]
 
+// PHP marketing_ctas_locations. 'left' shows on the CMS pages the CTA is linked to; 'product_left' shows in
+// the left column of category and brand pages.
 export const ctaLocationOptions = [
-  { label: 'Sidebar', value: 'sidebar' },
-  { label: 'Content top', value: 'content-top' },
-  { label: 'Content bottom', value: 'content-bottom' },
-  { label: 'Header', value: 'header' },
-  { label: 'Footer', value: 'footer' }
+  { label: 'Left column (content pages)', value: 'left' },
+  { label: 'Product left column (category & brand pages)', value: 'product_left' },
+  { label: 'Homepage top', value: 'homepage_top' },
+  { label: 'Homepage bottom', value: 'homepage_bottom' },
+  { label: 'Homepage how-it-works', value: 'homepage_how' }
 ]
 
 // Storefront templates carried over from the PHP theme (components/Widgets); free text is allowed too.
@@ -116,13 +118,45 @@ export const campaignTypeOptions = [
   { label: 'Custom', value: 'custom' }
 ]
 
+// PHP components_widget_locations: where a placed widget renders on its page.
+export const widgetLocationOptions = [
+  { label: 'After content', value: 'after_content' },
+  { label: 'Upper body', value: 'upper_body' },
+  { label: 'Middle body', value: 'middle_body' },
+  { label: 'Lower body', value: 'lower_body' }
+]
+
+// PHP resources/views/overlays/{type}/{template}.blade.php — templates available per campaign type.
+export const overlayTemplatesByType = {
+  newsletter: [
+    { label: 'Newsletter corner', value: 'newsletter-corner' },
+    { label: 'Newsletter (centered)', value: 'emailz-direct-newsletter' }
+  ],
+  'age-verify': [
+    { label: 'Age verify (over / under buttons)', value: 'age-verify' },
+    { label: 'Age check (date of birth)', value: 'age-check' }
+  ],
+  promotion: [
+    { label: 'Promotional ad', value: 'promotional-ad' },
+    { label: 'Promotional corner ad', value: 'promotional-corner-ad' },
+    { label: 'Exit survey', value: 'promotional-exit-survey' }
+  ],
+  'top-banner': [{ label: 'Banner', value: 'banner' }],
+  custom: [{ label: 'Custom', value: 'custom' }]
+}
+
 export const delayTypeOptions = [
   { label: 'No delay', value: 'none' },
   { label: 'Delay by seconds', value: 'seconds' },
   { label: 'Delay by page views', value: 'pages' },
   { label: 'Delay by seconds & page views', value: 'both' },
   { label: 'Trigger: click activated', value: 'trigger' },
-  { label: 'Trigger: hover activated', value: 'trigger_hover' }
+  { label: 'Trigger: hover activated', value: 'trigger_hover' },
+  { label: 'Scroll position', value: 'scroll' },
+  { label: 'After seconds of inactivity', value: 'inactivity' },
+  { label: 'Paged sequence (?page=)', value: 'sequence' },
+  { label: 'Paged sequence + seconds delay', value: 'sequence_delay' },
+  { label: 'Exit intent', value: 'exit' }
 ]
 
 export const targetingOptions = [
