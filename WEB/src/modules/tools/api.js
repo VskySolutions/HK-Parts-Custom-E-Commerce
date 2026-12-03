@@ -26,7 +26,8 @@ export const spamFormOptions = [
   { label: 'Account registration', value: 'register' },
   { label: 'Register at checkout', value: 'checkout-register' },
   { label: 'Product reviews', value: 'review' },
-  { label: 'Product questions', value: 'question' }
+  { label: 'Product questions', value: 'question' },
+  { label: 'Article comments (Media)', value: 'comment' }
 ]
 
 function upload (url, fields) {

@@ -979,6 +979,18 @@ namespace HKPartsEcommerce.Infrastructure.Persistence.Migrations
                         .HasMaxLength(150)
                         .HasColumnType("nvarchar(150)");
 
+                    b.Property<string>("CategoryFieldsJson")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("nvarchar(max)")
+                        .HasDefaultValue("[]");
+
+                    b.Property<string>("CategoryRelatedComponentsJson")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("nvarchar(max)")
+                        .HasDefaultValue("[]");
+
                     b.Property<Guid?>("CreatedById")
                         .HasColumnType("uniqueidentifier");
 
@@ -994,9 +1006,19 @@ namespace HKPartsEcommerce.Infrastructure.Persistence.Migrations
                     b.Property<int>("DisplayOrder")
                         .HasColumnType("int");
 
+                    b.Property<string>("ExtraFieldsJson")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("nvarchar(max)")
+                        .HasDefaultValue("[]");
+
                     b.Property<string>("FieldsJson")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("HoursTimezone")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
 
                     b.Property<bool>("IsActive")
                         .HasColumnType("bit");
@@ -1022,6 +1044,36 @@ namespace HKPartsEcommerce.Infrastructure.Persistence.Migrations
                     b.Property<bool>("OrderDescending")
                         .HasColumnType("bit");
 
+                    b.Property<Guid?>("ParentId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("RelatedComponentsJson")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("nvarchar(max)")
+                        .HasDefaultValue("[]");
+
+                    b.Property<string>("SecurityCheckName")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("SecurityCheckValue")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("SecurityDeniedMessage")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("SecurityLevel")
+                        .HasColumnType("int");
+
+                    b.Property<string>("SecurityType")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<int>("SortByCategory")
+                        .HasColumnType("int");
+
                     b.Property<Guid?>("UpdatedById")
                         .HasColumnType("uniqueidentifier");
 
@@ -1033,6 +1085,8 @@ namespace HKPartsEcommerce.Infrastructure.Persistence.Migrations
                     b.HasIndex("Alias")
                         .IsUnique()
                         .HasFilter("[Deleted] = 0");
+
+                    b.HasIndex("ParentId");
 
                     b.ToTable("CMSComponents", (string)null);
                 });
@@ -1059,6 +1113,9 @@ namespace HKPartsEcommerce.Infrastructure.Persistence.Migrations
 
                     b.Property<int>("DisplayOrder")
                         .HasColumnType("int");
+
+                    b.Property<string>("ExtraJson")
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<bool>("IsActive")
                         .HasColumnType("bit");
@@ -1088,6 +1145,68 @@ namespace HKPartsEcommerce.Infrastructure.Persistence.Migrations
                     b.ToTable("CMSComponentCategories", (string)null);
                 });
 
+            modelBuilder.Entity("HKPartsEcommerce.Domain.Entities.CMSComponentComment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Author")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("Comment")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<Guid>("ComponentId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("CreatedById")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedOnUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("Deleted")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime?>("DeletedOnUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("EntryId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("IpAddress")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<bool>("IsAdminReply")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsApproved")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid?>("ReplyToId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("UpdatedById")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("UpdatedOnUtc")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ReplyToId");
+
+                    b.HasIndex("ComponentId", "IsApproved");
+
+                    b.HasIndex("EntryId", "IsApproved");
+
+                    b.ToTable("CMSComponentComments", (string)null);
+                });
+
             modelBuilder.Entity("HKPartsEcommerce.Domain.Entities.CMSComponentEntry", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1095,6 +1214,18 @@ namespace HKPartsEcommerce.Infrastructure.Persistence.Migrations
 
                     b.Property<DateTime?>("ActiveAtUtc")
                         .HasColumnType("datetime2");
+
+                    b.Property<string>("Address1")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<string>("Address2")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<string>("Alias")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
 
                     b.Property<string>("Alt1")
                         .HasMaxLength(500)
@@ -1118,8 +1249,16 @@ namespace HKPartsEcommerce.Infrastructure.Persistence.Migrations
                     b.Property<string>("Body")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<string>("BodyHeading")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
                     b.Property<Guid?>("CategoryId")
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("City")
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
 
                     b.Property<Guid>("ComponentId")
                         .HasColumnType("uniqueidentifier");
@@ -1155,6 +1294,16 @@ namespace HKPartsEcommerce.Infrastructure.Persistence.Migrations
                     b.Property<DateTime?>("ExpireAtUtc")
                         .HasColumnType("datetime2");
 
+                    b.Property<string>("ExtraJson")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("H1Tag")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<string>("HoursJson")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("Image2Alt")
                         .HasMaxLength(300)
                         .HasColumnType("nvarchar(300)");
@@ -1175,10 +1324,21 @@ namespace HKPartsEcommerce.Infrastructure.Persistence.Migrations
                     b.Property<bool>("IsFeatured")
                         .HasColumnType("bit");
 
+                    b.Property<decimal?>("Latitude")
+                        .HasPrecision(9, 6)
+                        .HasColumnType("decimal(9,6)");
+
+                    b.Property<decimal?>("Longitude")
+                        .HasPrecision(9, 6)
+                        .HasColumnType("decimal(9,6)");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(300)
                         .HasColumnType("nvarchar(300)");
+
+                    b.Property<Guid?>("ParentEntryId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("Phone")
                         .HasMaxLength(50)
@@ -1188,12 +1348,20 @@ namespace HKPartsEcommerce.Infrastructure.Persistence.Migrations
                         .HasMaxLength(300)
                         .HasColumnType("nvarchar(300)");
 
+                    b.Property<string>("State")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.Property<string>("Subtitle")
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
 
                     b.Property<string>("Summary")
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("SummaryHeading")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
 
                     b.Property<string>("Tags")
                         .HasMaxLength(1000)
@@ -1221,6 +1389,10 @@ namespace HKPartsEcommerce.Infrastructure.Persistence.Migrations
                         .HasMaxLength(1000)
                         .HasColumnType("nvarchar(1000)");
 
+                    b.Property<string>("Zip")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
                     b.HasKey("Id");
 
                     b.HasIndex("CategoryId");
@@ -1231,7 +1403,11 @@ namespace HKPartsEcommerce.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("ImageMediaId");
 
+                    b.HasIndex("ParentEntryId");
+
                     b.HasIndex("ComponentId", "DisplayOrder");
+
+                    b.HasIndex("ComponentId", "ParentEntryId");
 
                     b.ToTable("CMSComponentEntries", (string)null);
                 });
@@ -1255,6 +1431,27 @@ namespace HKPartsEcommerce.Infrastructure.Persistence.Migrations
                         .IsUnique();
 
                     b.ToTable("CMSComponentEntryCategories", (string)null);
+                });
+
+            modelBuilder.Entity("HKPartsEcommerce.Domain.Entities.CMSComponentEntryComponentCategory", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("CategoryId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("EntryId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CategoryId");
+
+                    b.HasIndex("EntryId", "CategoryId")
+                        .IsUnique();
+
+                    b.ToTable("CMSComponentEntryComponentCategories", (string)null);
                 });
 
             modelBuilder.Entity("HKPartsEcommerce.Domain.Entities.CMSComponentEntryPage", b =>
@@ -1303,6 +1500,30 @@ namespace HKPartsEcommerce.Infrastructure.Persistence.Migrations
                         .IsUnique();
 
                     b.ToTable("CMSComponentEntryProducts", (string)null);
+                });
+
+            modelBuilder.Entity("HKPartsEcommerce.Domain.Entities.CMSComponentEntryRelation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("DisplayOrder")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("EntryId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("RelatedEntryId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RelatedEntryId");
+
+                    b.HasIndex("EntryId", "RelatedEntryId")
+                        .IsUnique();
+
+                    b.ToTable("CMSComponentEntryRelations", (string)null);
                 });
 
             modelBuilder.Entity("HKPartsEcommerce.Domain.Entities.CMSContentBlock", b =>
@@ -11158,6 +11379,16 @@ namespace HKPartsEcommerce.Infrastructure.Persistence.Migrations
                     b.Navigation("Product");
                 });
 
+            modelBuilder.Entity("HKPartsEcommerce.Domain.Entities.CMSComponent", b =>
+                {
+                    b.HasOne("HKPartsEcommerce.Domain.Entities.CMSComponent", "Parent")
+                        .WithMany()
+                        .HasForeignKey("ParentId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.Navigation("Parent");
+                });
+
             modelBuilder.Entity("HKPartsEcommerce.Domain.Entities.CMSComponentCategory", b =>
                 {
                     b.HasOne("HKPartsEcommerce.Domain.Entities.CMSComponent", "Component")
@@ -11167,6 +11398,24 @@ namespace HKPartsEcommerce.Infrastructure.Persistence.Migrations
                         .IsRequired();
 
                     b.Navigation("Component");
+                });
+
+            modelBuilder.Entity("HKPartsEcommerce.Domain.Entities.CMSComponentComment", b =>
+                {
+                    b.HasOne("HKPartsEcommerce.Domain.Entities.CMSComponentEntry", "Entry")
+                        .WithMany("Comments")
+                        .HasForeignKey("EntryId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("HKPartsEcommerce.Domain.Entities.CMSComponentComment", "ReplyTo")
+                        .WithMany()
+                        .HasForeignKey("ReplyToId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.Navigation("Entry");
+
+                    b.Navigation("ReplyTo");
                 });
 
             modelBuilder.Entity("HKPartsEcommerce.Domain.Entities.CMSComponentEntry", b =>
@@ -11197,6 +11446,11 @@ namespace HKPartsEcommerce.Infrastructure.Persistence.Migrations
                         .HasForeignKey("ImageMediaId")
                         .OnDelete(DeleteBehavior.NoAction);
 
+                    b.HasOne("HKPartsEcommerce.Domain.Entities.CMSComponentEntry", "ParentEntry")
+                        .WithMany()
+                        .HasForeignKey("ParentEntryId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
                     b.Navigation("Category");
 
                     b.Navigation("Component");
@@ -11206,6 +11460,8 @@ namespace HKPartsEcommerce.Infrastructure.Persistence.Migrations
                     b.Navigation("Image2Media");
 
                     b.Navigation("ImageMedia");
+
+                    b.Navigation("ParentEntry");
                 });
 
             modelBuilder.Entity("HKPartsEcommerce.Domain.Entities.CMSComponentEntryCategory", b =>
@@ -11218,6 +11474,25 @@ namespace HKPartsEcommerce.Infrastructure.Persistence.Migrations
 
                     b.HasOne("HKPartsEcommerce.Domain.Entities.CMSComponentEntry", "Entry")
                         .WithMany("ProductCategories")
+                        .HasForeignKey("EntryId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Category");
+
+                    b.Navigation("Entry");
+                });
+
+            modelBuilder.Entity("HKPartsEcommerce.Domain.Entities.CMSComponentEntryComponentCategory", b =>
+                {
+                    b.HasOne("HKPartsEcommerce.Domain.Entities.CMSComponentCategory", "Category")
+                        .WithMany()
+                        .HasForeignKey("CategoryId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("HKPartsEcommerce.Domain.Entities.CMSComponentEntry", "Entry")
+                        .WithMany("ComponentCategories")
                         .HasForeignKey("EntryId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
@@ -11263,6 +11538,25 @@ namespace HKPartsEcommerce.Infrastructure.Persistence.Migrations
                     b.Navigation("Entry");
 
                     b.Navigation("Product");
+                });
+
+            modelBuilder.Entity("HKPartsEcommerce.Domain.Entities.CMSComponentEntryRelation", b =>
+                {
+                    b.HasOne("HKPartsEcommerce.Domain.Entities.CMSComponentEntry", "Entry")
+                        .WithMany("Relations")
+                        .HasForeignKey("EntryId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("HKPartsEcommerce.Domain.Entities.CMSComponentEntry", "RelatedEntry")
+                        .WithMany()
+                        .HasForeignKey("RelatedEntryId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.Navigation("Entry");
+
+                    b.Navigation("RelatedEntry");
                 });
 
             modelBuilder.Entity("HKPartsEcommerce.Domain.Entities.CMSContentBlock", b =>
@@ -12775,11 +13069,17 @@ namespace HKPartsEcommerce.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("HKPartsEcommerce.Domain.Entities.CMSComponentEntry", b =>
                 {
+                    b.Navigation("Comments");
+
+                    b.Navigation("ComponentCategories");
+
                     b.Navigation("Pages");
 
                     b.Navigation("ProductCategories");
 
                     b.Navigation("Products");
+
+                    b.Navigation("Relations");
                 });
 
             modelBuilder.Entity("HKPartsEcommerce.Domain.Entities.CMSCta", b =>

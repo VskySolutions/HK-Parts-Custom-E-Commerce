@@ -99,6 +99,15 @@ public class CMSComponentConfiguration : IEntityTypeConfiguration<CMSComponent>
         b.Property(x => x.MenuIcon).HasMaxLength(100);
         b.Property(x => x.FieldsJson).IsRequired();
         b.Property(x => x.OrderBy).HasMaxLength(20).IsRequired();
+        b.Property(x => x.HoursTimezone).HasMaxLength(64);
+        b.Property(x => x.ExtraFieldsJson).IsRequired().HasDefaultValue("[]");
+        b.Property(x => x.CategoryFieldsJson).IsRequired().HasDefaultValue("[]");
+        b.Property(x => x.RelatedComponentsJson).IsRequired().HasDefaultValue("[]");
+        b.Property(x => x.CategoryRelatedComponentsJson).IsRequired().HasDefaultValue("[]");
+        b.Property(x => x.SecurityType).HasMaxLength(20);
+        b.Property(x => x.SecurityCheckName).HasMaxLength(200);
+        b.Property(x => x.SecurityCheckValue).HasMaxLength(500);
+        b.HasOne(x => x.Parent).WithMany().HasForeignKey(x => x.ParentId).OnDelete(DeleteBehavior.NoAction);
         b.HasIndex(x => x.Alias).IsUnique().HasFilter("[Deleted] = 0");
         b.HasQueryFilter(x => !x.Deleted);
     }
@@ -140,8 +149,21 @@ public class CMSComponentEntryConfiguration : IEntityTypeConfiguration<CMSCompon
         b.Property(x => x.Alt3).HasMaxLength(500);
         b.Property(x => x.Alt4).HasMaxLength(500);
         b.Property(x => x.Tags).HasMaxLength(1000);
+        b.Property(x => x.Alias).HasMaxLength(300);
+        b.Property(x => x.H1Tag).HasMaxLength(300);
+        b.Property(x => x.SummaryHeading).HasMaxLength(300);
+        b.Property(x => x.BodyHeading).HasMaxLength(300);
+        b.Property(x => x.Address1).HasMaxLength(300);
+        b.Property(x => x.Address2).HasMaxLength(300);
+        b.Property(x => x.City).HasMaxLength(150);
+        b.Property(x => x.State).HasMaxLength(100);
+        b.Property(x => x.Zip).HasMaxLength(20);
+        b.Property(x => x.Latitude).HasPrecision(9, 6);
+        b.Property(x => x.Longitude).HasPrecision(9, 6);
 
         b.HasOne(x => x.Component).WithMany(c => c.Entries).HasForeignKey(x => x.ComponentId).OnDelete(DeleteBehavior.Cascade);
+        b.HasOne(x => x.ParentEntry).WithMany().HasForeignKey(x => x.ParentEntryId).OnDelete(DeleteBehavior.NoAction);
+        b.HasIndex(x => new { x.ComponentId, x.ParentEntryId });
         b.HasOne(x => x.Category).WithMany().HasForeignKey(x => x.CategoryId).OnDelete(DeleteBehavior.NoAction);
         LayoutConfig.MediaRef(b, x => x.ImageMedia, x => x.ImageMediaId);
         LayoutConfig.MediaRef(b, x => x.Image2Media, x => x.Image2MediaId);
@@ -149,6 +171,20 @@ public class CMSComponentEntryConfiguration : IEntityTypeConfiguration<CMSCompon
 
         b.HasIndex(x => new { x.ComponentId, x.DisplayOrder });
         b.HasQueryFilter(x => !x.Deleted);
+    }
+}
+
+public class CMSComponentEntryRelationConfiguration : IEntityTypeConfiguration<CMSComponentEntryRelation>
+{
+    public void Configure(EntityTypeBuilder<CMSComponentEntryRelation> b)
+    {
+        b.ToTable("CMSComponentEntryRelations");
+        b.HasKey(x => x.Id);
+        b.HasOne(x => x.Entry).WithMany(e => e.Relations).HasForeignKey(x => x.EntryId).OnDelete(DeleteBehavior.Cascade);
+        // Second FK to the same table → NoAction (no multiple cascade paths).
+        b.HasOne(x => x.RelatedEntry).WithMany().HasForeignKey(x => x.RelatedEntryId).OnDelete(DeleteBehavior.NoAction);
+        b.HasIndex(x => new { x.EntryId, x.RelatedEntryId }).IsUnique();
+        b.HasIndex(x => x.RelatedEntryId);
     }
 }
 
@@ -187,6 +223,36 @@ public class CMSComponentEntryPageConfiguration : IEntityTypeConfiguration<CMSCo
         b.HasOne(x => x.Page).WithMany().HasForeignKey(x => x.PageId).OnDelete(DeleteBehavior.NoAction);
         b.HasIndex(x => new { x.EntryId, x.PageId }).IsUnique();
         b.HasIndex(x => new { x.PageId, x.DisplayOrder });
+    }
+}
+
+public class CMSComponentEntryComponentCategoryConfiguration : IEntityTypeConfiguration<CMSComponentEntryComponentCategory>
+{
+    public void Configure(EntityTypeBuilder<CMSComponentEntryComponentCategory> b)
+    {
+        b.ToTable("CMSComponentEntryComponentCategories");
+        b.HasKey(x => x.Id);
+        b.HasOne(x => x.Entry).WithMany(e => e.ComponentCategories).HasForeignKey(x => x.EntryId).OnDelete(DeleteBehavior.Cascade);
+        b.HasOne(x => x.Category).WithMany().HasForeignKey(x => x.CategoryId).OnDelete(DeleteBehavior.NoAction);
+        b.HasIndex(x => new { x.EntryId, x.CategoryId }).IsUnique();
+        b.HasIndex(x => x.CategoryId);
+    }
+}
+
+public class CMSComponentCommentConfiguration : IEntityTypeConfiguration<CMSComponentComment>
+{
+    public void Configure(EntityTypeBuilder<CMSComponentComment> b)
+    {
+        b.ToTable("CMSComponentComments");
+        b.HasKey(x => x.Id);
+        b.Property(x => x.Author).HasMaxLength(200).IsRequired();
+        b.Property(x => x.Comment).IsRequired();
+        b.Property(x => x.IpAddress).HasMaxLength(64);
+        b.HasOne(x => x.Entry).WithMany(e => e.Comments).HasForeignKey(x => x.EntryId).OnDelete(DeleteBehavior.Cascade);
+        b.HasOne(x => x.ReplyTo).WithMany().HasForeignKey(x => x.ReplyToId).OnDelete(DeleteBehavior.NoAction);
+        b.HasIndex(x => new { x.EntryId, x.IsApproved });
+        b.HasIndex(x => new { x.ComponentId, x.IsApproved });
+        b.HasQueryFilter(x => !x.Deleted);
     }
 }
 

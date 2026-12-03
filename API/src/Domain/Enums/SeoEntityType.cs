@@ -14,4 +14,5 @@ public enum SeoEntityType
     BlogPost = 5,
     ProductTag = 6,
     ProductCollection = 7,
+    ComponentEntry = 8,
 }

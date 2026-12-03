@@ -22,8 +22,9 @@ public static class SpamForms
     public const string CheckoutRegister = "checkout-register";
     public const string Review = "review";
     public const string Question = "question";
+    public const string Comment = "comment";
 
-    public static readonly string[] All = { ContactUs, Register, CheckoutRegister, Review, Question };
+    public static readonly string[] All = { ContactUs, Register, CheckoutRegister, Review, Question, Comment };
 }
 
 /// <summary>Resolved settings (the API key decrypted) for the filter itself.</summary>

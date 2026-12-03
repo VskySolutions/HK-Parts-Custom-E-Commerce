@@ -35,13 +35,27 @@ public class StorefrontLayoutController : ApiControllerBase
     [HttpGet("components/{alias}/entries")]
     public async Task<ActionResult<IReadOnlyList<CmsComponentEntryPublicDto>>> ComponentEntries(string alias,
         [FromQuery] string? categorySlug = null, [FromQuery] bool? featuredOnly = null, [FromQuery] string? pageSlug = null,
-        [FromQuery] Guid? productCategoryId = null, [FromQuery] int limit = 50)
-        => Ok(await Mediator.Send(new GetPublicCmsComponentEntriesQuery(alias, categorySlug, featuredOnly, pageSlug, productCategoryId, limit)));
+        [FromQuery] Guid? productCategoryId = null, [FromQuery] int limit = 50, [FromQuery] Guid? parentEntryId = null)
+        => Ok(await Mediator.Send(new GetPublicCmsComponentEntriesQuery(alias, categorySlug, featuredOnly, pageSlug, productCategoryId, limit, ParentEntryId: parentEntryId)));
 
     /// <summary>One live entry by slug, e.g. a Media Center article: <c>/components/media/entries/by-slug/{slug}</c>.</summary>
     [HttpGet("components/{alias}/entries/by-slug/{slug}")]
     public async Task<ActionResult<CmsComponentEntryPublicDto>> ComponentEntry(string alias, string slug)
         => Ok(await Mediator.Send(new GetPublicCmsComponentEntryQuery(alias, slug)));
+
+    /// <summary>Approved comments of an entry (components with comments switched on, e.g. Media articles).</summary>
+    [HttpGet("components/{alias}/entries/by-slug/{slug}/comments")]
+    public async Task<ActionResult<IReadOnlyList<CmsCommentPublicDto>>> EntryComments(string alias, string slug)
+        => Ok(await Mediator.Send(new GetPublicEntryCommentsQuery(alias, slug)));
+
+    /// <summary>Posts a visitor comment; it shows once an admin approves it.</summary>
+    [HttpPost("components/{alias}/entries/by-slug/{slug}/comments")]
+    public async Task<IActionResult> PostEntryComment(string alias, string slug, [FromBody] PostEntryCommentRequest body)
+    {
+        await Mediator.Send(new PostPublicEntryCommentCommand(alias, slug, body.Author, body.Comment, body.Email,
+            HttpContext.Connection.RemoteIpAddress?.ToString()));
+        return NoContent();
+    }
 
     /// <summary>Active categories of a component (Media Center category nav).</summary>
     [HttpGet("components/{alias}/categories")]
@@ -51,6 +65,14 @@ public class StorefrontLayoutController : ApiControllerBase
     [HttpGet("widgets")]
     public async Task<ActionResult<IReadOnlyList<CmsWidgetPublicDto>>> Widgets([FromQuery] string pageSlug)
         => Ok(await Mediator.Send(new GetPublicCmsWidgetsQuery(pageSlug)));
+
+    /// <summary>The first active widget with this template (category pages: testimonials / features). 204 when none.</summary>
+    [HttpGet("widgets/by-template/{template}")]
+    public async Task<IActionResult> WidgetByTemplate(string template)
+    {
+        var widget = await Mediator.Send(new GetPublicCmsWidgetByTemplateQuery(template));
+        return widget is null ? NoContent() : Ok(widget);
+    }
 
     /// <summary>Overlay campaigns for the current page. Signed-in state comes from the shopper's token, if any.</summary>
     [HttpGet("overlays")]
@@ -72,3 +94,5 @@ public class StorefrontLayoutController : ApiControllerBase
         return NoContent();
     }
 }
+
+public record PostEntryCommentRequest(string Author, string Comment, string? Email = null);

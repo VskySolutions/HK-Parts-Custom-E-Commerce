@@ -87,3 +87,11 @@ internal sealed class FakeCurrentUser : ICurrentUserService
     public string? CorrelationId => null;
     public string? IpAddress => null;
 }
+
+/// <summary>Visitor cookies for component-security tests (empty by default).</summary>
+internal sealed class FakeRequestCookies : IRequestCookies
+{
+    public FakeRequestCookies(params (string Name, string Value)[] cookies)
+        => All = cookies.ToDictionary(c => c.Name, c => c.Value);
+    public IReadOnlyDictionary<string, string> All { get; }
+}

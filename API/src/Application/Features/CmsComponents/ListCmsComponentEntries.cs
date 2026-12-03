@@ -17,7 +17,8 @@ public record ListCmsComponentEntriesQuery(
     Guid? CategoryId = null,
     bool? IsActive = null,
     bool? IsFeatured = null,
-    Guid? PageId = null) : IRequest<PaginatedList<CmsComponentEntryDto>>;
+    Guid? PageId = null,
+    Guid? ParentEntryId = null) : IRequest<PaginatedList<CmsComponentEntryDto>>;
 
 public class ListCmsComponentEntriesQueryHandler : IRequestHandler<ListCmsComponentEntriesQuery, PaginatedList<CmsComponentEntryDto>>
 {
@@ -30,16 +31,21 @@ public class ListCmsComponentEntriesQueryHandler : IRequestHandler<ListCmsCompon
         if (!string.IsNullOrWhiteSpace(request.Search))
         {
             var term = request.Search.Trim();
-            q = q.Where(e => e.Name.Contains(term) || (e.Subtitle != null && e.Subtitle.Contains(term)) || (e.Tags != null && e.Tags.Contains(term)));
+            q = q.Where(e => e.Name.Contains(term) || (e.Subtitle != null && e.Subtitle.Contains(term)) || (e.Tags != null && e.Tags.Contains(term)) || (e.Alias != null && e.Alias.Contains(term)));
         }
-        if (request.CategoryId.HasValue) q = q.Where(e => e.CategoryId == request.CategoryId);
+        if (request.CategoryId.HasValue) q = q.Where(e => e.ComponentCategories.Any(c => c.CategoryId == request.CategoryId));
         if (request.IsActive.HasValue) q = q.Where(e => e.IsActive == request.IsActive.Value);
         if (request.IsFeatured.HasValue) q = q.Where(e => e.IsFeatured == request.IsFeatured.Value);
         if (request.PageId.HasValue) q = q.Where(e => e.Pages.Any(p => p.PageId == request.PageId));
+        // Sub-component entries are listed per parent entry (PHP listing_entry/{alias}/{parent}).
+        if (request.ParentEntryId.HasValue) q = q.Where(e => e.ParentEntryId == request.ParentEntryId);
 
         var ordered = q.OrderBy(e => e.DisplayOrder).ThenBy(e => e.Name);
         var page = await PaginatedList<CMSComponentEntry>.CreateAsync(ordered, request.Page, request.PageSize, ct);
-        return new PaginatedList<CmsComponentEntryDto>(page.Items.Select(CmsComponentEntryDto.From).ToList(), page.TotalCount, page.PageNumber, page.PageSize);
+        var items = page.Items.Select(CmsComponentEntryDto.From).ToList();
+        await CommentCounts.FillAsync(_db, items, ct);
+        await ComponentQuery.FillUploadsAsync(_db, items, ct);
+        return new PaginatedList<CmsComponentEntryDto>(items, page.TotalCount, page.PageNumber, page.PageSize);
     }
 }
 

@@ -22,13 +22,16 @@ public class DeleteCmsComponentCommandHandler : IRequestHandler<DeleteCmsCompone
         var e = await _db.CMSComponents.FirstOrDefaultAsync(c => c.Id == request.Id, ct);
         if (e is null) return;
 
-        var entries = await _db.CMSComponentEntries.Where(x => x.ComponentId == e.Id).ToListAsync(ct);
-        var categories = await _db.CMSComponentCategories.Where(x => x.ComponentId == e.Id).ToListAsync(ct);
+        // PHP deleted the sub-components with their parent; do the same (one level deep is all PHP built).
+        var ids = await _db.CMSComponents.Where(c => c.Id == e.Id || c.ParentId == e.Id).Select(c => c.Id).ToListAsync(ct);
+        var components = await _db.CMSComponents.Where(c => ids.Contains(c.Id)).ToListAsync(ct);
+        var entries = await _db.CMSComponentEntries.Where(x => ids.Contains(x.ComponentId)).ToListAsync(ct);
+        var categories = await _db.CMSComponentCategories.Where(x => ids.Contains(x.ComponentId)).ToListAsync(ct);
         _db.CMSComponentEntries.RemoveRange(entries);
         _db.CMSComponentCategories.RemoveRange(categories);
-        _db.CMSComponents.Remove(e);
+        _db.CMSComponents.RemoveRange(components);
 
-        var widgets = await _db.CMSWidgets.Where(w => w.ComponentId == e.Id).ToListAsync(ct);
+        var widgets = await _db.CMSWidgets.Where(w => w.ComponentId != null && ids.Contains(w.ComponentId.Value)).ToListAsync(ct);
         foreach (var w in widgets) w.ComponentId = null;
 
         await _db.SaveChangesAsync(ct);

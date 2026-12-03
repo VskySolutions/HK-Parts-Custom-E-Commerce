@@ -10,7 +10,12 @@
         </span>
         FFL Shipping Information
       </div>
-      <div class="text-body2 text-grey-8 q-mb-md" style="white-space: pre-line">{{ state.introText }}</div>
+      <!-- Layout → Blocks "ffl-shipping-text" (PHP checkout); the FFL settings intro text when the block is absent. -->
+      <div class="text-body2 text-grey-8 q-mb-md">
+        <CmsBlock alias="ffl-shipping-text">
+          <div style="white-space: pre-line">{{ state.introText }}</div>
+        </CmsBlock>
+      </div>
 
       <q-banner v-if="state.notice" dense class="bg-orange-1 text-orange-10 rounded-borders q-mb-md">
         <template #avatar><q-icon name="o_info" color="orange-10" /></template>
@@ -136,6 +141,7 @@
 <script setup>
 import { ref, computed, watch, onMounted, nextTick } from 'vue'
 import { fflApi } from 'modules/storefront/api'
+import CmsBlock from 'modules/storefront/components/layout/CmsBlock.vue'
 import { getApiErrorMessage } from 'services/api'
 
 const props = defineProps({

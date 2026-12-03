@@ -7,6 +7,7 @@
       </div>
       <transition name="cms-w-fade" mode="out-in">
         <div :key="current.id" class="cms-w-testimonials__slide">
+          <h3 v-if="current.bodyHeading" class="cms-w-testimonials__heading">{{ current.bodyHeading }}</h3>
           <CmsHtml :html="current.body || current.summary" class="cms-w-testimonials__body" />
           <div class="cms-w-testimonials__name">- <strong>{{ current.name }}</strong></div>
         </div>
@@ -55,6 +56,7 @@ onBeforeUnmount(() => clearInterval(timer))
 .cms-w-testimonials__inner { position: relative; max-width: 860px; }
 .cms-w-testimonials__stars { color: #f5b301; margin-bottom: 14px; }
 .cms-w-testimonials__body { font-size: 20px; line-height: 1.5; :deep(p) { margin: 0; } :deep(br) { display: none; } }
+.cms-w-testimonials__heading { font-size: 20px; font-weight: 700; margin: 0 0 10px; color: inherit; }
 .cms-w-testimonials__name { margin-top: 14px; font-size: 15px; }
 .cms-w-testimonials__dots {
   margin-top: 18px; display: flex; justify-content: center; gap: 8px;

@@ -20,7 +20,7 @@
 
     <AppTextField v-model="form.metaKeywords" label="Meta keywords" placeholder="Comma-separated keywords" hint="Minor impact on modern search engines" :v="v$.metaKeywords" :disable="disable" maxlength="500" />
 
-    <AppTextField v-model="form.h1" label="H1 tag" :placeholder="`Defaults to the ${fallbackLabel}`" :v="v$.h1" :disable="disable" maxlength="300" />
+    <AppTextField v-if="!hideH1" v-model="form.h1" label="H1 tag" :placeholder="`Defaults to the ${fallbackLabel}`" :v="v$.h1" :disable="disable" maxlength="300" />
 
     <AppTextField v-model="form.canonicalUrl" label="Canonical URL" placeholder="https://…" hint="Optional — the preferred URL when this content is reachable at several addresses" :v="v$.canonicalUrl" :disable="disable" maxlength="500" />
 
@@ -77,7 +77,9 @@ const props = defineProps({
   fallbackDescription: { type: String, default: '' },
   fallbackLabel: { type: String, default: 'name' },
   disable: { type: Boolean, default: false },
-  runSave: { type: Function, default: null }
+  runSave: { type: Function, default: null },
+  // The host page edits the H1 itself (e.g. Layout component entries keep it in their Content tab).
+  hideH1: { type: Boolean, default: false }
 })
 
 const notify = useNotify()

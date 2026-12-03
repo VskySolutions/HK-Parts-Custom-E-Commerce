@@ -218,6 +218,9 @@ public interface IApplicationDbContext
     DbSet<CMSComponentEntryProduct> CMSComponentEntryProducts { get; }
     DbSet<CMSComponentEntryCategory> CMSComponentEntryCategories { get; }
     DbSet<CMSComponentEntryPage> CMSComponentEntryPages { get; }
+    DbSet<CMSComponentEntryComponentCategory> CMSComponentEntryComponentCategories { get; }
+    DbSet<CMSComponentEntryRelation> CMSComponentEntryRelations { get; }
+    DbSet<CMSComponentComment> CMSComponentComments { get; }
     DbSet<CMSWidget> CMSWidgets { get; }
     DbSet<CMSWidgetPage> CMSWidgetPages { get; }
     DbSet<OverlayCampaign> OverlayCampaigns { get; }

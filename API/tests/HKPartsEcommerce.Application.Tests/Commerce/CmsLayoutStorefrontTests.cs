@@ -72,7 +72,7 @@ public class CmsLayoutStorefrontTests : CatalogTestBase
 
         using (var db = NewContext())
         {
-            var handler = new GetPublicCmsComponentEntryQueryHandler(db, new FixedClock(Now));
+            var handler = new GetPublicCmsComponentEntryQueryHandler(db, new FixedClock(Now), new FakeRequestCookies());
             var entry = await handler.Handle(new GetPublicCmsComponentEntryQuery("media", "vp9-update"), CancellationToken.None);
             Assert.Equal("VP9 Update", entry.Name);
             Assert.Equal("blog", entry.CategorySlug);

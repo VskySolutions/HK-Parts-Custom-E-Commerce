@@ -1855,8 +1855,9 @@ async function loadManufacturers () {
 
 async function loadCustomFields () {
   try {
-    const items = await productCustomFieldApi.list({ isActive: true })
-    customFields.value = Array.isArray(items) ? items : []
+    // The endpoint is paginated; pageSize 0 = all rows (default order: display order, then name).
+    const result = await productCustomFieldApi.list({ isActive: true, page: 1, pageSize: 0 })
+    customFields.value = Array.isArray(result) ? result : result?.items || []
   } catch (err) { customFields.value = [] }
 }
 

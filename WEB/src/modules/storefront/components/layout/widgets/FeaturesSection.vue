@@ -10,6 +10,7 @@
             <div class="cms-w-features__icon"><q-icon :name="faIcon(f.alt1) || 'o_check_circle'" size="34px" /></div>
             <div class="col">
               <h4 class="cms-w-features__title">{{ f.name }}</h4>
+              <div v-if="f.summaryHeading" class="text-weight-bold q-mb-xs">{{ f.summaryHeading }}</div>
               <CmsHtml :html="f.summary" />
             </div>
           </div>

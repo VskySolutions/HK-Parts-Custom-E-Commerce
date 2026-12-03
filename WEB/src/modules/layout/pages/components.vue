@@ -25,6 +25,7 @@
         <q-td :props="cell">
           <q-icon :name="cell.row.menuIcon || 'o_widgets'" size="18px" class="q-mr-sm text-grey-7" />
           <a class="text-primary cursor-pointer text-weight-medium" @click="open(cell.row)">{{ cell.row.name }}</a>
+          <div v-if="cell.row.parentName" class="text-caption text-grey-6">Sub-component of {{ cell.row.parentName }}</div>
         </q-td>
       </template>
       <template #body-cell-alias="cell">
@@ -43,7 +44,7 @@
           <q-btn flat round dense size="sm" icon="o_arrow_upward" :disable="indexOf(row) === 0" @click="move(row, -1)" />
           <q-btn flat round dense size="sm" icon="o_arrow_downward" :disable="indexOf(row) === rows.length - 1" @click="move(row, 1)" />
         </template>
-        <q-btn flat round dense icon="o_list" @click="router.push({ name: 'layout-entries', params: { alias: row.alias } })"><q-tooltip>Entries</q-tooltip></q-btn>
+        <q-btn v-if="!row.parentId" flat round dense icon="o_list" @click="router.push({ name: 'layout-entries', params: { alias: row.alias } })"><q-tooltip>Entries</q-tooltip></q-btn>
         <q-btn flat round dense icon="o_tune" @click="open(row)"><q-tooltip>Fields & settings</q-tooltip></q-btn>
         <q-btn v-if="canWrite" flat round dense icon="o_delete" color="negative" @click="onDelete(row)"><q-tooltip>Delete</q-tooltip></q-btn>
       </template>

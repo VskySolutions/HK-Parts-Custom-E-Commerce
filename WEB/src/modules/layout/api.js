@@ -33,6 +33,8 @@ export const componentApi = {
   list (params = {}) { return api.get(COMPONENTS, { params }).then(unwrap) },
   menu () { return api.get(`${COMPONENTS}/menu`).then(unwrap) },
   fieldCatalog () { return api.get(`${COMPONENTS}/field-catalog`).then(unwrap) },
+  // { entry: [{ key, type, label }], category: [...] } — Extra Fields / Extra Category Fields slots
+  extraFieldCatalog () { return api.get(`${COMPONENTS}/extra-field-catalog`).then(unwrap) },
   get (id) { return api.get(`${COMPONENTS}/${id}`).then(unwrap) },
   getByAlias (alias) { return api.get(`${COMPONENTS}/by-alias/${encodeURIComponent(alias)}`).then(unwrap) },
   create (payload) { return api.post(COMPONENTS, payload).then(unwrap) },
@@ -59,7 +61,37 @@ export const componentEntryApi = {
   remove (componentId, id) { return api.delete(`${COMPONENTS}/${componentId}/entries/${id}`).then(unwrap) },
   reorder (componentId, orderedIds, pageId = null) {
     return api.put(`${COMPONENTS}/${componentId}/entries/reorder`, { orderedIds, pageId }).then(unwrap)
+  },
+  // PHP listing "Select Action…": action = 'delete' | 'active' | 'inactive'
+  bulk (componentId, ids, action) { return api.post(`${COMPONENTS}/${componentId}/entries/bulk`, { ids, action }).then(unwrap) },
+  // PHP "Upload Multiple": fileType = 'images' | 'documents'; mediaIds come from uploadMediaFile()
+  multiUpload (componentId, fileType, mediaIds, parentEntryId = null) {
+    return api.post(`${COMPONENTS}/${componentId}/entries/multi-upload`, { fileType, mediaIds, parentEntryId }).then(unwrap)
+  },
+  exportFields (componentId) { return api.get(`${COMPONENTS}/${componentId}/export-fields`).then(unwrap) },
+  // Downloads the CSV (PHP components/export).
+  async exportCsv (componentId, fields, fullUrls) {
+    const res = await api.get(`${COMPONENTS}/${componentId}/entries/export.csv`, {
+      params: { fields, fullUrls }, paramsSerializer: qsSerializer, responseType: 'blob'
+    })
+    const name = /filename="?([^";]+)"?/i.exec(res.headers?.['content-disposition'] || '')?.[1] || 'export.csv'
+    const url = URL.createObjectURL(res.data)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = name
+    link.click()
+    URL.revokeObjectURL(url)
   }
+}
+
+// ---- Entry comments (PHP components comments / all-comments) ---------------
+export const componentCommentApi = {
+  list (componentId, params = {}) {
+    return api.get(`${COMPONENTS}/${componentId}/comments`, { params, paramsSerializer: qsSerializer }).then(unwrap)
+  },
+  setApproved (componentId, id, isApproved) { return api.put(`${COMPONENTS}/${componentId}/comments/${id}/approval`, { isApproved }).then(unwrap) },
+  reply (componentId, id, author, comment) { return api.post(`${COMPONENTS}/${componentId}/comments/${id}/reply`, { author, comment }).then(unwrap) },
+  remove (componentId, id) { return api.delete(`${COMPONENTS}/${componentId}/comments/${id}`).then(unwrap) }
 }
 
 // ---- Overlays inside a campaign --------------------------------------------
@@ -97,12 +129,89 @@ export const widgetTemplateOptions = [
   { label: 'Page related products', value: 'page-related-products' }
 ]
 
+// PHP components.order_by: Sort / Name / Date / Created / Active / Subtitle
 export const entryOrderOptions = [
-  { label: 'Manual order', value: 'sort' },
+  { label: 'Sort (manual order)', value: 'sort' },
   { label: 'Name', value: 'name' },
   { label: 'Date', value: 'date' },
-  { label: 'Date created', value: 'created' }
+  { label: 'Created', value: 'created' },
+  { label: 'Active date', value: 'active' },
+  { label: 'Subtitle', value: 'subtitle' }
 ]
+
+export const orderDirectionOptions = [
+  { label: 'Ascending', value: false },
+  { label: 'Descending', value: true }
+]
+
+export const yesNoOptions = [
+  { label: 'Yes', value: true },
+  { label: 'No', value: false }
+]
+
+// PHP CoreHelper::getUnitedStatesTimezones (entry hours are entered in this zone).
+export const hoursTimezoneOptions = [
+  { label: 'Eastern Time', value: 'America/New_York' },
+  { label: 'Central Time', value: 'America/Chicago' },
+  { label: 'Mountain Time', value: 'America/Denver' },
+  { label: 'Mountain Time (no DST)', value: 'America/Phoenix' },
+  { label: 'Pacific Time', value: 'America/Los_Angeles' },
+  { label: 'Alaska Time', value: 'America/Anchorage' },
+  { label: 'Hawaii-Aleutian', value: 'America/Adak' },
+  { label: 'Hawaii-Aleutian Time (no DST)', value: 'Pacific/Honolulu' }
+]
+
+export const categorySortOptions = [
+  { label: 'No category sort', value: 0 },
+  { label: 'Sort entries by category', value: 1 },
+  { label: 'Sort categories by entry', value: 2 }
+]
+
+export const securityLevelOptions = [
+  { label: 'None', value: 0 },
+  { label: 'All entries', value: 1 },
+  { label: 'Images/Files only', value: 2 }
+]
+
+export const securityTypeOptions = [
+  { label: 'Cookie', value: 'cookie' },
+  { label: 'Session', value: 'session' }
+]
+
+export const selectTypeOptions = [
+  { label: 'Dropdown', value: 'dropdown' },
+  { label: 'Checkboxes', value: 'checkboxes' }
+]
+
+// Extra-field groups in PHP tab order (Text Fields, WYSIWYGs, Yes/No Selects, Custom Selects, Upload Fields, Plain Text Areas).
+export const extraFieldGroups = [
+  { type: 'text', title: 'Text fields', add: 'Add text field' },
+  { type: 'wysiwyg', title: 'WYSIWYGs', add: 'Add WYSIWYG' },
+  { type: 'yesno', title: 'Yes/No selects', add: 'Add Yes/No' },
+  { type: 'select', title: 'Custom selects', add: 'Add select' },
+  { type: 'upload', title: 'Upload fields', add: 'Add upload' },
+  { type: 'textarea', title: 'Plain text areas', add: 'Add text area' }
+]
+
+export const weekDays = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday']
+
+// PHP select options "VALUE, LABEL | VALUE, LABEL" → [{ label, value }]
+export function parseSelectOptions (text) {
+  return String(text || '').split('|').map((o) => o.trim()).filter(Boolean).map((o) => {
+    const i = o.indexOf(',')
+    return i < 0 ? { value: o, label: o } : { value: o.slice(0, i).trim(), label: o.slice(i + 1).trim() }
+  }).filter((o) => o.value)
+}
+
+// Two-step media upload (prepare → commit), same flow AppFileUpload uses; resolves { mediaId, publicUrl }.
+export async function uploadMediaFile (file) {
+  const form = new FormData()
+  form.append('file', file)
+  const draft = await api.post('/api/admin/media/prepare', form).then(unwrap)
+  return api.post('/api/admin/media', {
+    tempId: draft.tempId, seoFileName: draft.suggestedSeoFileName, altText: null, title: null, caption: null, description: null
+  }).then(unwrap)
+}
 
 export const widgetOrderOptions = [
   { label: 'Component default', value: '' },

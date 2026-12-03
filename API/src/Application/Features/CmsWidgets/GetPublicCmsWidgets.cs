@@ -104,3 +104,67 @@ public class GetPublicCmsWidgetsQueryHandler : IRequestHandler<GetPublicCmsWidge
         return result;
     }
 }
+
+/// <summary>
+/// Storefront: the first active widget with this template, outside any CMS page — for spots where the PHP theme
+/// included a widget directly (category pages: "testimonials-full-fader", or "features-section" on the All
+/// category). Null when there is none.
+/// </summary>
+public record GetPublicCmsWidgetByTemplateQuery(string Template) : IRequest<CmsWidgetPublicDto?>;
+
+public class GetPublicCmsWidgetByTemplateQueryHandler : IRequestHandler<GetPublicCmsWidgetByTemplateQuery, CmsWidgetPublicDto?>
+{
+    private readonly IApplicationDbContext _db;
+    private readonly ISender _mediator;
+
+    public GetPublicCmsWidgetByTemplateQueryHandler(IApplicationDbContext db, ISender mediator)
+    {
+        _db = db;
+        _mediator = mediator;
+    }
+
+    public async Task<CmsWidgetPublicDto?> Handle(GetPublicCmsWidgetByTemplateQuery request, CancellationToken ct)
+    {
+        var template = (request.Template ?? string.Empty).Trim();
+        if (template.Length == 0) return null;
+
+        var w = await _db.CMSWidgets.AsNoTracking()
+            .Include(x => x.Component).Include(x => x.ImageMedia).Include(x => x.Image2Media)
+            .Where(x => x.Template == template && x.IsActive)
+            .OrderBy(x => x.DisplayOrder).ThenBy(x => x.Name)
+            .FirstOrDefaultAsync(ct);
+        if (w is null) return null;
+
+        IReadOnlyList<CmsComponentEntryPublicDto> entries = Array.Empty<CmsComponentEntryPublicDto>();
+        if (w.Component is { IsActive: true } comp)
+        {
+            entries = await _mediator.Send(new GetPublicCmsComponentEntriesQuery(
+                comp.Alias,
+                FeaturedOnly: w.FeaturedOnly ? true : null,
+                Limit: w.Limit,
+                OrderBy: w.OrderBy,
+                OrderDescending: string.IsNullOrEmpty(w.OrderBy) ? null : w.OrderDescending), ct);
+        }
+
+        return new CmsWidgetPublicDto
+        {
+            Id = w.Id,
+            Name = w.Name,
+            Template = w.Template,
+            ComponentAlias = w.Component?.Alias,
+            Location = "after_content",
+            Heading = w.Title ?? w.Name,
+            Summary = w.Summary,
+            Body = w.Body,
+            CssClass = w.CssClass ?? string.Empty,
+            ImageUrl = w.ImageMedia?.Url,
+            ImageAlt = w.ImageAlt,
+            Image2Url = w.Image2Media?.Url,
+            Image2Alt = w.Image2Alt,
+            Embed = w.Embed,
+            Styles = w.Styles,
+            Scripts = w.Scripts,
+            Entries = entries,
+        };
+    }
+}

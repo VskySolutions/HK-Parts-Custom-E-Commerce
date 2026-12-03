@@ -21,9 +21,11 @@ public class ListCmsComponentCategoriesQueryHandler : IRequestHandler<ListCmsCom
         var rows = await _db.CMSComponentCategories.AsNoTracking()
             .Where(c => c.ComponentId == request.ComponentId)
             .OrderBy(c => c.DisplayOrder).ThenBy(c => c.Name)
-            .Select(c => new { C = c, Count = _db.CMSComponentEntries.Count(e => e.CategoryId == c.Id) })
+            .Select(c => new { C = c, Count = _db.CMSComponentEntries.Count(e => e.ComponentCategories.Any(x => x.CategoryId == c.Id)) })
             .ToListAsync(ct);
-        return rows.Select(r => CmsComponentCategoryDto.From(r.C, r.Count)).ToList();
+        var list = rows.Select(r => CmsComponentCategoryDto.From(r.C, r.Count)).ToList();
+        await ComponentQuery.FillUploadsAsync(_db, list, ct);
+        return list;
     }
 }
 

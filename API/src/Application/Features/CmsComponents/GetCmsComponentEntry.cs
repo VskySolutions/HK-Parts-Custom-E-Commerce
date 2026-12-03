@@ -20,7 +20,10 @@ public class GetCmsComponentEntryQueryHandler : IRequestHandler<GetCmsComponentE
     {
         var e = await _db.CMSComponentEntries.AsNoTracking().WithDetails().FirstOrDefaultAsync(x => x.Id == request.Id, ct)
             ?? throw new NotFoundException(nameof(CMSComponentEntry), request.Id);
-        return CmsComponentEntryDto.From(e);
+        var dto = CmsComponentEntryDto.From(e);
+        await CommentCounts.FillAsync(_db, new[] { dto }, ct);
+        await ComponentQuery.FillUploadsAsync(_db, new[] { dto }, ct);
+        return dto;
     }
 }
 

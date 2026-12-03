@@ -7,6 +7,12 @@ import { anonApi, unwrap, qsSerializer, mediaUrl } from 'services/api'
 
 const BASE = '/api/storefront/layout'
 
+// Component security (PHP Classes/RestrictedFiles) checks a visitor cookie. Cross-origin API calls carry no
+// cookies, so the page's cookies go along in a header on the requests that return component entries.
+function cookieHeaders () {
+  return typeof document !== 'undefined' && document.cookie ? { 'X-Storefront-Cookies': document.cookie } : {}
+}
+
 export const layoutApi = {
   // [{ alias, name, body, imageUrl, imageAlt }] for the given aliases (unknown / inactive ones are skipped).
   blocks (aliases) {
@@ -20,17 +26,29 @@ export const layoutApi = {
     return anonApi.get(BASE + '/ctas', { params, paramsSerializer: qsSerializer }).then(unwrap)
   },
   entries (alias, params = {}) {
-    return anonApi.get(BASE + '/components/' + encodeURIComponent(alias) + '/entries', { params, paramsSerializer: qsSerializer }).then(unwrap)
+    return anonApi.get(BASE + '/components/' + encodeURIComponent(alias) + '/entries', { params, paramsSerializer: qsSerializer, headers: cookieHeaders() }).then(unwrap)
   },
   entry (alias, slug) {
-    return anonApi.get(BASE + '/components/' + encodeURIComponent(alias) + '/entries/by-slug/' + encodeURIComponent(slug)).then(unwrap)
+    return anonApi.get(BASE + '/components/' + encodeURIComponent(alias) + '/entries/by-slug/' + encodeURIComponent(slug), { headers: cookieHeaders() }).then(unwrap)
   },
   componentCategories (alias) {
     return anonApi.get(BASE + '/components/' + encodeURIComponent(alias) + '/categories').then(unwrap)
   },
   // Widgets placed on a CMS page (each carries its location and live entries).
   widgets (pageSlug) {
-    return anonApi.get(BASE + '/widgets', { params: { pageSlug } }).then(unwrap)
+    return anonApi.get(BASE + '/widgets', { params: { pageSlug }, headers: cookieHeaders() }).then(unwrap)
+  },
+  // The first active widget with this template, outside any page (null when none).
+  widgetByTemplate (template) {
+    return anonApi.get(BASE + '/widgets/by-template/' + encodeURIComponent(template), { headers: cookieHeaders() }).then(unwrap).then((w) => w || null)
+  },
+  // Approved comments of an entry: [{ id, author, comment, isAdminReply, createdOnUtc, replies: [...] }]
+  comments (alias, slug) {
+    return anonApi.get(BASE + '/components/' + encodeURIComponent(alias) + '/entries/by-slug/' + encodeURIComponent(slug) + '/comments').then(unwrap)
+  },
+  // Held for approval: { author, comment, email? }
+  postComment (alias, slug, payload) {
+    return anonApi.post(BASE + '/components/' + encodeURIComponent(alias) + '/entries/by-slug/' + encodeURIComponent(slug) + '/comments', payload).then(unwrap)
   },
   overlays (params = {}) {
     return anonApi.get(BASE + '/overlays', { params, paramsSerializer: qsSerializer }).then(unwrap)

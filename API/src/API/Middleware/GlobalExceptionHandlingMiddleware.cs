@@ -24,6 +24,14 @@ public class GlobalExceptionHandlingMiddleware
         {
             await _next(context);
         }
+        catch (OperationCanceledException) when (context.RequestAborted.IsCancellationRequested)
+        {
+            // The client went away (page reload/navigation, axios cancel) — nobody is waiting for a
+            // response, so this is not a server error. 499 = "client closed request" (nginx convention).
+            _logger.LogDebug("Request {Method} {Path} was aborted by the client.", context.Request.Method, context.Request.Path);
+            if (!context.Response.HasStarted)
+                context.Response.StatusCode = 499;
+        }
         catch (Exception ex)
         {
             await HandleAsync(context, ex);

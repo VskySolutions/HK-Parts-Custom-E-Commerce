@@ -2,7 +2,9 @@ using MediatR;
 using Microsoft.EntityFrameworkCore;
 using HKPartsEcommerce.Application.Common.Exceptions;
 using HKPartsEcommerce.Application.Common.Interfaces;
+using HKPartsEcommerce.Application.Features.Seo;
 using HKPartsEcommerce.Domain.Entities;
+using HKPartsEcommerce.Domain.Enums;
 
 namespace HKPartsEcommerce.Application.Features.CmsComponents;
 
@@ -16,11 +18,13 @@ public class GetPublicCmsComponentEntryQueryHandler : IRequestHandler<GetPublicC
 {
     private readonly IApplicationDbContext _db;
     private readonly IDateTimeProvider _clock;
+    private readonly IRequestCookies _cookies;
 
-    public GetPublicCmsComponentEntryQueryHandler(IApplicationDbContext db, IDateTimeProvider clock)
+    public GetPublicCmsComponentEntryQueryHandler(IApplicationDbContext db, IDateTimeProvider clock, IRequestCookies cookies)
     {
         _db = db;
         _clock = clock;
+        _cookies = cookies;
     }
 
     public async Task<CmsComponentEntryPublicDto> Handle(GetPublicCmsComponentEntryQuery r, CancellationToken ct)
@@ -28,16 +32,18 @@ public class GetPublicCmsComponentEntryQueryHandler : IRequestHandler<GetPublicC
         var now = _clock.UtcNow;
         var slug = (r.Slug ?? string.Empty).Trim();
         var entry = await _db.CMSComponentEntries.AsNoTracking()
-            .Include(e => e.Category)
-            .Include(e => e.ImageMedia).Include(e => e.Image2Media).Include(e => e.DocumentMedia)
-            .Include(e => e.Products).ThenInclude(p => p.Product)
-            .AsSplitQuery()
+            .Include(e => e.Component)
+            .WithPublicDetails()
             .FirstOrDefaultAsync(e => e.Component!.Alias == r.Alias && e.Component.IsActive
                 && e.Slug == slug && e.IsActive
                 && (e.ActiveAtUtc == null || e.ActiveAtUtc <= now)
                 && (e.ExpireAtUtc == null || e.ExpireAtUtc > now), ct)
             ?? throw new NotFoundException(nameof(CMSComponentEntry), slug);
-        return CmsComponentEntryPublicDto.From(entry);
+        var dto = (await CmsPublicEntries.BuildAsync(_db, entry.Component!, new[] { entry }, _cookies.All, now, ct))[0];
+        // "All entries" security withholds the SEO block too (it can carry the summary as its description).
+        if (!dto.AccessDenied) dto.Seo = await SeoEntities.GetStorefrontSeoAsync(_db, SeoEntityType.ComponentEntry, entry.Id, ct);
+        dto.CommentsEnabled = !dto.AccessDenied && CmsComponentFields.IsOn(entry.Component!.FieldsJson, "comments");
+        return dto;
     }
 }
 

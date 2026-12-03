@@ -9,7 +9,7 @@ using HKPartsEcommerce.Domain.Entities;
 
 namespace HKPartsEcommerce.Application.Features.CmsComponents;
 
-/// <summary>Active components for the admin Layout menu.</summary>
+/// <summary>Active top-level components for the admin Layout menu (sub-components are reached from their parent entries, as in PHP).</summary>
 public record GetCmsComponentMenuQuery : IRequest<IReadOnlyList<CmsComponentMenuItemDto>>;
 
 public class GetCmsComponentMenuQueryHandler : IRequestHandler<GetCmsComponentMenuQuery, IReadOnlyList<CmsComponentMenuItemDto>>
@@ -18,9 +18,9 @@ public class GetCmsComponentMenuQueryHandler : IRequestHandler<GetCmsComponentMe
     public GetCmsComponentMenuQueryHandler(IApplicationDbContext db) => _db = db;
 
     public async Task<IReadOnlyList<CmsComponentMenuItemDto>> Handle(GetCmsComponentMenuQuery request, CancellationToken ct)
-        => await _db.CMSComponents.AsNoTracking().Where(c => c.IsActive)
+        => await _db.CMSComponents.AsNoTracking().Where(c => c.IsActive && c.ParentId == null)
             .OrderBy(c => c.DisplayOrder).ThenBy(c => c.Name)
-            .Select(c => new CmsComponentMenuItemDto { Alias = c.Alias, Name = c.Name, MenuIcon = c.MenuIcon })
+            .Select(c => new CmsComponentMenuItemDto { Id = c.Id, Alias = c.Alias, Name = c.Name, MenuIcon = c.MenuIcon })
             .ToListAsync(ct);
 }
 

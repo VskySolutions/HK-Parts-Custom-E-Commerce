@@ -292,6 +292,9 @@
         </div>
       </template>
     </div>
+
+    <!-- PHP category.blade: the Features section on the "All" category, Testimonials on every other one. -->
+    <TemplateWidget v-if="categoryId" :template="bottomWidgetTemplate" />
   </q-page>
 </template>
 
@@ -325,6 +328,7 @@ import { useCart } from 'modules/storefront/composables/useCart'
 import FilterPanel from 'modules/storefront/components/FilterPanel.vue'
 import CategoryBanners from 'modules/storefront/components/layout/CategoryBanners.vue'
 import CmsCtas from 'modules/storefront/components/layout/CmsCtas.vue'
+import TemplateWidget from 'modules/storefront/components/layout/TemplateWidget.vue'
 import StorefrontProductCard from 'modules/storefront/components/StorefrontProductCard.vue'
 import ProductCarousel from 'modules/storefront/components/ProductCarousel.vue'
 
@@ -341,6 +345,7 @@ const sortOptions = listingSortOptions
 console.log("Category Tree Details:", categoryTree)
 
 const category = ref({})
+const bottomWidgetTemplate = computed(() => (category.value.name || '').trim().toLowerCase() === 'all' ? 'features-section' : 'testimonials-full-fader')
 
 // <head> SEO from the central SEO record, falling back to the category's name / description.
 const { heading } = useStorefrontSeo(() => category.value.categoryId && {

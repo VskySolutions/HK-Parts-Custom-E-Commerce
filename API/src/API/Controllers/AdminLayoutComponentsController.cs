@@ -31,6 +31,14 @@ public class AdminLayoutComponentsController : ApiControllerBase
     public ActionResult<IEnumerable<CmsComponentFieldDto>> FieldCatalog()
         => Ok(CmsComponentFields.Catalog.Select(c => new CmsComponentFieldDto { Key = c.Key, Label = c.Label }));
 
+    /// <summary>Extra Fields / Extra Category Fields slots (key, type, default label) for the Manage Components tabs.</summary>
+    [HttpGet("extra-field-catalog")]
+    public ActionResult<object> ExtraFieldCatalog() => Ok(new
+    {
+        Entry = CmsExtraFields.EntryCatalog.Select(c => new { c.Key, c.Type, c.Label }),
+        Category = CmsExtraFields.CategoryCatalog.Select(c => new { c.Key, c.Type, c.Label }),
+    });
+
     [HttpGet("{id:guid}")]
     public async Task<ActionResult<CmsComponentDto>> Get(Guid id) => Ok(await Mediator.Send(new GetCmsComponentQuery(Id: id)));
 
@@ -85,8 +93,13 @@ public class AdminLayoutComponentsController : ApiControllerBase
     [HttpGet("{componentId:guid}/entries")]
     public async Task<ActionResult<PaginatedList<CmsComponentEntryDto>>> ListEntries(Guid componentId,
         [FromQuery] int page = 1, [FromQuery] int pageSize = 20, [FromQuery] string? search = null, [FromQuery] Guid? categoryId = null,
-        [FromQuery] bool? isActive = null, [FromQuery] bool? isFeatured = null, [FromQuery] Guid? pageId = null)
-        => Ok(await Mediator.Send(new ListCmsComponentEntriesQuery(componentId, page, pageSize, search, categoryId, isActive, isFeatured, pageId)));
+        [FromQuery] bool? isActive = null, [FromQuery] bool? isFeatured = null, [FromQuery] Guid? pageId = null, [FromQuery] Guid? parentEntryId = null)
+        => Ok(await Mediator.Send(new ListCmsComponentEntriesQuery(componentId, page, pageSize, search, categoryId, isActive, isFeatured, pageId, parentEntryId)));
+
+    /// <summary>PHP "Upload Multiple" (has_multi_upload): one new entry per uploaded media file. Returns the count created.</summary>
+    [HttpPost("{componentId:guid}/entries/multi-upload")]
+    public async Task<ActionResult<int>> MultiUploadEntries(Guid componentId, [FromBody] MultiUploadCmsComponentEntriesCommand command)
+        => Ok(await Mediator.Send(command with { ComponentId = componentId }));
 
     [HttpGet("{componentId:guid}/entries/{id:guid}")]
     public async Task<ActionResult<CmsComponentEntryDto>> GetEntry(Guid componentId, Guid id)
@@ -118,7 +131,59 @@ public class AdminLayoutComponentsController : ApiControllerBase
         await Mediator.Send(new DeleteCmsComponentEntryCommand(id));
         return NoContent();
     }
+
+    /// <summary>PHP listing "Select Action…" on the ticked entries: delete | active | inactive.</summary>
+    [HttpPost("{componentId:guid}/entries/bulk")]
+    public async Task<ActionResult<int>> BulkEntries(Guid componentId, [FromBody] BulkCmsComponentEntriesCommand command)
+        => Ok(await Mediator.Send(command with { ComponentId = componentId }));
+
+    /// <summary>Columns the Export screen offers for this component.</summary>
+    [HttpGet("{componentId:guid}/export-fields")]
+    public async Task<ActionResult<IReadOnlyList<CmsExportFieldDto>>> ExportFields(Guid componentId)
+        => Ok(await Mediator.Send(new GetCmsComponentExportFieldsQuery(componentId)));
+
+    /// <summary>
+    /// Entries as CSV (PHP components/export). <c>fullUrls</c> turns the page URL and media paths into absolute links:
+    /// the page URL against the calling SPA's origin (the storefront is served by the same SPA), media against this API.
+    /// </summary>
+    [HttpGet("{componentId:guid}/entries/export.csv")]
+    public async Task<IActionResult> ExportEntries(Guid componentId, [FromQuery] List<string>? fields = null, [FromQuery] bool fullUrls = false)
+    {
+        var origin = Request.Headers.Origin.ToString();
+        var apiBase = $"{Request.Scheme}://{Request.Host}{Request.PathBase}";
+        var file = await Mediator.Send(new ExportCmsComponentEntriesQuery(componentId, fields ?? new List<string>(), fullUrls,
+            string.IsNullOrWhiteSpace(origin) ? apiBase : origin, apiBase));
+        return File(file.Content, "text/csv", file.FileName);
+    }
+
+    // ---- Comments (PHP components comments / all-comments) -------------------------------------------
+
+    [HttpGet("{componentId:guid}/comments")]
+    public async Task<ActionResult<PaginatedList<CmsComponentCommentDto>>> ListComments(Guid componentId,
+        [FromQuery] Guid? entryId = null, [FromQuery] bool? isApproved = null, [FromQuery] int page = 1, [FromQuery] int pageSize = 25)
+        => Ok(await Mediator.Send(new ListCmsComponentCommentsQuery(componentId, entryId, isApproved, page, pageSize)));
+
+    [HttpPut("{componentId:guid}/comments/{id:guid}/approval")]
+    public async Task<IActionResult> SetCommentApproval(Guid componentId, Guid id, [FromBody] CommentApprovalRequest body)
+    {
+        await Mediator.Send(new SetCmsComponentCommentApprovedCommand(id, body.IsApproved));
+        return NoContent();
+    }
+
+    [HttpPost("{componentId:guid}/comments/{id:guid}/reply")]
+    public async Task<ActionResult<Guid>> ReplyToComment(Guid componentId, Guid id, [FromBody] CommentReplyRequest body)
+        => Ok(await Mediator.Send(new ReplyCmsComponentCommentCommand(id, body.Author, body.Comment)));
+
+    [HttpDelete("{componentId:guid}/comments/{id:guid}")]
+    public async Task<IActionResult> DeleteComment(Guid componentId, Guid id)
+    {
+        await Mediator.Send(new DeleteCmsComponentCommentCommand(id));
+        return NoContent();
+    }
 }
+
+public record CommentApprovalRequest(bool IsApproved);
+public record CommentReplyRequest(string Author, string Comment);
 
 /// <summary>Layout → Widgets: page sections that render a component's entries with a template.</summary>
 [Route("api/admin/layout/widgets")]

@@ -16,7 +16,8 @@ public record SaveCmsComponentCategoryCommand(
     string? Slug = null,
     string? Summary = null,
     int? DisplayOrder = null,
-    bool IsActive = true) : IRequest<CmsComponentCategoryDto>;
+    bool IsActive = true,
+    Dictionary<string, string?>? Extra = null) : IRequest<CmsComponentCategoryDto>;
 
 public class SaveCmsComponentCategoryCommandValidator : AbstractValidator<SaveCmsComponentCategoryCommand>
 {
@@ -56,9 +57,12 @@ public class SaveCmsComponentCategoryCommandHandler : IRequestHandler<SaveCmsCom
         e.Summary = r.Summary;
         if (r.DisplayOrder.HasValue) e.DisplayOrder = r.DisplayOrder.Value;
         e.IsActive = r.IsActive;
+        if (r.Extra is not null) e.ExtraJson = CmsExtraFields.SerializeValues(r.Extra, CmsExtraFields.CategoryCatalog);
 
         await _db.SaveChangesAsync(ct);
-        return CmsComponentCategoryDto.From(e);
+        var dto = CmsComponentCategoryDto.From(e);
+        await ComponentQuery.FillUploadsAsync(_db, new[] { dto }, ct);
+        return dto;
     }
 }
 

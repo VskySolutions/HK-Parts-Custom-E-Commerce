@@ -3,10 +3,10 @@
     <AppListHeader
       :title="component?.name || 'Component'"
       :subtitle="component ? `Entries of the “${component.name}” component. Use the arrows to set their order.` : ''"
-      :breadcrumbs="[{ label: 'Home', icon: 'o_home', to: '/dashboard' }, { label: 'Layout' }, { label: component?.name || alias }]"
-      :show-add="canWrite && !!component"
+      :breadcrumbs="breadcrumbs"
+      :show-add="canWrite && !!component && !needsParent"
       :add-label="`New ${singular}`"
-      @add="router.push({ name: 'layout-entry-new', params: { alias } })"
+      @add="router.push({ name: 'layout-entry-new', params: { alias }, query: parentQuery })"
     >
       <template #actions>
         <q-input v-model="search" dense outlined debounce="400" placeholder="Search" style="min-width: 200px" class="q-mr-sm" @update:model-value="reload">
@@ -14,14 +14,30 @@
         </q-input>
         <AppSelect v-if="has('category')" v-model="categoryFilter" label="Category" :options="categoryFilterOptions" style="min-width: 170px" class="q-mr-sm" @update:model-value="reload" />
         <q-btn v-if="has('category')" outline color="primary" no-caps icon="o_category" label="Categories" class="q-mr-sm" @click="categoriesOpen = true" />
+        <q-btn v-if="has('comments')" outline color="primary" no-caps icon="o_forum" :label="commentsBtnLabel" class="q-mr-sm" @click="openComments(null)" />
+        <q-btn v-if="component" outline color="primary" no-caps icon="o_download" label="Export" class="q-mr-sm" @click="openExport" />
+        <q-btn v-if="has('multiUpload') && canWrite && !needsParent" outline color="primary" no-caps icon="o_upload_file" label="Upload multiple" class="q-mr-sm" @click="multiOpen = true" />
         <q-btn v-if="canManage && component" flat color="primary" no-caps icon="o_settings" label="Fields" @click="router.push({ name: 'layout-component-detail', params: { id: component.id } })" />
       </template>
     </AppListHeader>
 
     <q-banner v-if="notFound" class="bg-grey-2 rounded-borders q-mb-md">No component with alias “{{ alias }}”.</q-banner>
+    <q-banner v-if="needsParent" class="bg-grey-2 rounded-borders q-mb-md">
+      “{{ component.name }}” is a sub-component of “{{ component.parentName }}” — its entries are managed per {{ (component.parentName || 'parent').toLowerCase() }} entry.
+      <template #action><q-btn flat color="primary" no-caps :label="`Go to ${component.parentName}`" :to="{ name: 'layout-entries', params: { alias: component.parentAlias } }" /></template>
+    </q-banner>
+
+    <q-card v-if="component && canWrite && selected.length" flat bordered class="row items-center q-pa-sm q-mb-sm q-gutter-sm">
+      <span class="text-weight-medium q-ml-sm">{{ selected.length }} selected</span>
+      <AppSelect v-model="bulkAction" label="Select action…" :options="bulkOptions" dense style="min-width: 230px" />
+      <q-btn unelevated color="primary" no-caps label="Apply" :disable="!bulkAction" :loading="bulkBusy" @click="applyBulk" />
+      <q-btn flat no-caps label="Clear selection" @click="selected = []" />
+    </q-card>
 
     <AppDataTable
-      v-if="component"
+      v-if="component && !needsParent"
+      v-model:selected="selected"
+      :selectable="canWrite"
       :page-key="`layout-entries-${alias}`"
       row-key="id"
       :title="`All ${component.name.toLowerCase()}`"
@@ -58,6 +74,22 @@
       <template #body-cell-date="cell">
         <q-td :props="cell">{{ formatDay(cell.row.date) }}</q-td>
       </template>
+      <template #body-cell-categoryName="cell">
+        <q-td :props="cell" class="text-caption">{{ (cell.row.categories || []).map((c) => c.name).join(', ') || '—' }}</q-td>
+      </template>
+      <template #body-cell-comments="cell">
+        <q-td :props="cell">
+          <q-btn flat round dense icon="o_chat_bubble_outline" :color="cell.row.pendingCommentCount ? 'negative' : 'grey-7'" @click="openComments(cell.row)">
+            <q-badge v-if="cell.row.commentCount" floating :color="cell.row.pendingCommentCount ? 'negative' : 'grey-6'" :label="cell.row.commentCount" />
+            <q-tooltip>{{ cell.row.pendingCommentCount ? cell.row.pendingCommentCount + ' awaiting approval' : 'Comments' }}</q-tooltip>
+          </q-btn>
+        </q-td>
+      </template>
+      <template #body-cell-view="cell">
+        <q-td :props="cell">
+          <a v-if="viewUrl(cell.row)" :href="viewUrl(cell.row)" target="_blank" rel="noopener" class="text-primary">View</a>
+        </q-td>
+      </template>
       <template #body-cell-isActive="cell">
         <q-td :props="cell"><q-badge :color="cell.row.isActive ? 'positive' : 'grey'" :label="cell.row.isActive ? 'Active' : 'Inactive'" /></q-td>
       </template>
@@ -66,6 +98,7 @@
           <q-btn flat round dense size="sm" icon="o_arrow_upward" :disable="indexOf(row) === 0" @click="move(row, -1)"><q-tooltip>Move up</q-tooltip></q-btn>
           <q-btn flat round dense size="sm" icon="o_arrow_downward" :disable="indexOf(row) === rows.length - 1" @click="move(row, 1)"><q-tooltip>Move down</q-tooltip></q-btn>
         </template>
+        <q-btn v-for="sub in component.children || []" :key="sub.id" flat round dense :icon="sub.menuIcon || 'o_account_tree'" color="secondary" @click="openChildren(sub, row)"><q-tooltip>{{ sub.name }}</q-tooltip></q-btn>
         <q-btn flat round dense icon="o_tune" @click="open(row)"><q-tooltip>Edit</q-tooltip></q-btn>
         <q-btn v-if="canWrite" flat round dense icon="o_content_copy" @click="onDuplicate(row)"><q-tooltip>Duplicate</q-tooltip></q-btn>
         <q-btn v-if="canWrite" flat round dense icon="o_delete" color="negative" @click="onDelete(row)"><q-tooltip>Delete</q-tooltip></q-btn>
@@ -95,12 +128,77 @@
         <AppTextField v-model="catForm.name" label="Name" required />
         <AppTextField v-model="catForm.slug" label="Slug" :placeholder="slugify(catForm.name)" />
         <AppTextField v-model="catForm.summary" label="Summary" type="textarea" autogrow />
+        <!-- Extra Category Fields (Manage Components) -->
+        <template v-for="x in categoryExtrasOn" :key="x.key">
+          <AppTextField v-if="x.type === 'text'" v-model="catForm.extra[x.key]" :label="x.label" :hint="x.help" />
+          <AppRichText v-else-if="x.type === 'wysiwyg'" v-model="catForm.extra[x.key]" :label="x.label" :hint="x.help" min-height="6rem" />
+          <template v-else-if="x.type === 'select'">
+            <AppSelect v-if="x.selectType !== 'checkboxes'" v-model="catForm.extra[x.key]" :label="x.label" :hint="x.help" :options="[{ label: '—', value: '' }, ...parseSelectOptions(x.options)]" />
+            <div v-else class="q-mb-sm">
+              <div class="text-caption text-weight-medium">{{ x.label }}</div>
+              <q-option-group inline type="checkbox" :options="parseSelectOptions(x.options)" :model-value="splitValues(catForm.extra[x.key])" @update:model-value="(v) => (catForm.extra[x.key] = v.join(','))" />
+            </div>
+          </template>
+          <AppFileUpload v-else-if="x.type === 'upload'" media v-model="catForm.extra[x.key]" v-model:preview-url="catForm.extraPreview[x.key]" :label="x.label" :hint="x.help" accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.zip" extensions-label="Images, PDF, Office, ZIP" :single-max-mb="20" />
+          <AppTextField v-else-if="x.type === 'textarea'" v-model="catForm.extra[x.key]" :label="x.label" :hint="x.help" type="textarea" autogrow />
+        </template>
         <q-toggle v-model="catForm.isActive" label="Active" />
         <div class="row justify-end q-gutter-sm q-mt-sm">
           <q-btn v-if="catForm.id" flat no-caps label="Cancel edit" @click="resetCategory" />
         </div>
       </template>
     </AppDrawer>
+
+    <!-- Comments (toolbar button = every comment of the component; row icon = one entry) -->
+    <q-dialog v-model="commentsOpen" @hide="refresh">
+      <q-card style="width: 820px; max-width: 95vw">
+        <q-card-section class="row items-center">
+          <div class="text-subtitle1">{{ commentsTitle }}</div>
+          <q-space />
+          <q-btn flat round dense icon="o_close" v-close-popup />
+        </q-card-section>
+        <q-card-section class="q-pt-none">
+          <CommentsPanel v-if="component && commentsOpen" :component-id="component.id" :entry-id="commentsEntry?.id || null" :can-write="canWrite" />
+        </q-card-section>
+      </q-card>
+    </q-dialog>
+
+    <!-- Upload multiple (PHP has_multi_upload): one new entry per file -->
+    <q-dialog v-model="multiOpen" :persistent="multiBusy">
+      <q-card style="width: 480px; max-width: 95vw">
+        <q-card-section class="text-subtitle1">Upload multiple</q-card-section>
+        <q-card-section class="q-pt-none q-gutter-y-sm">
+          <AppSelect v-model="multiType" label="Filetype" :options="[{ label: 'Images', value: 'images' }, { label: 'Documents', value: 'documents' }]" />
+          <q-file v-model="multiFiles" multiple outlined dense use-chips counter :accept="multiType === 'images' ? 'image/*' : '.pdf,.doc,.docx,.xls,.xlsx,.csv,.txt,.zip'" label="Choose files" />
+          <div class="text-caption text-grey-6">Each file becomes a new active entry named after the file{{ multiType === 'images' ? ' (the image and its alt text)' : ' (the document)' }}.</div>
+          <q-linear-progress v-if="multiBusy" :value="multiDone / Math.max(1, multiFiles.length)" color="primary" class="q-mt-sm" />
+        </q-card-section>
+        <q-card-actions align="right">
+          <q-btn flat no-caps label="Cancel" :disable="multiBusy" v-close-popup />
+          <q-btn unelevated no-caps color="primary" icon="o_upload" label="Upload" :disable="!multiFiles.length" :loading="multiBusy" @click="runMultiUpload" />
+        </q-card-actions>
+      </q-card>
+    </q-dialog>
+
+    <!-- Export (PHP components/export: tick the fields, optional full-path URLs) -->
+    <q-dialog v-model="exportOpen">
+      <q-card style="width: 520px; max-width: 95vw">
+        <q-card-section class="text-subtitle1">Export {{ component?.name }}</q-card-section>
+        <q-card-section class="q-pt-none">
+          <div class="row q-gutter-sm q-mb-sm">
+            <q-btn flat dense no-caps color="primary" label="Select all" @click="exportFields = exportOptions.map((o) => o.value)" />
+            <q-btn flat dense no-caps color="primary" label="Select none" @click="exportFields = []" />
+          </div>
+          <q-option-group v-model="exportFields" :options="exportOptions" type="checkbox" />
+          <q-separator class="q-my-sm" />
+          <q-checkbox v-model="exportFullUrls" label="Use full path URLs" />
+        </q-card-section>
+        <q-card-actions align="right">
+          <q-btn flat no-caps label="Cancel" v-close-popup />
+          <q-btn unelevated no-caps color="primary" icon="o_download" label="Export CSV" :disable="!exportFields.length" :loading="exporting" @click="runExport" />
+        </q-card-actions>
+      </q-card>
+    </q-dialog>
   </q-page>
 </template>
 
@@ -108,11 +206,12 @@
 /*
  * Layout → component entries (PHP /echo/components/{alias}): one generic list for Media, Features,
  * Testimonials, Product Blocks, Category Banners and any other component. Columns follow the
- * component's enabled fields; categories are managed in a side drawer.
+ * component's enabled fields; categories are managed in a side drawer. PHP listing extras: tick boxes with
+ * "Select action" (delete / active / inactive), Export to CSV, comments and a View link for Media.
  */
 import { ref, reactive, computed, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { componentApi, componentEntryApi, componentCategoryApi, formatDay, pageItems } from 'modules/layout/api'
+import { componentApi, componentEntryApi, componentCategoryApi, formatDay, pageItems, parseSelectOptions, uploadMediaFile } from 'modules/layout/api'
 import { useLayoutList } from 'modules/layout/useLayoutList'
 import { moveInArray } from 'modules/cms-dynamic/reorder'
 import { slugify } from 'src/utils/slug'
@@ -120,6 +219,8 @@ import { getApiErrorMessage } from 'services/api'
 import { useNotify } from 'composables/useNotify'
 import { usePermissions } from 'composables/usePermissions'
 import { deleteConfirmation } from 'dialogs/delete_confirmation'
+import { confirmation } from 'dialogs/confirmation'
+import CommentsPanel from 'modules/layout/components/CommentsPanel.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -143,17 +244,41 @@ const columns = computed(() => {
   const cols = []
   if (has('image')) cols.push({ name: 'image', label: 'Image', field: 'imageUrl', align: 'left' })
   cols.push({ name: 'name', label: component.value?.nameLabel || 'Name', field: 'name', align: 'left' })
-  if (has('category')) cols.push({ name: 'categoryName', label: 'Category', field: 'categoryName', align: 'left' })
+  if (has('category')) cols.push({ name: 'categoryName', label: 'Categories', field: 'categoryName', align: 'left' })
   if (has('date')) cols.push({ name: 'date', label: 'Date', field: 'date', align: 'left' })
   if (has('products') || has('productCategories') || has('pages')) cols.push({ name: 'links', label: 'Linked to', field: 'id', align: 'left' })
   cols.push({ name: 'isActive', label: 'Status', field: 'isActive', align: 'center' })
+  if (has('comments')) cols.push({ name: 'comments', label: 'Comments', field: 'commentCount', align: 'center' })
+  if (has('slug') && alias.value === 'media') cols.push({ name: 'view', label: 'View', field: 'slug', align: 'center' })
   return cols
 })
 
 const categoryFilterOptions = computed(() => [{ label: 'All categories', value: null }, ...categories.value.map((c) => ({ label: c.name, value: c.id }))])
 
+// Sub-components (PHP parent_id): entries are listed per parent entry, passed as ?parent=<entry id>.
+const parentEntryId = computed(() => route.query.parent || null)
+const parentQuery = computed(() => (parentEntryId.value ? { parent: parentEntryId.value } : {}))
+const needsParent = computed(() => !!component.value?.parentId && !parentEntryId.value)
+const parentEntry = ref(null)
+const breadcrumbs = computed(() => {
+  const c = component.value
+  const crumbs = [{ label: 'Home', icon: 'o_home', to: '/dashboard' }, { label: 'Layout' }]
+  if (c?.parentId) {
+    crumbs.push({ label: c.parentName || 'Parent', to: { name: 'layout-entries', params: { alias: c.parentAlias } } })
+    if (parentEntry.value) crumbs.push({ label: parentEntry.value.name, to: { name: 'layout-entry-detail', params: { alias: c.parentAlias, id: parentEntry.value.id } } })
+  }
+  crumbs.push({ label: c?.name || alias.value })
+  return crumbs
+})
+function openChildren (sub, row) {
+  router.push({ name: 'layout-entries', params: { alias: sub.alias }, query: { parent: row.id } })
+}
+
+const categoryExtrasOn = computed(() => (component.value?.categoryFields || []).filter((x) => x.enabled))
+function splitValues (v) { return String(v || '').split(',').map((s) => s.trim()).filter(Boolean) }
+
 const { rows, loading, search, pagination, fetch, onRequest, reload, refresh } = useLayoutList((p) =>
-  componentEntryApi.list(component.value.id, { ...p, categoryId: categoryFilter.value || undefined }))
+  componentEntryApi.list(component.value.id, { ...p, categoryId: categoryFilter.value || undefined, parentEntryId: parentEntryId.value || undefined }))
 
 async function loadComponent () {
   component.value = null
@@ -161,8 +286,14 @@ async function loadComponent () {
   categories.value = []
   categoryFilter.value = null
   search.value = ''
+  selected.value = []
+  parentEntry.value = null
   try {
     component.value = await componentApi.getByAlias(alias.value)
+    if (needsParent.value) return
+    if (component.value.parentId && parentEntryId.value) {
+      componentEntryApi.get(component.value.parentId, parentEntryId.value).then((e) => { parentEntry.value = e }).catch(() => {})
+    }
     await Promise.all([fetch({ pagination: { ...pagination.value, page: 1 } }), loadCategories()])
   } catch (err) {
     notFound.value = err?.response?.status === 404
@@ -183,7 +314,7 @@ async function move (row, direction) {
   const base = (pagination.value.page - 1) * pagination.value.rowsPerPage
   rows.value = next
   try {
-    const { items } = pageItems(await componentEntryApi.list(component.value.id, { page: 1, pageSize: 0 }))
+    const { items } = pageItems(await componentEntryApi.list(component.value.id, { page: 1, pageSize: 0, parentEntryId: parentEntryId.value || undefined }))
     const ids = items.map((r) => r.id).filter((id) => !next.some((n) => n.id === id))
     ids.splice(base, 0, ...next.map((r) => r.id))
     await componentEntryApi.reorder(component.value.id, ids)
@@ -191,13 +322,113 @@ async function move (row, direction) {
   } catch (err) { notify.error(getApiErrorMessage(err)); refresh() }
 }
 
-function open (row) { router.push({ name: 'layout-entry-detail', params: { alias: alias.value, id: row.id } }) }
+// Only Media entries have a storefront page (PHP "View" column).
+function viewUrl (row) {
+  if (alias.value !== 'media' || !row.slug || !row.isActive) return null
+  return router.resolve({ name: 'shop-media-detail', params: { slug: row.slug } }).href
+}
+
+// ---- multi-select "Set Action" (PHP listing) ----
+const selected = ref([])
+const bulkAction = ref(null)
+const bulkBusy = ref(false)
+const bulkOptions = [
+  { label: 'Set status to Active', value: 'active' },
+  { label: 'Set status to Inactive', value: 'inactive' },
+  { label: 'Delete', value: 'delete' }
+]
+
+function entriesLabel (n) { return n + (n === 1 ? ' entry' : ' entries') }
+
+async function applyBulk () {
+  const n = selected.value.length
+  const ok = bulkAction.value === 'delete'
+    ? await deleteConfirmation(entriesLabel(n) + ' (selected)')
+    : await confirmation({ message: 'Set ' + entriesLabel(n) + ' to ' + (bulkAction.value === 'active' ? 'Active' : 'Inactive') + '?' })
+  if (!ok) return
+  bulkBusy.value = true
+  try {
+    const count = await componentEntryApi.bulk(component.value.id, selected.value.map((r) => r.id), bulkAction.value)
+    notify.success(entriesLabel(count) + (bulkAction.value === 'delete' ? ' deleted' : ' updated'))
+    selected.value = []
+    bulkAction.value = null
+    refresh()
+  } catch (err) { notify.error(getApiErrorMessage(err)) } finally { bulkBusy.value = false }
+}
+
+// ---- comments ----
+const commentsOpen = ref(false)
+const commentsEntry = ref(null)
+const commentsTitle = computed(() => commentsEntry.value
+  ? 'Comments on "' + commentsEntry.value.name + '"'
+  : 'All ' + (component.value?.name || '') + ' comments')
+const commentsBtnLabel = computed(() => {
+  const pending = rows.value.reduce((n, r) => n + (r.pendingCommentCount || 0), 0)
+  return pending ? 'Comments (' + pending + ' pending)' : 'Comments'
+})
+function openComments (row) { commentsEntry.value = row; commentsOpen.value = true }
+
+// ---- export ----
+const exportOpen = ref(false)
+const exportOptions = ref([])
+const exportFields = ref([])
+const exportFullUrls = ref(false)
+const exporting = ref(false)
+
+async function openExport () {
+  try {
+    const fields = await componentEntryApi.exportFields(component.value.id)
+    exportOptions.value = fields.map((x) => ({ label: x.label, value: x.key }))
+    exportFields.value = fields.map((x) => x.key)
+    exportOpen.value = true
+  } catch (err) { notify.error(getApiErrorMessage(err)) }
+}
+
+async function runExport () {
+  exporting.value = true
+  try {
+    await componentEntryApi.exportCsv(component.value.id, exportFields.value, exportFullUrls.value)
+    exportOpen.value = false
+  } catch (err) { notify.error(getApiErrorMessage(err)) } finally { exporting.value = false }
+}
+
+function open (row) { router.push({ name: 'layout-entry-detail', params: { alias: alias.value, id: row.id }, query: parentQuery.value }) }
+
+// ---- upload multiple ----
+const multiOpen = ref(false)
+const multiType = ref('images')
+const multiFiles = ref([])
+const multiBusy = ref(false)
+const multiDone = ref(0)
+
+async function runMultiUpload () {
+  multiBusy.value = true
+  multiDone.value = 0
+  const ids = []
+  const failed = []
+  try {
+    // Upload each file to the media library; a file that fails is skipped and reported.
+    for (const file of multiFiles.value) {
+      try { ids.push((await uploadMediaFile(file)).mediaId) } catch (err) { failed.push(file.name + ': ' + getApiErrorMessage(err)) }
+      multiDone.value++
+    }
+    if (ids.length) {
+      const n = await componentEntryApi.multiUpload(component.value.id, multiType.value, ids, parentEntryId.value)
+      notify.success(entriesLabel(n) + ' created')
+      refresh()
+    }
+    if (failed.length) notify.error('Not uploaded — ' + failed.join('; '))
+    else { multiOpen.value = false; multiFiles.value = [] }
+  } catch (err) {
+    notify.error(getApiErrorMessage(err))
+  } finally { multiBusy.value = false }
+}
 
 async function onDuplicate (row) {
   try {
     const copy = await componentEntryApi.duplicate(component.value.id, row.id)
     notify.success('Duplicated as an inactive copy')
-    router.push({ name: 'layout-entry-detail', params: { alias: alias.value, id: copy.id } })
+    router.push({ name: 'layout-entry-detail', params: { alias: alias.value, id: copy.id }, query: parentQuery.value })
   } catch (err) { notify.error(getApiErrorMessage(err)) }
 }
 
@@ -211,16 +442,22 @@ async function onDelete (row) {
 }
 
 // ---- categories drawer ----
-const emptyCat = () => ({ id: null, name: '', slug: '', summary: '', isActive: true })
+const emptyCat = () => ({ id: null, name: '', slug: '', summary: '', isActive: true, extra: {}, extraPreview: {} })
 const catForm = reactive(emptyCat())
 const catSaving = ref(false)
 function resetCategory () { Object.assign(catForm, emptyCat()) }
-function editCategory (c) { Object.assign(catForm, { id: c.id, name: c.name, slug: c.slug || '', summary: c.summary || '', isActive: c.isActive }) }
+function editCategory (c) {
+  Object.assign(catForm, {
+    id: c.id, name: c.name, slug: c.slug || '', summary: c.summary || '', isActive: c.isActive,
+    extra: { ...(c.extra || {}) },
+    extraPreview: Object.fromEntries(Object.entries(c.extraUploads || {}).map(([k, m]) => [k, m.url]))
+  })
+}
 
 async function saveCategory () {
   if (!catForm.name) { notify.warning('Enter a category name, then Save'); return }
   catSaving.value = true
-  const payload = { name: catForm.name, slug: catForm.slug || slugify(catForm.name), summary: catForm.summary || null, isActive: catForm.isActive }
+  const payload = { name: catForm.name, slug: catForm.slug || slugify(catForm.name), summary: catForm.summary || null, isActive: catForm.isActive, extra: { ...catForm.extra } }
   try {
     if (catForm.id) await componentCategoryApi.update(component.value.id, catForm.id, payload)
     else await componentCategoryApi.create(component.value.id, payload)
@@ -230,7 +467,7 @@ async function saveCategory () {
 }
 
 async function deleteCategory (c) {
-  if (!(await deleteConfirmation(`the category "${c.name}" (its entries become uncategorised)`))) return
+  if (!(await deleteConfirmation(`the category "${c.name}" (it is removed from its entries)`))) return
   try {
     await componentCategoryApi.remove(component.value.id, c.id)
     await loadCategories()
@@ -238,5 +475,5 @@ async function deleteCategory (c) {
   } catch (err) { notify.error(getApiErrorMessage(err)) }
 }
 
-watch(alias, (a) => { if (a) loadComponent() }, { immediate: true })
+watch([alias, parentEntryId], ([a]) => { if (a) loadComponent() }, { immediate: true })
 </script>

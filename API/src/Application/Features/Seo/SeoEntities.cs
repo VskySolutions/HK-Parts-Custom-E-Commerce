@@ -17,7 +17,7 @@ public static class SeoEntities
     {
         SeoEntityType.Product or SeoEntityType.Category or SeoEntityType.Manufacturer or SeoEntityType.ProductTag
             => Modules.Catalog,
-        SeoEntityType.CmsPage or SeoEntityType.BlogPost or SeoEntityType.ProductCollection
+        SeoEntityType.CmsPage or SeoEntityType.BlogPost or SeoEntityType.ProductCollection or SeoEntityType.ComponentEntry
             => Modules.Cms,
         _ => throw new ArgumentOutOfRangeException(nameof(type), type, "Unsupported SEO entity type."),
     };
@@ -32,6 +32,8 @@ public static class SeoEntities
         SeoEntityType.Category => "/shop/category/",
         SeoEntityType.CmsPage => "/shop/page/",
         SeoEntityType.BlogPost => "/shop/blog/",
+        // Only Media entries have a storefront page (/shop/media/{slug}).
+        SeoEntityType.ComponentEntry => "/shop/media/",
         _ => null,
     };
 
@@ -45,6 +47,7 @@ public static class SeoEntities
         SeoEntityType.BlogPost => db.CMSBlogPosts.AnyAsync(x => x.Id == id, ct),
         SeoEntityType.ProductTag => db.ProductTags.AnyAsync(x => x.Id == id, ct),
         SeoEntityType.ProductCollection => db.CMSProductCollections.AnyAsync(x => x.Id == id, ct),
+        SeoEntityType.ComponentEntry => db.CMSComponentEntries.AnyAsync(x => x.Id == id, ct),
         _ => Task.FromResult(false),
     };
 

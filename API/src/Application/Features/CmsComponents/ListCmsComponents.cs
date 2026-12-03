@@ -22,9 +22,9 @@ public class ListCmsComponentsQueryHandler : IRequestHandler<ListCmsComponentsQu
         var q = _db.CMSComponents.AsNoTracking();
         if (request.ActiveOnly) q = q.Where(c => c.IsActive);
         var rows = await q.OrderBy(c => c.DisplayOrder).ThenBy(c => c.Name)
-            .Select(c => new { C = c, Entries = c.Entries.Count(), Categories = c.Categories.Count() })
+            .Select(c => new { C = c, Entries = c.Entries.Count(), Categories = c.Categories.Count(), ParentName = c.Parent != null ? c.Parent.Name : null })
             .ToListAsync(ct);
-        return rows.Select(r => CmsComponentDto.From(r.C, r.Entries, r.Categories)).ToList();
+        return rows.Select(r => { var d = CmsComponentDto.From(r.C, r.Entries, r.Categories); d.ParentName = r.ParentName; return d; }).ToList();
     }
 }
 
