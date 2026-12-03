@@ -1,11 +1,12 @@
-using System.Globalization;
-using MediatR;
-using Microsoft.EntityFrameworkCore;
 using HKPartsEcommerce.Application.Common.Exceptions;
 using HKPartsEcommerce.Application.Common.Interfaces;
 using HKPartsEcommerce.Application.Common.Models;
 using HKPartsEcommerce.Domain.Entities;
 using HKPartsEcommerce.Domain.Enums;
+using MediatR;
+using Microsoft.EntityFrameworkCore;
+using System.Globalization;
+using System.Security.Cryptography.X509Certificates;
 
 namespace HKPartsEcommerce.Application.Features.Orders;
 
@@ -47,6 +48,7 @@ public class InvoiceDto
     public string OrderDateText { get; set; } = string.Empty;
     public string CurrencyCode { get; set; } = "USD";
 
+    public string StoreName { get; set; } = string.Empty;
     public InvoiceAddressDto Billing { get; set; } = new();
     public string? PaymentMethod { get; set; }
 
@@ -162,6 +164,7 @@ public static class OrderInvoiceBuilder
             OrderDateUtc = order.PlacedOnUtc,
             OrderDateText = placedLocal.ToString("MM/dd/yyyy h:mm tt", CultureInfo.InvariantCulture),
             CurrencyCode = order.CurrencyCode,
+            StoreName = order.AssignedStore?.Name ?? string.Empty,
             Billing = billing,
             PaymentMethod = methods.Count > 0 ? string.Join(", ", methods) : null,
             IsPickup = order.IsPickup,

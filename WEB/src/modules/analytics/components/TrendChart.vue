@@ -113,8 +113,8 @@ const props = defineProps({
 })
 
 // Fixed drawing surface — the SVG scales to its container via viewBox + width:100%.
-const VBW = 820
-const VBH = 300
+const VBW = 1000
+const VBH = 200
 const padL = 54
 const padR = 18
 const padT = 18
@@ -231,7 +231,7 @@ function compactMoney (v) {
 }
 .trend-axis {
   fill: #9096a1;
-  font-size: 11px;
+  font-size: 8px;
 }
 .trend-empty {
   display: flex;

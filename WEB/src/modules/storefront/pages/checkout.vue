@@ -2290,6 +2290,7 @@ const taxProviderInfo = computed(() => {
   const p = quote.value?.taxProvider
   return p ? (TAX_PROVIDER_META[p] || { label: p, icon: 'o_account_balance' }) : null
 })
+console.log("Quote Terms & Conditions: ", quote.value?.termsUrl)
 const isRoutable = computed(() => !!quote.value?.isRoutable)
 const guestOrderingAllowed = computed(() => (quote.value ? quote.value.guestOrderingAllowed !== false : true))
 const canCollectDetails = computed(() => !!quote.value && isRoutable.value && guestOrderingAllowed.value)

@@ -13,8 +13,10 @@
           <div class="edz-ov-body" :style="bodyStyle(item.overlay)">
             <!-- top-banner / banner -->
             <div v-if="item.overlay.template === 'banner'" class="top banner">
+              <div class="text-right">
+                <a v-if="item.overlay.closeShow" class="edz-ov-close" @click="close(item)">{{ item.overlay.closeLinkText || 'close x' }}<q-tooltip>Close</q-tooltip></a>
+              </div>
               <CmsHtml :html="item.overlay.body" />
-              <a v-if="item.overlay.closeShow" class="edz-ov-close" @click="close(item)">{{ item.overlay.closeLinkText || 'close x' }}</a>
             </div>
 
             <!-- newsletter / newsletter-corner, emailz-direct-newsletter -->

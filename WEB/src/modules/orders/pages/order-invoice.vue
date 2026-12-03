@@ -13,8 +13,10 @@
     <div v-else-if="error" class="inv-state text-negative">{{ error }}</div>
 
     <div v-else-if="inv" class="inv">
-      <h1 class="inv-title">INVOICE</h1>
-
+      <div class="row justify-between items-center">
+        <h1 class="inv-title">{{ inv.storeName }}</h1>
+        <h2 class="inv-title">INVOICE</h2>
+      </div>
       <div class="inv-meta">
         <div>Order #: {{ inv.orderNumber }}</div>
         <div>Order Date: {{ inv.orderDateText }}</div>

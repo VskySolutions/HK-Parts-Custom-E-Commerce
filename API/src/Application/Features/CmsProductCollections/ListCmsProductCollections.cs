@@ -27,6 +27,7 @@ public class ListCmsProductCollectionsQueryHandler : IRequestHandler<ListCmsProd
         ["isEnabled"] = "IsEnabled",
         ["createdOnUtc"] = "CreatedOnUtc",
         ["updatedOnUtc"] = "UpdatedOnUtc",
+        ["productCount"] = "CmsProductCollectionListItemDto.Items.Count"
     };
 
     private readonly IApplicationDbContext _db;

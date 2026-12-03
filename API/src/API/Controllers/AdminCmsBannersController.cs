@@ -18,8 +18,8 @@ public class AdminCmsBannersController : ApiControllerBase
         [FromQuery] int pageSize = 20,
         [FromQuery] string? displayLocation = null,
         [FromQuery] bool? isEnabled = null,
-        [FromQuery] string? search = null)
-        => Ok(await Mediator.Send(new ListCmsBannersQuery(page, pageSize, displayLocation, isEnabled, search)));
+        [FromQuery] string? search = null, [FromQuery] string? sortBy = null, [FromQuery] bool sortDescending = false)
+        => Ok(await Mediator.Send(new ListCmsBannersQuery(page, pageSize, displayLocation, isEnabled, search, sortBy, sortDescending)));
 
     /// <summary>Get a single banner by id.</summary>
     [HttpGet("{id:guid}")]
