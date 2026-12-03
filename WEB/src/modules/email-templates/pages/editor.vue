@@ -1,9 +1,8 @@
 <template>
   <q-page class="app-page">
     <AppDetailHeader
-      :title="template ? template.name : 'Email template'"
+      :breadcrumbs="[{ label: 'Home', icon: 'o_home', to: '/dashboard' }, { label: 'Email Templates', to: '/email-templates' }, { label: template ? template.name : 'Email template' }]"
       :subtitle="subtitle"
-      :status="template ? (template.enabled ? 'Enabled' : 'Disabled') : ''"
       :status-color="template && template.enabled ? 'positive' : 'grey'"
       @back="goBack"
     >
@@ -86,6 +85,8 @@
                     color="grey-3"
                     text-color="grey-8"
                     :options="bodyModeOptions"
+                    rounded
+                    padding="4px 8px"
                   />
                 </div>
 

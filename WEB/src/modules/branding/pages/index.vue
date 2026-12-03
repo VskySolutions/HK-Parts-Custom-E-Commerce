@@ -27,7 +27,7 @@
     <q-card flat bordered class="app-section">
       <q-tabs v-model="tab" align="left" active-color="primary" indicator-color="primary" class="text-grey-7 app-detail-tabs" no-caps inline-label>
         <q-tab name="identity" icon="o_badge" label="Identity" />
-        <q-tab name="colours" icon="o_palette" label="Colours" />
+        <q-tab name="colors" icon="o_palette" label="Colors" />
         <q-tab name="media" icon="o_image" label="Logo & favicon" />
         <q-tab name="contact" icon="o_contact_mail" label="Contact & social" />
       </q-tabs>
@@ -60,12 +60,12 @@
           />
         </q-tab-panel>
 
-        <q-tab-panel name="colours">
+        <q-tab-panel name="colors">
           <div class="row q-col-gutter-xl">
             <!-- Grouped colour fields -->
             <div class="col-12 col-md-7">
               <div class="text-caption text-grey-6 q-mb-md">
-                These colours theme the public storefront. Leave any field blank to keep the default.
+                These colors theme the public storefront. Leave any field blank to keep the default.
               </div>
 
               <div class="clr-group text-subtitle2 text-grey-8">Brand</div>
@@ -249,7 +249,7 @@ const rules = {
 }
 const v$ = useVuelidate(rules, form)
 
-// Resolved colours for the live preview — mirrors the storefront fallback chain (per-level heading →
+// Resolved colors for the live preview — mirrors the storefront fallback chain (per-level heading →
 // general heading; paragraph/span → text; link → accent), so the preview matches the real storefront.
 const pv = computed(() => {
   const heading = form.headingColor || '#1f1f2b'

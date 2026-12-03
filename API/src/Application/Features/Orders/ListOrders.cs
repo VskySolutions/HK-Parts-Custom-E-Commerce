@@ -55,16 +55,28 @@ public class ListOrdersQueryHandler : IRequestHandler<ListOrdersQuery, Paginated
         else if (string.Equals(request.CustomerType, "Registered", StringComparison.OrdinalIgnoreCase))
             query = query.PlacedAsRegistered();
 
+        //if (!string.IsNullOrWhiteSpace(request.Search))
+        //{
+        //    var term = request.Search.Trim();
+        //    // Search the linked Address directly: Order.ContactName and ContactEmail are [NotMapped]
+        //    // read-throughs over it, so EF cannot translate them and the query throws at runtime.
+        //    query = query.Where(o => o.OrderNumber.Contains(term)
+        //        || (o.ShippingAddress != null &&
+        //            ((o.ShippingAddress.FirstName != null && o.ShippingAddress.FirstName.Contains(term))
+        //             || (o.ShippingAddress.LastName != null && o.ShippingAddress.LastName.Contains(term))
+        //             || (o.ShippingAddress.Email != null && o.ShippingAddress.Email.Contains(term)))));
+        //}
+
         if (!string.IsNullOrWhiteSpace(request.Search))
         {
-            var term = request.Search.Trim();
-            // Search the linked Address directly: Order.ContactName and ContactEmail are [NotMapped]
-            // read-throughs over it, so EF cannot translate them and the query throws at runtime.
-            query = query.Where(o => o.OrderNumber.Contains(term)
-                || (o.ShippingAddress != null &&
-                    ((o.ShippingAddress.FirstName != null && o.ShippingAddress.FirstName.Contains(term))
-                     || (o.ShippingAddress.LastName != null && o.ShippingAddress.LastName.Contains(term))
-                     || (o.ShippingAddress.Email != null && o.ShippingAddress.Email.Contains(term)))));
+            var terms = request.Search.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries);
+
+            query = query.Where(o => o.OrderNumber.Contains(request.Search.Trim()) || (o.ShippingAddress != null && terms.All(term =>
+                        (o.ShippingAddress.FirstName != null && o.ShippingAddress.FirstName.Contains(term)) ||
+                        (o.ShippingAddress.LastName != null && o.ShippingAddress.LastName.Contains(term)) ||
+                        (o.ShippingAddress.Email != null && o.ShippingAddress.Email.Contains(term))
+                    ))
+            );
         }
 
         var ordered = query.ApplySort(request.SortBy, request.SortDescending, SortMap,

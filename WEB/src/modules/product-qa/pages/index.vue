@@ -33,13 +33,13 @@
 
     <AppFilterDrawer v-model="filtersOpen" title="Filter questions" @clear="clearFilters">
       <AppSelect v-model="statusFilter" label="Status" :options="statusOptions" @update:model-value="reload" />
-      <AppTextField
+      <!-- <AppTextField
         v-model="productIdFilter"
         label="Product ID"
         placeholder="Filter by product id"
         clearable
         @update:model-value="reloadDebounced"
-      />
+      /> -->
     </AppFilterDrawer>
 
     <AppDataTable

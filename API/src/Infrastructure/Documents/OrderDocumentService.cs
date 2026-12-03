@@ -71,7 +71,12 @@ public class OrderDocumentService : IOrderDocumentService
                 page.Content().Column(col =>
                 {
                     col.Spacing(10);
-                    col.Item().AlignRight().Text("INVOICE").FontSize(26);
+                    //col.Item().AlignRight().Text("INVOICE").FontSize(26);
+                    col.Item().Row(row =>
+                    {
+                        row.RelativeItem().AlignLeft().Text(inv.StoreName ?? string.Empty).FontSize(20).SemiBold();
+                        row.RelativeItem().AlignRight().Text("INVOICE").FontSize(26);
+                    });
 
                     col.Item().PaddingTop(10).Row(row =>
                     {

@@ -158,10 +158,10 @@
 
         </template>
       </q-list>
-        <div @click="closeDrawer" class="text-center bg-61 text-white q-pa-md cursor-pointer text-uppercase q-ma-sm">
+    </q-scroll-area>
+     <div @click="closeDrawer" class="text-center bg-61 text-white q-pa-sm cursor-pointer text-uppercase q-ma-sm">
             <q-icon name="o_arrow_left" color="white" size="20px" /> Continue
         </div>
-    </q-scroll-area>
   </q-drawer>
 </template>
 
