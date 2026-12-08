@@ -64,11 +64,26 @@
           <div v-if="cell.row.subtitle" class="text-caption text-grey-6">{{ cell.row.subtitle }}</div>
         </q-td>
       </template>
-      <template #body-cell-links="cell">
+      <!-- <template #body-cell-links="cell">
         <q-td :props="cell" class="text-caption">
           <div v-if="cell.row.products.length">{{ cell.row.products.length }} product(s)</div>
           <div v-if="cell.row.productCategories.length">{{ cell.row.productCategories.map((c) => c.name).join(', ') }}</div>
           <div v-if="cell.row.pages.length">{{ cell.row.pages.map((p) => p.name).join(', ') }}</div>
+        </q-td>
+      </template> -->
+      <template #body-cell-links="cell">
+        <q-td :props="cell" class="text-caption">
+          <div v-if="cell.row.products.length">{{ cell.row.products.length }} product(s)</div>
+          <div v-if="cell.row.productCategories.length">{{ cell.row.productCategories.slice(0, 2).map(c => c.name).join(', ') }}
+            <q-badge v-if="cell.row.productCategories.length > 2" color="grey-3" text-color="grey-8" class="q-ml-xs">+{{ cell.row.productCategories.length - 2 }}
+              <q-tooltip>{{ cell.row.productCategories.map(c => c.name).join(', ') }}</q-tooltip>
+            </q-badge>
+          </div>
+          <div v-if="cell.row.pages.length">{{ cell.row.pages.slice(0, 2).map(p => p.name).join(', ') }}
+            <q-badge v-if="cell.row.pages.length > 2" color="grey-3" text-color="grey-8" class="q-ml-xs">+{{ cell.row.pages.length - 2 }}
+              <q-tooltip>{{ cell.row.pages.slice(2).map(p => p.name).join(', ') }}</q-tooltip>
+            </q-badge>
+          </div>
         </q-td>
       </template>
       <template #body-cell-date="cell">
