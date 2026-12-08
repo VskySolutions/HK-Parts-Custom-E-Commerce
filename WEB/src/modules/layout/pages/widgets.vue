@@ -9,10 +9,10 @@
       @add="router.push({ name: 'layout-widget-new' })"
     >
       <template #actions>
-        <q-input v-model="search" dense outlined debounce="400" placeholder="Search widgets" style="min-width: 220px" class="q-mr-sm" @update:model-value="reload">
+        <q-input v-model="search" dense outlined debounce="400" placeholder="Search widgets" style="min-width: 220px" @update:model-value="reload">
           <template #prepend><q-icon name="o_search" /></template>
         </q-input>
-        <PageSelect v-model="pageFilter" label="Filter / sort by page" style="min-width: 240px" @update:model-value="reload" />
+        <PageSelect v-model="pageFilter" label="Filter / sort by page" style="min-width: 240px; transform: translateY(10px);" @update:model-value="reload" />
       </template>
     </AppListHeader>
 

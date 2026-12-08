@@ -3,7 +3,7 @@
     <div class="cms-w-testimonials__shade" />
     <div class="sf-container cms-w-testimonials__inner text-center">
       <div class="cms-w-testimonials__stars" aria-label="5 stars">
-        <q-icon v-for="n in 5" :key="n" name="star" size="22px" />
+        <q-icon v-for="n in 5" :key="n" name="o_star" size="22px" />
       </div>
       <transition name="cms-w-fade" mode="out-in">
         <div :key="current.id" class="cms-w-testimonials__slide">

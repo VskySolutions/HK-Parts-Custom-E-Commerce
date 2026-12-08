@@ -27,7 +27,7 @@
       </template>
 
       <q-card-section v-else class="text-center q-gutter-sm">
-        <q-icon name="o_outgoing_mail" color="positive" size="48px" />
+        <q-icon name="o_mail" color="positive" size="48px" />
         <div class="text-subtitle1 text-weight-medium">Check your inbox</div>
         <div class="text-grey-7">
           If an account exists for <strong>{{ email }}</strong>, a password-reset link is on its way. The link expires in 1 hour.

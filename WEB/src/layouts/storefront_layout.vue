@@ -1,6 +1,6 @@
 <template>
   <q-layout view="hHh lpR fFf" class="storefront-root">
-    <q-header>
+    <q-header class="bg-11">
       <q-scroll-observer @scroll="onScroll" />
 
       <!-- Only the top info bar collapses on scroll-down; the main header + mega-menu stay sticky. -->
@@ -314,7 +314,7 @@
           <div class="col-6 col-md-3">
             <div class="sf-footer__title">More Links</div>
             <router-link class="sf-footer__link" :to="{ name: 'shop-account-profile' }">My Account</router-link>
-            <!-- <router-link class="sf-footer__link" :to="{ name: 'shop-wishlist' }">Wishlist</router-link> -->
+            <router-link class="sf-footer__link" :to="{ name: 'shop-wishlist' }">Wishlist</router-link>
             <router-link class="sf-footer__link" :to="{ name: 'shop-cart' }">Cart</router-link>
             <!-- Guest checkout U-60: guests track an order by number + email; signed-in buyers see their order history. -->
             <router-link class="sf-footer__link" :to="customerAuth.isAuthenticated ? { name: 'shop-account-orders' } : { name: 'shop-order-lookup' }">Track Order</router-link>

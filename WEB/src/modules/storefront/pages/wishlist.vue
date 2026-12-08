@@ -37,6 +37,7 @@
                 :disable="!item.available"
                 :loading="busyId === item.id"
                 @click="onMoveToCart(item)"
+                padding="6px 10px"
               />
               <q-btn
                 dense
