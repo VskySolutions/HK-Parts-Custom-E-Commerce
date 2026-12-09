@@ -17,6 +17,7 @@
       <q-btn
         type="submit"
         class="bg-24"
+        padding="8px 20px"
         unelevated
         no-caps
         :loading="loading"

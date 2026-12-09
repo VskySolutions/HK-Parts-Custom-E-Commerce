@@ -85,6 +85,7 @@
 
     <!-- Recently viewed (client-side history) — a personalisation strip appended
          below the CMS content, independent of the configured sections. -->
+    <NewsletterStrip />
     <div v-if="!loading && showRecent" class="sf-section">
       <div class="sf-container">
         <RecentlyViewed />

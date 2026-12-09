@@ -1,17 +1,15 @@
 <template>
-  <div class="sf-newsletter">
+  <div class="sf-newsletter bg-09 text-white">
     <div class="sf-container q-py-xl">
-      <div class="row items-center q-col-gutter-lg">
-        <div class="col-12 col-md-6">
+        <div class="text-center">
           <div class="text-h5 text-weight-bold">Join our newsletter</div>
           <div class="text-body1 q-mt-xs" style="opacity: 0.85">
             Subscribe for new arrivals, exclusive offers and more.
           </div>
         </div>
-        <div class="col-12 col-md-6">
-          <NewsletterForm />
+        <div class="row text-center q-mt-lg justify-center">
+          <NewsletterForm class="col-md-6 col-sm-8 col-xs-12" />
         </div>
-      </div>
     </div>
   </div>
 </template>
