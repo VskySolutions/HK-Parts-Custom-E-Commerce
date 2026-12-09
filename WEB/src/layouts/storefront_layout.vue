@@ -277,12 +277,13 @@
               </template>
             </div>
             <!-- Layout → Blocks "footer-tagline" (PHP footer); branding tagline + logo when the block is absent. -->
-            <CmsBlock alias="footer-tagline" class="text-body2">
+            <!-- <CmsBlock alias="footer-tagline" class="text-body2">
               <div class="text-body2" v-html="branding.tagline" />
-              <div class="text-center q-mt-sm">
+            </CmsBlock> -->
+            <div class="text-body2" v-html="branding.tagline" />
+            <div class="text-center q-mt-sm">
                 <q-img src="~modules/storefront/heckler-koch-logo.png" width="100px" height="64px" />
               </div>
-            </CmsBlock>
           </div>
 
           <!-- Quick links — Layout → Blocks "footer-links" (PHP footer). Without the block: CMS Page

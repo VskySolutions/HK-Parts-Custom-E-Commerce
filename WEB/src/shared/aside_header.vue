@@ -34,7 +34,7 @@
 
     <q-tooltip anchor="bottom middle" self="top middle">Visit the storefront</q-tooltip>
   </router-link>
-  <div class="bg-11 text-white text-center q-py-sm">Welcome {{ auth.role }}!</div>
+  <div class="bg-22 text-white text-center q-py-sm">Welcome {{ auth.role }}!</div>
 </template>
 
 <script setup>
