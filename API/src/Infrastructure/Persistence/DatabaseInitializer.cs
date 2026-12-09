@@ -1,3 +1,4 @@
+using HKPartsEcommerce.Application.Features.SystemSettings;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -37,6 +38,7 @@ public class DatabaseInitializer
         await SeedRolesAsync(cancellationToken);
         await SeedCustomerRoleAssignmentsAsync(cancellationToken);
         await SeedPlatformSettingsAsync(cancellationToken);
+        await SeedSystemSettingsAsync(cancellationToken);
         await SeedEmailTemplatesAsync(cancellationToken);
         await SeedBaseCurrencyAsync(cancellationToken);
         await SeedTaxCategoriesAsync(cancellationToken);
@@ -115,6 +117,24 @@ public class DatabaseInitializer
             await _db.PlatformSettings.AddRangeAsync(toAdd, ct);
             await _db.SaveChangesAsync(ct);
             _logger.LogInformation("Seeded {Count} default platform settings.", toAdd.Count);
+        }
+    }
+
+    /// <summary>
+    /// Adds the PHP built-in system settings (editor labels / helpers / hide switches, see SystemSettingCatalog)
+    /// that the "all stores" scope is missing. Existing rows and their values are never touched.
+    /// </summary>
+    private async Task SeedSystemSettingsAsync(CancellationToken ct)
+    {
+        var existing = await _db.SystemSettings.Where(s => s.StoreId == null).Select(s => s.Code).ToListAsync(ct);
+        var have = new HashSet<string>(existing, StringComparer.OrdinalIgnoreCase);
+        var toAdd = SystemSettingCatalog.Build().Where(s => !have.Contains(s.Code)).ToList();
+
+        if (toAdd.Count > 0)
+        {
+            await _db.SystemSettings.AddRangeAsync(toAdd, ct);
+            await _db.SaveChangesAsync(ct);
+            _logger.LogInformation("Seeded {Count} built-in system settings.", toAdd.Count);
         }
     }
 

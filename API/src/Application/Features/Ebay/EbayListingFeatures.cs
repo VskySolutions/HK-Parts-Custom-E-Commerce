@@ -106,7 +106,7 @@ public class ListEbayListingsHandler : IRequestHandler<ListEbayListingsQuery, Pa
         });
 
         var page = await PaginatedList<EbayListingListItemDto>.CreateAsync(
-            projected, request.Page, Math.Clamp(request.PageSize, 1, 200), ct);
+            projected, request.Page, request.PageSize == 0 ? 0 : Math.Clamp(request.PageSize, 1, 200), ct); // 0 = "All"
         foreach (var item in page.Items)
             item.EbayItemUrl = EbaySupport.ItemUrl(environment, item.EbayItemId);
         return page;

@@ -171,35 +171,7 @@ internal static class CmsPublicEntries
             }
 
             var v = values[e.Id];
-            foreach (var x in extras)
-            {
-                var raw = v.GetValueOrDefault(x.Key);
-                if (string.IsNullOrWhiteSpace(raw)) continue;
-                var item = new CmsPublicExtraFieldDto
-                {
-                    Key = x.Key, Type = x.Type, Label = x.Label, Value = raw,
-                    Heading = x.ShowHeading ? v.GetValueOrDefault(x.Key + "Heading") : null,
-                };
-                switch (x.Type)
-                {
-                    case CmsExtraFields.YesNo:
-                        item.Display = raw == "1" ? "Yes" : "No";
-                        break;
-                    case CmsExtraFields.Select:
-                        var options = CmsExtraFields.ParseOptions(x.Options);
-                        string LabelOf(string val) => options.Where(o => o.Value == val).Select(o => o.Label).FirstOrDefault() ?? val;
-                        item.Display = string.Join(", ", raw.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select(LabelOf));
-                        break;
-                    case CmsExtraFields.Upload:
-                        if (!Guid.TryParse(raw, out var mid) || !media.TryGetValue(mid, out var m)) continue;
-                        item.Value = null; item.Url = m.Url; item.FileName = m.FileName; item.ContentType = m.ContentType;
-                        break;
-                    default:
-                        item.Display = raw;
-                        break;
-                }
-                dto.ExtraFields.Add(item);
-            }
+            dto.ExtraFields.AddRange(CmsExtraFields.ToPublic(extras, v, media));
 
             dto.Related = e.Relations
                 .Where(r => r.RelatedEntry is { IsActive: true, Deleted: false } re && re.Component is { IsActive: true }

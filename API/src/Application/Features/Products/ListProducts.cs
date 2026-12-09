@@ -34,6 +34,7 @@ public class ListProductsQueryHandler : IRequestHandler<ListProductsQuery, Pagin
         ["name"] = "Name",
         ["sku"] = "Sku",
         ["productType"] = "ProductType",
+        ["type"] = "ProductType",          // Inventory grid "Type" column
         ["price"] = "Price",
         ["isPublished"] = "IsPublished",
         ["isFeatured"] = "IsFeatured",

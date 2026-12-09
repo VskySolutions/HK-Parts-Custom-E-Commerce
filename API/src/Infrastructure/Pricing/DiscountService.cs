@@ -1,3 +1,4 @@
+using HKPartsEcommerce.Application.Common.Extensions;
 using Microsoft.EntityFrameworkCore;
 using HKPartsEcommerce.Application.Common.Interfaces;
 using HKPartsEcommerce.Application.Common.Models;
@@ -45,12 +46,12 @@ public class DiscountService : IDiscountService
             .ToListAsync(ct);
 
         // PHP "Allowed For Selected Customer Groups": a discount limited to groups applies only to their members
-        // (the Retail sentinel = guests and customers with no group).
+        // (the Retail sentinel = guests, customers with no group and members of the default group).
         if (discounts.Any(d => d.CustomerGroups.Count > 0))
         {
-            var groupId = (_groups is null ? null : await _groups.GetCurrentGroupIdAsync(ct)) ?? DiscountCustomerGroup.RetailGroupId;
+            var groupIds = await _groups.CurrentGroupMatchIdsAsync(ct);
             discounts = discounts
-                .Where(d => d.CustomerGroups.Count == 0 || d.CustomerGroups.Any(g => g.CustomerGroupId == groupId))
+                .Where(d => d.CustomerGroups.Count == 0 || d.CustomerGroups.Any(g => groupIds.Contains(g.CustomerGroupId)))
                 .ToList();
         }
 

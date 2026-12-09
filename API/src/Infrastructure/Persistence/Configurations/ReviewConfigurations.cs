@@ -10,6 +10,7 @@ public class ProductReviewConfiguration : IEntityTypeConfiguration<ProductReview
 {
     public void Configure(EntityTypeBuilder<ProductReview> b)
     {
+        b.Property(x => x.Reply).HasColumnType("nvarchar(max)");
         b.ToTable("ProductReviews");
         b.HasKey(x => x.Id);
         b.Property(x => x.Title).HasMaxLength(200);

@@ -25,7 +25,7 @@ public class ReferralProgramTests : CatalogTestBase
             .Handle(new SaveReferralLinkCommand(null, name, type, "/shop/category/rifles", slug, discountId), CancellationToken.None);
     }
 
-    private async Task<ReferralVisitResult> VisitAsync(string slug, string visitor, string? session = null)
+    private async Task<ReferralVisitResult?> VisitAsync(string slug, string visitor, string? session = null)
     {
         using var db = NewContext();
         return await new TrackReferralVisitCommandHandler(db, new FakeCurrentUser(), new FixedClock(Now))
@@ -42,7 +42,7 @@ public class ReferralProgramTests : CatalogTestBase
         await VisitAsync("summer-sale", "browser-a");
         var result = await VisitAsync("SUMMER-SALE", "browser-b");
 
-        Assert.Equal("/shop/category/rifles", result.RedirectTo);
+        Assert.Equal("/shop/category/rifles", result!.RedirectTo);
         using var db = NewContext();
         var saved = await db.ReferralLinks.AsNoTracking().SingleAsync(l => l.Id == link.Id);
         Assert.Equal(3, saved.Clicks);
@@ -62,8 +62,8 @@ public class ReferralProgramTests : CatalogTestBase
             await new SaveReferralLinkCommandHandler(db).Handle(
                 new SaveReferralLinkCommand(off.Id, "Off", ReferralLinkTypes.Tracker, "/", null, null, IsActive: false), CancellationToken.None);
         }
-        await Assert.ThrowsAsync<NotFoundException>(() => VisitAsync(off.Slug, "browser-a"));
-        await Assert.ThrowsAsync<NotFoundException>(() => VisitAsync("no-such-program", "browser-a"));
+        Assert.Null(await VisitAsync(off.Slug, "browser-a"));
+        Assert.Null(await VisitAsync("no-such-program", "browser-a"));
     }
 
     [Fact]
@@ -89,7 +89,7 @@ public class ReferralProgramTests : CatalogTestBase
 
         var link = await CreateAsync("Partner", ReferralLinkTypes.Coupon, discountId);
         var result = await VisitAsync(link.Slug, "browser-a", "guest-session-1");
-        Assert.Equal("REF10", result.AppliedCouponCode);
+        Assert.Equal("REF10", result!.AppliedCouponCode);
 
         Guid orderId;
         using (var db = NewContext())

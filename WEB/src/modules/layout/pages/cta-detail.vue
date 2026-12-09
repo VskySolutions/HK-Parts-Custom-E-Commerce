@@ -28,8 +28,8 @@
           <AppSection title="Content">
             <AppTextField v-model="form.name" label="Name" required :v="v$.name" hint="Internal name" :disable="!canWrite" />
             <AppTextField v-model="form.title" label="Title" :disable="!canWrite" />
-            <AppRichText v-model="form.body" label="Content" placeholder="CTA content…" />
-            <AppTextField v-model="form.cssClass" label="Custom class" :disable="!canWrite" />
+            <AppRichText v-if="!fields.hidden('content')" v-model="form.body" :label="fields.label('content', 'Content')" :hint="fields.helper('content')" placeholder="CTA content…" />
+            <AppTextField v-if="!fields.hidden('class')" v-model="form.cssClass" :label="fields.label('class', 'Custom class')" :hint="fields.helper('class') || undefined" :disable="!canWrite" />
           </AppSection>
           <AppSection title="Link">
             <AppTextField v-model="form.url" label="CTA URL" :disable="!canWrite" />
@@ -63,12 +63,16 @@
             </div>
             <q-toggle v-model="form.isActive" label="Active" color="primary" :disable="!canWrite" />
           </AppSection>
-          <AppSection title="Images">
-            <AppFileUpload media v-model="form.imageMediaId" v-model:preview-url="form.imageUrl" label="Image" accept="image/*" :disable="!canWrite" />
-            <AppTextField v-model="form.imageAlt" label="Image alt text" :disable="!canWrite" />
-            <q-separator class="q-my-sm" />
-            <AppFileUpload media v-model="form.image2MediaId" v-model:preview-url="form.image2Url" label="Secondary image" accept="image/*" :disable="!canWrite" />
-            <AppTextField v-model="form.image2Alt" label="Image 2 alt text" :disable="!canWrite" />
+          <AppSection v-if="!fields.hidden('image1') || !fields.hidden('image2')" title="Images">
+            <template v-if="!fields.hidden('image1')">
+              <AppFileUpload media v-model="form.imageMediaId" v-model:preview-url="form.imageUrl" :label="fields.label('image1', 'Image')" :hint="fields.helper('image1')" accept="image/*" :disable="!canWrite" />
+              <AppTextField v-model="form.imageAlt" label="Image alt text" :disable="!canWrite" />
+            </template>
+            <q-separator v-if="!fields.hidden('image1') && !fields.hidden('image2')" class="q-my-sm" />
+            <template v-if="!fields.hidden('image2')">
+              <AppFileUpload media v-model="form.image2MediaId" v-model:preview-url="form.image2Url" :label="fields.label('image2', 'Secondary image')" :hint="fields.helper('image2')" accept="image/*" :disable="!canWrite" />
+              <AppTextField v-model="form.image2Alt" label="Image 2 alt text" :disable="!canWrite" />
+            </template>
           </AppSection>
         </div>
       </div>
@@ -87,11 +91,14 @@ import { ctaApi, urlTargetOptions, ctaLocationOptions, dayOnly } from 'modules/l
 import PageSelect from 'modules/layout/components/PageSelect.vue'
 import { usePermissions } from 'composables/usePermissions'
 import { useDetailForm } from 'composables/useDetailForm'
+import { useEditorFieldSettings } from 'composables/useEditorFieldSettings'
 import { required, maxLength } from 'validators'
 
 const router = useRouter()
 const { has } = usePermissions()
 const canWrite = computed(() => has('Cms.Write'))
+// Labels / helpers / hidden fields from Settings → System (ctas_*), as on the PHP editor.
+const fields = useEditorFieldSettings('ctas')
 
 const { form, v$, entity, loading, creating, isCreate, saveStatus, create } = useDetailForm({
   createRouteName: 'layout-cta-new',

@@ -12,7 +12,20 @@
         <q-input v-model="search" dense outlined debounce="400" placeholder="Search" style="min-width: 200px" class="q-mr-sm" @update:model-value="reload">
           <template #prepend><q-icon name="o_search" /></template>
         </q-input>
-        <AppSelect v-if="has('category')" v-model="categoryFilter" label="Category" :options="categoryFilterOptions" style="min-width: 170px" class="q-mr-sm" @update:model-value="reload" />
+        <q-select
+          v-if="has('category')"
+          v-model="categoryFilter"
+          dense outlined emit-value map-options use-input fill-input hide-selected
+          input-debounce="0"
+          label="Category"
+          :options="categoryFilterShown"
+          style="min-width: 190px"
+          class="q-mr-sm"
+          @filter="onCategoryFilterSearch"
+          @update:model-value="reload"
+        >
+          <template #no-option><q-item><q-item-section class="text-grey-6">No matching category</q-item-section></q-item></template>
+        </q-select>
         <q-btn v-if="has('category')" outline color="primary" no-caps icon="o_category" label="Categories" class="q-mr-sm" @click="categoriesOpen = true" />
         <q-btn v-if="has('comments')" outline color="primary" no-caps icon="o_forum" :label="commentsBtnLabel" class="q-mr-sm" @click="openComments(null)" />
         <q-btn v-if="component" outline color="primary" no-caps icon="o_download" label="Export" class="q-mr-sm" @click="openExport" />
@@ -107,8 +120,18 @@
 
     <!-- Categories manager -->
     <AppDrawer v-model="categoriesOpen" :title="`${component?.name || ''} categories`" :saving="catSaving" storage-key="layout-component-category" @save="saveCategory">
+      <q-input
+        v-if="categories.length"
+        v-model="categorySearch"
+        dense outlined clearable debounce="150"
+        label="Search categories"
+        class="q-mb-sm"
+      >
+        <template #prepend><q-icon name="o_search" /></template>
+        <template #append><span class="text-caption text-grey-6">{{ shownCategories.length }} / {{ categories.length }}</span></template>
+      </q-input>
       <q-list separator>
-        <q-item v-for="c in categories" :key="c.id">
+        <q-item v-for="c in shownCategories" :key="c.id">
           <q-item-section>
             <q-item-label>{{ c.name }} <q-badge v-if="!c.isActive" color="grey" label="Inactive" class="q-ml-xs" /></q-item-label>
             <q-item-label caption>{{ c.slug || '—' }} · {{ c.entryCount }} entr{{ c.entryCount === 1 ? 'y' : 'ies' }}</q-item-label>
@@ -121,6 +144,7 @@
           </q-item-section>
         </q-item>
         <q-item v-if="!categories.length"><q-item-section class="text-grey-6">No categories yet.</q-item-section></q-item>
+        <q-item v-else-if="!shownCategories.length"><q-item-section class="text-grey-6">No categories match the search.</q-item-section></q-item>
       </q-list>
       <template v-if="canWrite">
         <q-separator class="q-my-md" />
@@ -235,6 +259,13 @@ const notFound = ref(false)
 const categories = ref([])
 const categoryFilter = ref(null)
 const categoriesOpen = ref(false)
+// Search in the Categories drawer: name, slug or URL text.
+const categorySearch = ref('')
+const shownCategories = computed(() => {
+  const needle = (categorySearch.value || '').trim().toLowerCase()
+  if (!needle) return categories.value
+  return categories.value.filter((c) => (c.name || '').toLowerCase().includes(needle) || (c.slug || '').toLowerCase().includes(needle))
+})
 
 const enabled = computed(() => new Set((component.value?.fields || []).filter((f) => f.enabled).map((f) => f.key)))
 function has (key) { return enabled.value.has(key) }
@@ -254,6 +285,15 @@ const columns = computed(() => {
 })
 
 const categoryFilterOptions = computed(() => [{ label: 'All categories', value: null }, ...categories.value.map((c) => ({ label: c.name, value: c.id }))])
+// Type-to-search in the toolbar Category filter.
+const categoryFilterNeedle = ref('')
+const categoryFilterShown = computed(() => {
+  const needle = categoryFilterNeedle.value
+  return needle ? categoryFilterOptions.value.filter((o) => o.value === null || o.label.toLowerCase().includes(needle)) : categoryFilterOptions.value
+})
+function onCategoryFilterSearch (val, update) {
+  update(() => { categoryFilterNeedle.value = (val || '').trim().toLowerCase() })
+}
 
 // Sub-components (PHP parent_id): entries are listed per parent entry, passed as ?parent=<entry id>.
 const parentEntryId = computed(() => route.query.parent || null)

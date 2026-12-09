@@ -46,7 +46,7 @@ public class ExpiredAuthorizationScanner : IExpiredAuthorizationScanner
             payment.Status = PaymentStatus.Voided;
             payment.ErrorMessage = $"Authorization expired at {payment.AuthorizationExpiresUtc:u} before capture.";
 
-            if (orders.TryGetValue(payment.OrderId, out var order))
+            if (payment.OrderId is { } orderId && orders.TryGetValue(orderId, out var order))
                 order.PaymentStatus = PaymentStatus.Voided;
 
             await _alerts.RaiseAsync(

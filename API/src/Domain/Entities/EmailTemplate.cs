@@ -18,4 +18,7 @@ public class EmailTemplate : AuditableEntity
     public bool Enabled { get; set; } = true;
     public bool IsCritical { get; set; }
     public string? Description { get; set; }
+    /// <summary>Per-template sender; empty = the SMTP account default.</summary>
+    public string? FromName { get; set; }
+    public string? FromEmail { get; set; }
 }

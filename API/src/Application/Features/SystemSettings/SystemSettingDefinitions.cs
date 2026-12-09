@@ -98,6 +98,23 @@ internal static class SystemSettingMapping
         e.Size = d.Size;
         e.Sort = d.Sort;
     }
+
+    /// <summary>A copy of a definition and its value for another scope (store override / copy to store).</summary>
+    public static SystemSetting CopyFor(SystemSetting d, Guid? storeId) => new()
+    {
+        StoreId = storeId,
+        Tab = d.Tab,
+        Group = d.Group,
+        GroupColor = d.GroupColor,
+        Name = d.Name,
+        Code = d.Code,
+        Value = d.Value,
+        Helper = d.Helper,
+        Type = d.Type,
+        OptionsSelect = d.OptionsSelect,
+        Size = d.Size,
+        Sort = d.Sort,
+    };
 }
 
 public class CreateSystemSettingCommandHandler : IRequestHandler<CreateSystemSettingCommand, SystemSettingDto>
@@ -149,7 +166,21 @@ public class UpdateSystemSettingCommandHandler : IRequestHandler<UpdateSystemSet
         if (await _db.SystemSettings.AnyAsync(s => s.Id != r.Id && s.StoreId == entity.StoreId && s.Code == code, cancellationToken))
             throw new ConflictException($"A system setting with code '{code}' already exists here.");
 
+        // An "all stores" definition is shared: its store overrides follow the new definition (not the value).
+        var overrides = new List<SystemSetting>();
+        if (entity.StoreId is null)
+        {
+            var oldCode = entity.Code;
+            overrides = await _db.SystemSettings
+                .Where(s => s.StoreId != null && s.Code == oldCode)
+                .ToListAsync(cancellationToken);
+            if (!string.Equals(oldCode, code, StringComparison.OrdinalIgnoreCase)
+                && await _db.SystemSettings.AnyAsync(s => s.StoreId != null && s.Code == code, cancellationToken))
+                throw new ConflictException($"A store already has its own setting with code '{code}'.");
+        }
+
         SystemSettingMapping.ApplyDefinition(entity, r);
+        foreach (var o in overrides) SystemSettingMapping.ApplyDefinition(o, r);
         await _db.SaveChangesAsync(cancellationToken);
         _systemSettings.FlushCache();
         return SystemSettingDto.From(entity);
@@ -172,6 +203,14 @@ public class DeleteSystemSettingCommandHandler : IRequestHandler<DeleteSystemSet
         var entity = await _db.SystemSettings.FirstOrDefaultAsync(s => s.Id == r.Id, cancellationToken)
             ?? throw new NotFoundException(nameof(SystemSetting), r.Id);
         _db.SystemSettings.Remove(entity);
+
+        // Deleting an "all stores" setting deletes the stores' overrides of it too.
+        if (entity.StoreId is null)
+        {
+            var code = entity.Code;
+            _db.SystemSettings.RemoveRange(await _db.SystemSettings
+                .Where(s => s.StoreId != null && s.Code == code).ToListAsync(cancellationToken));
+        }
         await _db.SaveChangesAsync(cancellationToken);
         _systemSettings.FlushCache();
     }
@@ -203,21 +242,7 @@ public class CopySystemSettingsToStoreCommandHandler : IRequestHandler<CopySyste
         var added = 0;
         foreach (var d in defaults.Where(d => !have.Contains(d.Code)))
         {
-            _db.SystemSettings.Add(new SystemSetting
-            {
-                StoreId = r.StoreId,
-                Tab = d.Tab,
-                Group = d.Group,
-                GroupColor = d.GroupColor,
-                Name = d.Name,
-                Code = d.Code,
-                Value = d.Value,
-                Helper = d.Helper,
-                Type = d.Type,
-                OptionsSelect = d.OptionsSelect,
-                Size = d.Size,
-                Sort = d.Sort,
-            });
+            _db.SystemSettings.Add(SystemSettingMapping.CopyFor(d, r.StoreId));
             added++;
         }
 

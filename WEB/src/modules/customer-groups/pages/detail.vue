@@ -112,8 +112,15 @@
             />
           </div>
           <div class="col-auto q-mt-md">
-            <q-toggle v-model="form.isActive" label="Active" color="primary" :disable="!canWrite" />
+            <q-toggle v-model="form.isActive" label="Active" color="primary" :disable="!canWrite || form.isDefault" />
           </div>
+          <div class="col-auto q-mt-md">
+            <q-toggle v-model="form.isDefault" label="Default customer group" color="primary" :disable="!canWrite" @update:model-value="(v) => { if (v) form.isActive = true }" />
+          </div>
+        </div>
+        <div class="text-caption text-grey-7">
+          The default group covers guests and every customer without a group of their own: they get its pricing, tax
+          method, coupons and payment methods. Only one group can be the default, and it can't be deleted.
         </div>
 
         <template v-if="isCreate">
@@ -255,7 +262,8 @@ function buildPayload (form) {
     isActive: form.isActive,
     displayOrder: Number(form.displayOrder) || 0,
     // '' = use the store's tax method (sent as null).
-    taxMethod: form.taxMethod || null
+    taxMethod: form.taxMethod || null,
+    isDefault: !!form.isDefault
   }
 }
 
@@ -296,7 +304,7 @@ const {
   buildPayload,
   empty: {
     name: '', description: '', pricingRuleType: 'None', discountPercent: null, isActive: true, displayOrder: 0,
-    taxMethod: ''
+    taxMethod: '', isDefault: false
   },
   rules: {
     name: { required, maxLength: maxLength(200) },

@@ -64,7 +64,7 @@ public class AbandonedOrderCleanupWorker : IScheduledTask
         // Delete dependents before the orders, then the orphaned addresses — FK-safe regardless of cascade config.
         await db.OrderStatusHistory.Where(h => abandonedIds.Contains(h.OrderId)).ExecuteDeleteAsync(cancellationToken);
         await db.OrderLineItems.Where(l => abandonedIds.Contains(l.OrderId)).ExecuteDeleteAsync(cancellationToken);
-        await db.PaymentRecords.Where(p => abandonedIds.Contains(p.OrderId)).ExecuteDeleteAsync(cancellationToken);
+        await db.PaymentRecords.Where(p => p.OrderId != null && abandonedIds.Contains(p.OrderId.Value)).ExecuteDeleteAsync(cancellationToken);
         var removed = await db.Orders.Where(o => abandonedIds.Contains(o.Id)).ExecuteDeleteAsync(cancellationToken);
         if (addressIds.Count > 0)
             await db.Addresses.Where(a => addressIds.Contains(a.Id)).ExecuteDeleteAsync(cancellationToken);

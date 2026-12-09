@@ -9,7 +9,7 @@ namespace HKPartsEcommerce.Domain.Entities;
 /// </summary>
 public class PaymentRecord : AuditableEntity
 {
-    public Guid OrderId { get; set; }
+    public Guid? OrderId { get; set; }
     public Order? Order { get; set; }
 
     public PaymentMethodType Method { get; set; }
@@ -82,5 +82,10 @@ public class PaymentRecord : AuditableEntity
     public string? CustomerPaymentProfileId { get; set; }
 
     /// <summary>Every gateway operation on this payment (sale, capture, void, refund), oldest first (AN-25/26/42).</summary>
+    /// <summary>Shopper IP address (migrated PHP payments).</summary>
+    public string? CustomerIp { get; set; }
+    /// <summary>Cart the attempt belonged to, for PHP payment attempts that never became an order.</summary>
+    public string? CartReference { get; set; }
+
     public ICollection<PaymentTransaction> Transactions { get; set; } = new List<PaymentTransaction>();
 }

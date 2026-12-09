@@ -372,7 +372,7 @@ public class HostedPciGatewayAdapter : PaymentMethodAdapterBase<HostedPciCredent
         {
             var row = await RowAsync(ct);
             var authId = payment.AuthorizationId ?? TransactionOf(payment);
-            var r = await CallAsync(row, "paymentCapture", Transaction(row, amount, payment.CurrencyCode, payment.OrderId.ToString("N"), authId), ct);
+            var r = await CallAsync(row, "paymentCapture", Transaction(row, amount, payment.CurrencyCode, (payment.OrderId ?? payment.Id).ToString("N"), authId), ct);
             return Approved(r)
                 ? PaymentResult.Captured(Get(r, "pxyResponse_processorRefId") ?? authId, amount, authId, authId)
                 : PaymentResult.Failed($"Hosted PCI capture failed: {Reason(r)}");
@@ -384,7 +384,7 @@ public class HostedPciGatewayAdapter : PaymentMethodAdapterBase<HostedPciCredent
     private async Task<PaymentResult> CreditAsync(HostedPciCredential row, PaymentRecord payment, decimal amount, CancellationToken ct)
     {
         var id = TransactionOf(payment);
-        var r = await CallAsync(row, "paymentCredit", Transaction(row, amount, payment.CurrencyCode, payment.OrderId.ToString("N"), id), ct);
+        var r = await CallAsync(row, "paymentCredit", Transaction(row, amount, payment.CurrencyCode, (payment.OrderId ?? payment.Id).ToString("N"), id), ct);
         return Approved(r) ? Refunded(Get(r, "pxyResponse_processorRefId"), id, amount) : PaymentResult.Failed($"Hosted PCI refund failed: {Reason(r)}");
     }
 
@@ -400,7 +400,7 @@ public class HostedPciGatewayAdapter : PaymentMethodAdapterBase<HostedPciCredent
                 if (credit.Success || payment.RefundedAmount > 0m) return credit;
             }
             var id = TransactionOf(payment);
-            var r = await CallAsync(row, "paymentVoid", Transaction(row, outstanding, payment.CurrencyCode, payment.OrderId.ToString("N"), id), ct);
+            var r = await CallAsync(row, "paymentVoid", Transaction(row, outstanding, payment.CurrencyCode, (payment.OrderId ?? payment.Id).ToString("N"), id), ct);
             return Approved(r) ? Voided(id) : PaymentResult.Failed($"Hosted PCI void failed: {Reason(r)}");
         });
 }

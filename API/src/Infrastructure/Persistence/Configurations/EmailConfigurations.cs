@@ -8,6 +8,8 @@ public class EmailTemplateConfiguration : IEntityTypeConfiguration<EmailTemplate
 {
     public void Configure(EntityTypeBuilder<EmailTemplate> b)
     {
+        b.Property(x => x.FromName).HasMaxLength(200);
+        b.Property(x => x.FromEmail).HasMaxLength(256);
         b.ToTable("EmailTemplates");
         b.HasKey(x => x.Id);
         b.Property(x => x.TemplateKey).HasMaxLength(100).IsRequired();

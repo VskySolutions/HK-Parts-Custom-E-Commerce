@@ -223,18 +223,34 @@
           <q-tab-panel v-if="has('category')" name="categories">
             <div class="text-subtitle2 q-mb-sm">{{ lbl('category') }}</div>
             <div v-if="!categoryOptions.length" class="text-grey-6">This component has no categories yet. Add them from the entries list (Categories button).</div>
-            <q-option-group v-else v-model="form.categoryIds" :options="categoryOptions" type="checkbox" :disable="!canWrite" />
+            <template v-else>
+              <!-- PHP Categories search box: filters the list; ticked categories that are hidden stay ticked. -->
+              <q-input v-model="categorySearch" dense outlined clearable debounce="150" label="Search categories" class="q-mb-sm" style="max-width: 360px">
+                <template #prepend><q-icon name="o_search" /></template>
+              </q-input>
+              <div v-if="!filteredCategoryOptions.length" class="text-grey-6 q-pa-sm">No categories match the search.</div>
+              <q-option-group v-else v-model="form.categoryIds" :options="filteredCategoryOptions" type="checkbox" :disable="!canWrite" />
+            </template>
             <div v-if="help('category')" class="text-caption text-grey-6 q-mt-sm">{{ help('category') }}</div>
           </q-tab-panel>
 
           <!-- ============ CATALOG ASSN. (PHP Product Category Association + Related Products) ============ -->
           <q-tab-panel v-if="has('products') || has('productCategories')" name="catalog">
-            <template v-if="has('productCategories')">
-              <div class="text-subtitle2 q-mb-sm">Product category association</div>
-              <CategorySelect v-model="form.productCategoryIds" :label="lbl('productCategories')" :hint="help('productCategories')" :disable="!canWrite" />
+            <!-- PHP shows Categories / Products sub-tabs when the component has both. -->
+            <q-tabs
+              v-if="has('productCategories') && has('products')"
+              v-model="catalogTab"
+              dense no-caps inline-label align="left"
+              active-color="primary" indicator-color="primary" class="q-mb-md"
+            >
+              <q-tab name="categories" icon="o_account_tree" :label="`Categories (${form.productCategoryIds.length})`" />
+              <q-tab name="products" icon="o_inventory_2" :label="`Products (${form.products.length})`" />
+            </q-tabs>
+            <template v-if="has('productCategories') && (!has('products') || catalogTab === 'categories')">
+              <div class="text-subtitle2 q-mb-sm">{{ lbl('productCategories') === 'Product categories' ? 'Product category association' : lbl('productCategories') }}</div>
+              <CategoryTreeChecklist v-model="form.productCategoryIds" :hint="help('productCategories')" :disable="!canWrite" />
             </template>
-            <template v-if="has('products')">
-              <q-separator v-if="has('productCategories')" class="q-my-md" />
+            <template v-if="has('products') && (!has('productCategories') || catalogTab === 'products')">
               <div class="text-subtitle2 q-mb-xs">{{ lbl('products') === 'Products' ? 'Related products' : lbl('products') }}</div>
               <div class="text-caption text-grey-6 q-mb-sm">{{ help('products') || 'Products shown with this entry, in order.' }}</div>
               <ProductPicker :exclude-ids="form.products.map((p) => p.id)" :disable="!canWrite" @select="addProduct" />
@@ -289,7 +305,7 @@ import {
   hoursTimezoneOptions, pageItems
 } from 'modules/layout/api'
 import PageSelect from 'modules/layout/components/PageSelect.vue'
-import CategorySelect from 'modules/layout/components/CategorySelect.vue'
+import CategoryTreeChecklist from 'modules/layout/components/CategoryTreeChecklist.vue'
 import CommentsPanel from 'modules/layout/components/CommentsPanel.vue'
 import ProductPicker from 'modules/cms-dynamic/components/ProductPicker.vue'
 import { moveInArray } from 'modules/cms-dynamic/reorder'
@@ -370,6 +386,11 @@ function lbl (key) { return fieldMap.value[key]?.label || key }
 function help (key) { return fieldMap.value[key]?.help || '' }
 const singular = computed(() => (component.value?.nameLabel || 'entry').toLowerCase())
 const categoryOptions = computed(() => categories.value.map((c) => ({ label: c.name, value: c.id })))
+const categorySearch = ref('')
+const filteredCategoryOptions = computed(() => {
+  const needle = (categorySearch.value || '').trim().toLowerCase()
+  return needle ? categoryOptions.value.filter((o) => (o.label || '').toLowerCase().includes(needle)) : categoryOptions.value
+})
 const extrasOn = computed(() => (component.value?.extraFields || []).filter((x) => x.enabled))
 const timezoneLabel = computed(() => hoursTimezoneOptions.find((o) => o.value === component.value?.hoursTimezone)?.label || component.value?.hoursTimezone || 'Eastern Time')
 function splitValues (v) { return String(v || '').split(',').map((s) => s.trim()).filter(Boolean) }
@@ -393,6 +414,7 @@ function moveRelation (rc, index, direction) {
 }
 const hasMedia = computed(() => has('image') || has('image2') || has('document'))
 const tab = ref('content')
+const catalogTab = ref('categories') // Catalog Assn. sub-tab (PHP: Categories first)
 const h1Placeholder = computed(() => `Defaults to the ${(component.value?.nameLabel || 'name').toLowerCase()}`)
 // Only Media entries have a storefront page.
 const slugHint = computed(() => alias.value === 'media' ? 'Shown at /shop/media/{page URL}' : '')

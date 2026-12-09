@@ -62,7 +62,7 @@ public class ListPriceRulesHandler : IRequestHandler<ListPriceRulesQuery, Pagina
         var descending = string.Equals(request.Dir, "desc", StringComparison.OrdinalIgnoreCase);
         var ordered = query.ApplySort(request.Sort, descending, SortMap, defaultSort: q => q.OrderBy(r => r.Name));
 
-        var pageSize = Math.Clamp(request.PageSize, 1, 200);
+        var pageSize = request.PageSize == 0 ? 0 : Math.Clamp(request.PageSize, 1, 200); // 0 = "All"
         var page = await PaginatedList<PriceRule>.CreateAsync(ordered, request.Page, pageSize, cancellationToken);
 
         var ids = page.Items.Select(r => r.Id).ToList();
@@ -171,7 +171,7 @@ public class ListPriceRuleProductsHandler : IRequestHandler<ListPriceRuleProduct
             };
 
         return await PaginatedList<PriceRuleProductPriceDto>.CreateAsync(
-            query, request.Page, Math.Clamp(request.PageSize, 1, 200), cancellationToken);
+            query, request.Page, request.PageSize == 0 ? 0 : Math.Clamp(request.PageSize, 1, 200), cancellationToken);
     }
 }
 

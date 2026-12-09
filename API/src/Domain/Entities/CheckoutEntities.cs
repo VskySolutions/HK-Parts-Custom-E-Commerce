@@ -39,6 +39,7 @@ public class CustomerBlacklistEntry : AuditableEntity
     public string? Email { get; set; }
     public string? Reason { get; set; }
     public CustomerBlacklistStatus Status { get; set; } = CustomerBlacklistStatus.Blocked;
+    public string? Notes { get; set; }
 
     /// <summary>Which admin screen created the entry (guest checkout A-31): "Guest", "Customer" or "Manual"; null for older rows.</summary>
     public string? Source { get; set; }
@@ -80,4 +81,8 @@ public class CustomerBlacklistEvent : AuditableEntity
     public CustomerBlacklistAction Action { get; set; }
     public string? Reason { get; set; }
     public DateTime AtUtc { get; set; }
+    public string? Note { get; set; }
+    /// <summary>Staff name recorded with the event (PHP log).</summary>
+    public string? ActorName { get; set; }
+    public string? IpAddress { get; set; }
 }

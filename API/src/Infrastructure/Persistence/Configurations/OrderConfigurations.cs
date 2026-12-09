@@ -8,8 +8,16 @@ public class OrderConfiguration : IEntityTypeConfiguration<Order>
 {
     public void Configure(EntityTypeBuilder<Order> b)
     {
+        b.Property(x => x.CheckoutMethod).HasMaxLength(20);
+        b.Property(x => x.CustomerIp).HasMaxLength(45);
+        b.Property(x => x.SiteDomain).HasMaxLength(255);
+        b.Property(x => x.CreditTotal).HasPrecision(18, 2);
+        b.Property(x => x.Referer).HasMaxLength(2000);
+        b.HasOne<FollowUpRule>().WithMany().HasForeignKey(x => x.FollowUpRuleId).OnDelete(DeleteBehavior.NoAction);
         b.ToTable("Orders");
         b.HasIndex(x => x.ReferralLinkId);
+        b.HasIndex(x => x.CustomerGroupId);
+        b.Property(x => x.CustomerGroupName).HasMaxLength(200);
         b.HasKey(x => x.Id);
         b.Property(x => x.OrderNumber).HasMaxLength(40).IsRequired();
         b.Property(x => x.EbayOrderId).HasMaxLength(50);
@@ -87,6 +95,7 @@ public class OrderLineItemConfiguration : IEntityTypeConfiguration<OrderLineItem
 {
     public void Configure(EntityTypeBuilder<OrderLineItem> b)
     {
+        b.Property(x => x.Weight).HasPrecision(18, 4);
         b.ToTable("OrderLineItems");
         b.Property(x => x.GcSenderName).HasMaxLength(75);
         b.Property(x => x.GcSenderEmail).HasMaxLength(75);

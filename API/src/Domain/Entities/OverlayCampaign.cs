@@ -64,6 +64,10 @@ public class OverlayCampaignPage : BaseEntity
 public class Overlay : AuditableEntity, ISoftDeletable
 {
     public Guid CampaignId { get; set; }
+    /// <summary>PHP newsletter list settings for the overlay form (e.g. mailup / list 55 / group 1963).</summary>
+    public string? EmailzSaveTo { get; set; }
+    public string? EmailzListId { get; set; }
+    public string? EmailzGroupId { get; set; }
     public OverlayCampaign? Campaign { get; set; }
 
     public string Name { get; set; } = string.Empty;

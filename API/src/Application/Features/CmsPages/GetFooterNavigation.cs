@@ -33,9 +33,11 @@ public class GetFooterNavigationQueryHandler : IRequestHandler<GetFooterNavigati
 
     public async Task<IReadOnlyList<CmsNavGroupDto>> Handle(GetFooterNavigationQuery request, CancellationToken cancellationToken)
     {
+        var now = DateTime.UtcNow;
         var groups = await _db.CMSPageGroups
             .AsNoTracking()
-            .Where(g => g.Pages.Any(p => p.Status == CmsContentStatus.Published && p.ShowInFooter))
+            .Where(g => g.Pages.Any(p => p.Status == CmsContentStatus.Published && p.ShowInFooter
+                    && (p.ActiveAtUtc == null || p.ActiveAtUtc <= now) && (p.ExpireAtUtc == null || p.ExpireAtUtc > now)))
             .OrderBy(g => g.DisplayOrder)
             .ThenBy(g => g.Name)
             .Select(g => new CmsNavGroupDto
@@ -43,10 +45,11 @@ public class GetFooterNavigationQueryHandler : IRequestHandler<GetFooterNavigati
                 GroupName = g.Name,
                 GroupSlug = g.Slug,
                 Pages = g.Pages
-                    .Where(p => p.Status == CmsContentStatus.Published && p.ShowInFooter)
+                    .Where(p => p.Status == CmsContentStatus.Published && p.ShowInFooter
+                    && (p.ActiveAtUtc == null || p.ActiveAtUtc <= now) && (p.ExpireAtUtc == null || p.ExpireAtUtc > now))
                     .OrderBy(p => p.DisplayOrder)
                     .ThenBy(p => p.Title)
-                    .Select(p => new CmsNavPageDto { Title = p.Title, Slug = p.Slug })
+                    .Select(p => new CmsNavPageDto { Title = p.MenuText ?? p.Title, Slug = p.Slug })
                     .ToList(),
             })
             .ToListAsync(cancellationToken);

@@ -325,6 +325,9 @@ public class OverlayConfiguration : IEntityTypeConfiguration<Overlay>
 {
     public void Configure(EntityTypeBuilder<Overlay> b)
     {
+        b.Property(x => x.EmailzSaveTo).HasMaxLength(50);
+        b.Property(x => x.EmailzListId).HasMaxLength(50);
+        b.Property(x => x.EmailzGroupId).HasMaxLength(50);
         b.ToTable("Overlays");
         b.HasKey(x => x.Id);
         b.Property(x => x.Name).HasMaxLength(200).IsRequired();

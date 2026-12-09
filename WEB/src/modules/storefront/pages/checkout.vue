@@ -1261,16 +1261,6 @@
 
             <q-separator class="q-my-md" />
 
-            <div v-if="appliedCouponCode" class="row items-center q-mb-sm">
-              <q-chip
-                dense
-                color="green-1"
-                text-color="green-9"
-                icon="o_local_offer"
-                :label="appliedCouponCode"
-              />
-            </div>
-
             <!-- Totals -->
             <div class="row items-center justify-between q-mb-xs">
               <span class="text-grey-8">
@@ -1412,8 +1402,15 @@
                 <span>Gift Certificate ({{ quote.giftCertificateCode }})</span>
                 <span>−{{ format(giftCertificateApplied) }}</span>
               </div>
-              <ApplyGiftCertificate
+              <!-- Coupon code (Promotions): applied to the cart; the quote and the order price the cart's coupon. -->
+              <ApplyCouponCode
                 class="q-mt-sm"
+                collapsible
+                :applied-code="appliedCouponCode"
+                @changed="runQuote"
+              />
+              <ApplyGiftCertificate
+                class="q-mt-xs"
                 collapsible
                 :applied="quote.giftCertificateCode ? { code: quote.giftCertificateCode, currentBalance: quote.giftCertificateBalance, applyAmount: giftCertificateApplied } : null"
                 @changed="runQuote"
@@ -1612,6 +1609,7 @@ import AppTextField from 'components/common/AppTextField.vue'
 import AppPhoneInput from 'components/common/AppPhoneInput.vue'
 import SummaryHint from 'modules/storefront/components/SummaryHint.vue'
 import ApplyGiftCertificate from 'modules/storefront/components/ApplyGiftCertificate.vue'
+import ApplyCouponCode from 'modules/storefront/components/ApplyCouponCode.vue'
 import FflDealerPanel from 'modules/storefront/components/FflDealerPanel.vue'
 import CheckoutMethodPanel from 'modules/storefront/components/CheckoutMethodPanel.vue'
 import GuestCreateAccountCard from 'modules/storefront/components/GuestCreateAccountCard.vue'

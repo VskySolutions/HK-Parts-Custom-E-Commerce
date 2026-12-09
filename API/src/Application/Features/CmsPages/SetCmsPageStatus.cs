@@ -23,15 +23,23 @@ public class SetCmsPageStatusCommandValidator : AbstractValidator<SetCmsPageStat
 public class SetCmsPageStatusCommandHandler : IRequestHandler<SetCmsPageStatusCommand, CmsPageDto>
 {
     private readonly IApplicationDbContext _db;
+    private readonly ICurrentUserService _user;
 
-    public SetCmsPageStatusCommandHandler(IApplicationDbContext db) => _db = db;
+    public SetCmsPageStatusCommandHandler(IApplicationDbContext db, ICurrentUserService user)
+    {
+        _db = db;
+        _user = user;
+    }
 
     public async Task<CmsPageDto> Handle(SetCmsPageStatusCommand request, CancellationToken cancellationToken)
     {
         var page = await _db.CMSPages
-            .Include(p => p.PageGroup)
+            .WithDetails()
             .FirstOrDefaultAsync(p => p.Id == request.Id, cancellationToken)
             ?? throw new NotFoundException(nameof(CMSPage), request.Id);
+
+        if (!page.CanEdit && !CmsPageRules.IsSuperAdmin(_user))
+            throw new ForbiddenAccessException("This page is locked and can't be edited.");
 
         page.Status = request.Status;
 

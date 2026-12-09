@@ -29,6 +29,7 @@ public class ListProductReviewsQueryHandler : IRequestHandler<ListProductReviews
     // Grid column name -> entity property path. Anything else falls back to CreatedOnUtc desc.
     private static readonly IReadOnlyDictionary<string, string> SortMap = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
     {
+        ["productName"] = "Product.Name",
         ["reviewerName"] = "ReviewerName",
         ["rating"] = "Rating",
         ["status"] = "Status",

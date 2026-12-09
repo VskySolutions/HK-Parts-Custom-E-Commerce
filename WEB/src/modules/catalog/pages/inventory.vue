@@ -414,6 +414,7 @@ async function fetchProducts (reqProps) {
     }
   } catch (err) {
     rows.value = []
+    pagination.value = { ...p, rowsNumber: 0 }
     notify.error(getApiErrorMessage(err))
   } finally {
     loading.value = false

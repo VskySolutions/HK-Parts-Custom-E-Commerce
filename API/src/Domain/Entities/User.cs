@@ -12,6 +12,8 @@ public class User : AuditableEntity, ISoftDeletable
     public string Username { get; set; } = string.Empty;
     public string Email { get; set; } = string.Empty;
     public string PasswordHash { get; set; } = string.Empty;
+    public string? FirstName { get; set; }
+    public string? LastName { get; set; }
     public bool EmailVerified { get; set; }
     public bool IsActive { get; set; } = true;
     public DateTime? LastLoginOnUtc { get; set; }

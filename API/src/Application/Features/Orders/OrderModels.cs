@@ -78,6 +78,10 @@ public class OrderDto
     public decimal TotalAmount { get; set; }
     public string? AppliedCouponCode { get; set; }
 
+    /// <summary>The buyer's customer group when the order was placed (snapshot).</summary>
+    public Guid? CustomerGroupId { get; set; }
+    public string? CustomerGroupName { get; set; }
+
     /// <summary>Order-level payment rollup (Pending/Authorized/Captured/Refunded/…).</summary>
     public string PaymentStatus { get; set; } = string.Empty;
 
@@ -157,6 +161,8 @@ public class OrderDto
         PaymentFeeTotal = o.PaymentFeeTotal,
         TotalAmount = o.TotalAmount,
         AppliedCouponCode = o.AppliedCouponCode,
+        CustomerGroupId = o.CustomerGroupId,
+        CustomerGroupName = o.CustomerGroupName,
         PaymentStatus = o.PaymentStatus.ToString(),
         // The latest payment's method — null when payments were not Include()d (a safe no-op for callers
         // that do not load them, e.g. the admin list) or none exists yet.
@@ -328,6 +334,9 @@ public class OrderSummaryDto
     /// <summary>Guest checkout A-20: shown as a "Guest" badge in the order list.</summary>
     public bool IsGuest { get; set; }
 
+    /// <summary>The buyer's customer group when the order was placed (PHP order list column / filter).</summary>
+    public string? CustomerGroupName { get; set; }
+
     public static OrderSummaryDto From(Order o) => new()
     {
         HasFflItems = o.HasFflItems,
@@ -341,6 +350,7 @@ public class OrderSummaryDto
         PlacedOnUtc = o.PlacedOnUtc,
         TotalAmount = o.TotalAmount,
         ItemCount = o.Lines.Count,
+        CustomerGroupName = o.CustomerGroupName,
     };
 }
 

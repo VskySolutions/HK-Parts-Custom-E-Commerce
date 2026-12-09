@@ -55,6 +55,16 @@ public static class CmsExtraFields
             .Concat(Range("text", TextArea, "Text area", 1, 5))
             .ToList();
 
+    /// <summary>CMS page attribute slots (PHP content_pages alt1–10, wysiwyg1–10, select1–10, text1–10, upload1–10),
+    /// configured once for all pages under CMS → Pages → Page attributes.</summary>
+    public static readonly IReadOnlyList<(string Key, string Type, string Label)> PageCatalog =
+        Range("alt", Text, "Alternative", 1, 10)
+            .Concat(Range("wysiwyg", Wysiwyg, "Alternative WYSIWYG", 1, 10))
+            .Concat(Range("select", Select, "Select", 1, 10))
+            .Concat(Range("text", TextArea, "Textarea", 1, 10))
+            .Concat(Range("upload", Upload, "Upload", 1, 10))
+            .ToList();
+
     internal static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
     /// <summary>Stored JSON merged over the catalog (unknown keys dropped, missing keys come back disabled).</summary>
@@ -155,6 +165,43 @@ public static class CmsExtraFields
         return await db.Media.AsNoTracking().Where(m => ids.Contains(m.Id))
             .Select(m => new CmsUploadRefDto { MediaId = m.Id, Url = m.Url, FileName = m.OriginalFileName, ContentType = m.MimeType })
             .ToDictionaryAsync(m => m.MediaId, ct);
+    }
+
+    /// <summary>Filled-in values of the enabled slots, ready for the website (select labels, Yes/No, upload URLs).</summary>
+    public static List<CmsPublicExtraFieldDto> ToPublic(
+        IEnumerable<CmsExtraFieldDto> enabled, IDictionary<string, string?> values, IReadOnlyDictionary<Guid, CmsUploadRefDto> media)
+    {
+        var list = new List<CmsPublicExtraFieldDto>();
+        foreach (var x in enabled)
+        {
+            var raw = values.TryGetValue(x.Key, out var r) ? r : null;
+            if (string.IsNullOrWhiteSpace(raw)) continue;
+            var item = new CmsPublicExtraFieldDto
+            {
+                Key = x.Key, Type = x.Type, Label = x.Label, Value = raw,
+                Heading = x.ShowHeading && values.TryGetValue(x.Key + "Heading", out var hd) ? hd : null,
+            };
+            switch (x.Type)
+            {
+                case YesNo:
+                    item.Display = raw == "1" ? "Yes" : "No";
+                    break;
+                case Select:
+                    var options = ParseOptions(x.Options);
+                    string LabelOf(string val) => options.Where(o => o.Value == val).Select(o => o.Label).FirstOrDefault() ?? val;
+                    item.Display = string.Join(", ", raw.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select(LabelOf));
+                    break;
+                case Upload:
+                    if (!Guid.TryParse(raw, out var mid) || !media.TryGetValue(mid, out var m)) continue;
+                    item.Value = null; item.Url = m.Url; item.FileName = m.FileName; item.ContentType = m.ContentType;
+                    break;
+                default:
+                    item.Display = raw;
+                    break;
+            }
+            list.Add(item);
+        }
+        return list;
     }
 
     public static Dictionary<string, CmsUploadRefDto> UploadsFor(IDictionary<string, string?> values, IReadOnlyDictionary<Guid, CmsUploadRefDto> media)

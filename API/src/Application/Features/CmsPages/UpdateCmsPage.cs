@@ -3,13 +3,13 @@ using MediatR;
 using Microsoft.EntityFrameworkCore;
 using HKPartsEcommerce.Application.Common.Exceptions;
 using HKPartsEcommerce.Application.Common.Interfaces;
-using HKPartsEcommerce.Application.Common.Utilities;
 using HKPartsEcommerce.Domain.Entities;
 using HKPartsEcommerce.Domain.Enums;
 
 namespace HKPartsEcommerce.Application.Features.CmsPages;
 
-/// <summary>Updates an existing CMS content page. <see cref="CMSPage.IsSystemPage"/> is never changed here.</summary>
+/// <summary>Updates an existing CMS content page. <see cref="CMSPage.IsSystemPage"/> is never changed here.
+/// Pages with "Can Edit?" off can only be changed by SuperAdmin.</summary>
 public record UpdateCmsPageCommand(
     Guid Id,
     string Title,
@@ -19,56 +19,66 @@ public record UpdateCmsPageCommand(
     Guid? PageGroupId = null,
     int DisplayOrder = 0,
     bool ShowInTopBar = false,
-    bool ShowInFooter = true) : IRequest<CmsPageDto>;
+    bool ShowInFooter = true,
+    Guid? ParentId = null,
+    string? Template = null,
+    string? CssClass = null,
+    string? MenuText = null,
+    bool DisplayInSitemap = true,
+    string? ShortDescription = null,
+    Guid? ImageMediaId = null,
+    string? ImageAlt = null,
+    Guid? Image2MediaId = null,
+    string? Image2Alt = null,
+    string? Embed = null,
+    string? Styles = null,
+    string? Scripts = null,
+    DateTime? ActiveAtUtc = null,
+    DateTime? ExpireAtUtc = null,
+    bool? CanEdit = null,
+    bool? CanDelete = null,
+    bool? CanEditUrl = null,
+    bool? CanStyle = null,
+    bool? CanScript = null,
+    bool? CanHaveSubpages = null,
+    List<CmsPageTabDto>? Tabs = null,
+    Dictionary<string, string?>? Extra = null) : IRequest<CmsPageDto>, ICmsPageInput;
 
 public class UpdateCmsPageCommandValidator : AbstractValidator<UpdateCmsPageCommand>
 {
     public UpdateCmsPageCommandValidator()
     {
         RuleFor(x => x.Id).NotEmpty();
-        RuleFor(x => x.Title).NotEmpty().MaximumLength(300);
-        RuleFor(x => x.Slug).MaximumLength(300);
-        RuleFor(x => x.Status).IsInEnum();
+        CmsPageInputRules.Apply(this);
     }
 }
 
 public class UpdateCmsPageCommandHandler : IRequestHandler<UpdateCmsPageCommand, CmsPageDto>
 {
     private readonly IApplicationDbContext _db;
+    private readonly ICurrentUserService _user;
 
-    public UpdateCmsPageCommandHandler(IApplicationDbContext db) => _db = db;
+    public UpdateCmsPageCommandHandler(IApplicationDbContext db, ICurrentUserService user)
+    {
+        _db = db;
+        _user = user;
+    }
 
     public async Task<CmsPageDto> Handle(UpdateCmsPageCommand request, CancellationToken cancellationToken)
     {
-        var entity = await _db.CMSPages
-            .Include(p => p.PageGroup)
-            .FirstOrDefaultAsync(p => p.Id == request.Id, cancellationToken)
+        var entity = await _db.CMSPages.FirstOrDefaultAsync(p => p.Id == request.Id, cancellationToken)
             ?? throw new NotFoundException(nameof(CMSPage), request.Id);
 
-        var slug = SlugGenerator.Generate(string.IsNullOrWhiteSpace(request.Slug) ? request.Title : request.Slug);
+        var isSuper = CmsPageRules.IsSuperAdmin(_user);
+        if (!entity.CanEdit && !isSuper)
+            throw new ForbiddenAccessException("This page is locked and can't be edited.");
 
-        if (await _db.CMSPages.AnyAsync(p => p.Slug == slug && p.Id != request.Id, cancellationToken))
-            throw new ConflictException($"A CMS page with slug '{slug}' already exists.");
-
-        if (request.PageGroupId is Guid groupId && !await _db.CMSPageGroups.AnyAsync(g => g.Id == groupId, cancellationToken))
-            throw new NotFoundException(nameof(CMSPageGroup), groupId);
-
-        entity.Title = request.Title;
-        entity.Slug = slug;
-        entity.Body = request.Body;
-        entity.Status = request.Status;
-        entity.PageGroupId = request.PageGroupId;
-        entity.DisplayOrder = request.DisplayOrder;
-        entity.ShowInTopBar = request.ShowInTopBar;
-        entity.ShowInFooter = request.ShowInFooter;
-
+        await CmsPageWriter.ApplyAsync(_db, entity, request, isSuper, isCreate: false, cancellationToken);
         await _db.SaveChangesAsync(cancellationToken);
 
-        // Refresh the group navigation so the returned DTO reflects any group change.
-        entity.PageGroup = request.PageGroupId is null
-            ? null
-            : await _db.CMSPageGroups.AsNoTracking().FirstOrDefaultAsync(g => g.Id == request.PageGroupId, cancellationToken);
-
-        return CmsPageDto.From(entity);
+        var saved = await _db.CMSPages.AsNoTracking().WithDetails().FirstAsync(p => p.Id == entity.Id, cancellationToken);
+        var dto = CmsPageDto.From(saved);
+        await CmsPageDto.FillUploadsAsync(_db, new[] { dto }, cancellationToken);
+        return dto;
     }
 }

@@ -28,22 +28,36 @@ public class CustomerGroupService : ICustomerGroupService
     public async Task<Guid?> GetCurrentGroupIdAsync(CancellationToken cancellationToken = default)
     {
         if (_current.UserId is not Guid userId)
-            return null;
+            return await GetDefaultGroupIdAsync(cancellationToken);
 
-        return await _db.Customers
-            .AsNoTracking()
-            .Where(c => c.UserId == userId)
-            .Select(c => c.CustomerGroupId)
-            .FirstOrDefaultAsync(cancellationToken);
+        return await OwnActiveGroupAsync(_db.Customers.Where(c => c.UserId == userId), cancellationToken)
+            ?? await GetDefaultGroupIdAsync(cancellationToken);
     }
 
     public async Task<Guid?> GetGroupIdForCustomerAsync(Guid customerId, CancellationToken cancellationToken = default)
     {
-        return await _db.Customers
+        return await OwnActiveGroupAsync(_db.Customers.Where(c => c.Id == customerId), cancellationToken)
+            ?? await GetDefaultGroupIdAsync(cancellationToken);
+    }
+
+    public async Task<Guid?> GetDefaultGroupIdAsync(CancellationToken cancellationToken = default)
+    {
+        // CustomerGroups has a soft-delete query filter, so deleted groups never match.
+        return await _db.CustomerGroups
             .AsNoTracking()
-            .Where(c => c.Id == customerId)
-            .Select(c => c.CustomerGroupId)
+            .Where(g => g.IsDefault && g.IsActive)
+            .Select(g => (Guid?)g.Id)
             .FirstOrDefaultAsync(cancellationToken);
+    }
+
+    // The customer's own group, only while it is active (an inactive or deleted group falls back to the default).
+    private async Task<Guid?> OwnActiveGroupAsync(IQueryable<Domain.Entities.Customer> customer, CancellationToken ct)
+    {
+        return await customer
+            .AsNoTracking()
+            .Where(c => c.CustomerGroupId != null)
+            .Join(_db.CustomerGroups.AsNoTracking().Where(g => g.IsActive), c => c.CustomerGroupId, g => (Guid?)g.Id, (c, g) => (Guid?)g.Id)
+            .FirstOrDefaultAsync(ct);
     }
 
     public async Task<decimal> ResolvePriceAsync(

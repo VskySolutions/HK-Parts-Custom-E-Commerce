@@ -324,22 +324,28 @@ export function loadCmsPages (force = false) {
   return pagesPromise
 }
 
-let categoriesPromise = null
-export function loadCatalogCategories () {
-  if (!categoriesPromise) {
-    categoriesPromise = api.get('/api/admin/categories/tree')
+let categoryTreePromise = null
+/** Catalog category tree as returned by /api/admin/categories/tree (nodes with id, name, children). Cached. */
+export function loadCatalogCategoryTree () {
+  if (!categoryTreePromise) {
+    categoryTreePromise = api.get('/api/admin/categories/tree')
       .then(unwrap)
-      .then((tree) => {
-        const out = []
-        const walk = (nodes, path) => (nodes || []).forEach((n) => {
-          const label = path ? `${path} › ${n.name}` : n.name
-          out.push({ id: n.id, name: n.name, label })
-          walk(n.children, label)
-        })
-        walk(Array.isArray(tree) ? tree : tree?.items || [], '')
-        return out
-      })
-      .catch((err) => { categoriesPromise = null; throw err })
+      .then((tree) => (Array.isArray(tree) ? tree : tree?.items || []))
+      .catch((err) => { categoryTreePromise = null; throw err })
   }
-  return categoriesPromise
+  return categoryTreePromise
+}
+
+/** The same tree flattened, each item labelled with its path ("Parent › Child"). */
+export function loadCatalogCategories () {
+  return loadCatalogCategoryTree().then((tree) => {
+    const out = []
+    const walk = (nodes, path) => (nodes || []).forEach((n) => {
+      const label = path ? `${path} › ${n.name}` : n.name
+      out.push({ id: n.id, name: n.name, label })
+      walk(n.children, label)
+    })
+    walk(tree, '')
+    return out
+  })
 }

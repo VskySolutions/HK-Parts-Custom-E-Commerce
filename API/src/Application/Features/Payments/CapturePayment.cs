@@ -98,8 +98,8 @@ public class CapturePaymentCommandHandler : IRequestHandler<CapturePaymentComman
             throw new ConflictException(result.ErrorMessage ?? "The gateway did not capture the payment.");
 
         // Marked paid (invoice / PO / COD captured): issue the gift certificates the order bought (idempotent).
-        if (result.Success && _giftCertificates is not null)
-            await _giftCertificates.IssueForOrderAsync(payment.OrderId, cancellationToken);
+        if (result.Success && _giftCertificates is not null && payment.OrderId is not null)
+            await _giftCertificates.IssueForOrderAsync(payment.OrderId.Value, cancellationToken);
         return PaymentDto.From(payment);
     }
 }

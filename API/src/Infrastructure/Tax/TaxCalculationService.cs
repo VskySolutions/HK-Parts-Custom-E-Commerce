@@ -175,11 +175,18 @@ public class TaxCalculationService : ITaxCalculationService
         return config.ActiveProvider;
     }
 
-    /// <summary>The provider client for the method that taxed this order (its customer's group, else the store's).</summary>
+    /// <summary>
+    /// The provider client for the method that taxed this order: the group recorded on the order (PHP
+    /// <c>getTaxMethod($order->group_id)</c>); orders placed before that was recorded use the customer's current group.
+    /// </summary>
     private async Task<ITaxProviderClient?> ClientForOrderAsync(Guid orderId, CancellationToken ct)
     {
         var config = await LoadConfigurationAsync(ct);
         var groupId = await _db.Orders.AsNoTracking()
+            .Where(o => o.Id == orderId)
+            .Select(o => o.CustomerGroupId)
+            .FirstOrDefaultAsync(ct);
+        groupId ??= await _db.Orders.AsNoTracking()
             .Where(o => o.Id == orderId && o.CustomerId != null)
             .Join(_db.Customers.AsNoTracking(), o => o.CustomerId, c => c.Id, (o, c) => c.CustomerGroupId)
             .FirstOrDefaultAsync(ct);

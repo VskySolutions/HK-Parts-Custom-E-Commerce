@@ -14,6 +14,8 @@ public class CustomerGroupConfiguration : IEntityTypeConfiguration<CustomerGroup
         b.Property(x => x.Description).HasMaxLength(512);
         b.Property(x => x.DiscountPercent).HasPrecision(5, 2);
         b.Property(x => x.TaxMethod).HasConversion<int?>();
+        // "Only one default" is kept by the commands (CustomerGroupDefaults), not a unique index: switching the
+        // default updates two rows in one SaveChanges, and the per-row UPDATE order could trip a unique index.
         b.HasQueryFilter(x => !x.Deleted);
     }
 }

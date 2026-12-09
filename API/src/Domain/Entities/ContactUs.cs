@@ -15,6 +15,9 @@ public class ContactUs : AuditableEntity, ISoftDeletable
     public string Email { get; set; } = string.Empty;
     public string? PhoneNumber { get; set; }
     public string? Comments { get; set; }
+    /// <summary>Page the form was sent from.</summary>
+    public string? SourceUrl { get; set; }
+    public string? IpAddress { get; set; }
 
     public bool Deleted { get; set; }
     public DateTime? DeletedOnUtc { get; set; }

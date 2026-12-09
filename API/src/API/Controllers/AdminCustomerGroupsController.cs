@@ -43,3 +43,21 @@ public class AdminCustomerGroupsController : ApiControllerBase
     public async Task<ActionResult<CustomerGroupDto>> SetGroupPrices(Guid id, [FromBody] SetGroupPricesCommand command)
         => Ok(await Mediator.Send(command with { GroupId = id }));
 }
+
+/// <summary>
+/// Product editor → Pricing → Group Pricing (PHP product pricing tab, ecomm_product_price_group): the fixed price
+/// each customer group pays for this product or one of its variants.
+/// </summary>
+[Route("api/admin/products/{productId:guid}/group-prices")]
+[RequireModule(Modules.Catalog)]
+public class AdminProductGroupPricesController : ApiControllerBase
+{
+    [HttpGet]
+    public async Task<ActionResult<List<ProductGroupPriceDto>>> Get(Guid productId)
+        => Ok(await Mediator.Send(new GetProductGroupPricesQuery(productId)));
+
+    /// <summary>Replace all group prices of the product: <c>{ "prices": [{ customerGroupId, productVariantId, price }] }</c>.</summary>
+    [HttpPut]
+    public async Task<ActionResult<List<ProductGroupPriceDto>>> Set(Guid productId, [FromBody] SetProductGroupPricesCommand command)
+        => Ok(await Mediator.Send(command with { ProductId = productId }));
+}

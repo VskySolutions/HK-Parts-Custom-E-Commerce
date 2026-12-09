@@ -93,4 +93,83 @@ public class SystemSettingsTests : CatalogTestBase
         Assert.Equal("store", await svc.GetAsync("a_code", store.Id));
         Assert.Equal("2", await svc.GetAsync("b_code", store.Id));
     }
+
+    [Fact]
+    public void Catalog_holds_the_44_php_editor_settings()
+    {
+        var rows = SystemSettingCatalog.Build();
+        Assert.Equal(44, rows.Count);
+        Assert.Equal(rows.Count, rows.Select(r => r.Code).Distinct().Count());
+        Assert.All(rows, r => Assert.Contains(SystemSettingCatalog.EditorPrefixes, p => r.Code.StartsWith(p)));
+        Assert.Equal(17, rows.Count(r => r.Tab == SystemSettingCatalog.ContentTab));
+        var hide = rows.Single(r => r.Code == "panels_hide_image2");
+        Assert.Equal(SystemSettingTypes.Select, hide.Type);
+        Assert.Equal("0", hide.Value);
+        var validator = new CreateSystemSettingCommandValidator();
+        Assert.All(rows, r => Assert.True(validator.Validate(new CreateSystemSettingCommand(null, r.Name, r.Code, r.Type,
+            r.OptionsSelect, r.Tab, r.Group, r.GroupColor, r.Helper, r.Size, r.Sort, r.Value)).IsValid, r.Code));
+    }
+
+    [Fact]
+    public async Task Store_view_inherits_defaults_save_creates_override_and_reset_removes_it()
+    {
+        using var ctx = NewContext();
+        var store = new Store { Name = "Merge Store", IsEnabled = true };
+        ctx.Stores.Add(store);
+        await ctx.SaveChangesAsync();
+
+        var svc = new SystemSettingsService(ctx, _cache);
+        var create = new CreateSystemSettingCommandHandler(ctx, svc);
+        await create.Handle(Def("m_label", value: "Default label"), default);
+        await create.Handle(Def("m_other", value: "keep"), default);
+
+        // Store with no rows of its own still lists every default, marked inherited.
+        var view = await new GetSystemSettingsQueryHandler(ctx).Handle(new GetSystemSettingsQuery(store.Id), default);
+        var label = view.Single(s => s.Code == "m_label");
+        Assert.True(label.Inherited);
+        Assert.False(label.OverridesDefault);
+
+        var save = new SaveSystemSettingValuesCommandHandler(ctx, svc, new FakeCurrentUser(), new FixedClock(DateTime.UtcNow));
+        view = await save.Handle(new SaveSystemSettingValuesCommand(store.Id, new Dictionary<string, string?>
+        {
+            ["m_label"] = "Store label",
+            ["m_other"] = "keep", // unchanged inherited value: no override row
+        }), default);
+
+        Assert.True(view.Single(s => s.Code == "m_label").OverridesDefault);
+        Assert.True(view.Single(s => s.Code == "m_other").Inherited);
+        Assert.False(await ctx.SystemSettings.AnyAsync(s => s.StoreId == store.Id && s.Code == "m_other"));
+        Assert.Equal("Store label", await svc.GetAsync("m_label", store.Id));
+        Assert.Equal("Default label", await svc.GetAsync("m_label"));
+
+        // Editing the default definition carries over to the store override (value kept).
+        var defaultRow = await ctx.SystemSettings.AsNoTracking().SingleAsync(s => s.StoreId == null && s.Code == "m_label");
+        await new UpdateSystemSettingCommandHandler(ctx, svc).Handle(new UpdateSystemSettingCommand(defaultRow.Id,
+            "Renamed", "m_label", SystemSettingTypes.Field, null, "General", "Main", "blue", "help", SystemSettingSizes.Full, 3), default);
+        var overrideRow = await ctx.SystemSettings.AsNoTracking().SingleAsync(s => s.StoreId == store.Id && s.Code == "m_label");
+        Assert.Equal("Renamed", overrideRow.Name);
+        Assert.Equal(SystemSettingSizes.Full, overrideRow.Size);
+        Assert.Equal("Store label", overrideRow.Value);
+
+        view = await new ResetSystemSettingValueCommandHandler(ctx, svc, new FakeCurrentUser(), new FixedClock(DateTime.UtcNow))
+            .Handle(new ResetSystemSettingValueCommand(store.Id, "m_label"), default);
+        Assert.True(view.Single(s => s.Code == "m_label").Inherited);
+        Assert.Equal("Default label", await svc.GetAsync("m_label", store.Id));
+    }
+
+    [Fact]
+    public async Task Editor_field_settings_return_only_filled_editor_codes()
+    {
+        using var ctx = NewContext();
+        var svc = new SystemSettingsService(ctx, _cache);
+        var create = new CreateSystemSettingCommandHandler(ctx, svc);
+        await create.Handle(Def("panels_caption_label", value: "Headline"), default);
+        await create.Handle(Def("ctas_class_helper"), default); // blank: left out
+        await create.Handle(Def("unrelated_code", value: "x"), default);
+
+        var fields = await new GetEditorFieldSettingsQueryHandler(svc).Handle(new GetEditorFieldSettingsQuery(), default);
+        Assert.Equal("Headline", fields["panels_caption_label"]);
+        Assert.False(fields.ContainsKey("ctas_class_helper"));
+        Assert.False(fields.ContainsKey("unrelated_code"));
+    }
 }

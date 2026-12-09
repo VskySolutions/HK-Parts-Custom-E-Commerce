@@ -15,8 +15,8 @@ public class AdminOrdersController : ApiControllerBase
     [HttpGet]
     public async Task<ActionResult<PaginatedList<OrderSummaryDto>>> List(
         [FromQuery] string? status = null, [FromQuery] int page = 1, [FromQuery] int pageSize = 20,
-        [FromQuery] string? search = null, [FromQuery] string? customerType = null)
-        => Ok(await Mediator.Send(new ListOrdersQuery(status, page, pageSize, search, CustomerType: customerType)));
+        [FromQuery] string? search = null, [FromQuery] string? customerType = null, [FromQuery] Guid? customerGroupId = null)
+        => Ok(await Mediator.Send(new ListOrdersQuery(status, page, pageSize, search, CustomerType: customerType, CustomerGroupId: customerGroupId)));
 
     /// <summary>Active carriers for the Create shipment / Add tracking Carrier dropdown.</summary>
     [HttpGet("shipment-carriers")]

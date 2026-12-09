@@ -117,6 +117,12 @@ public class Order : AuditableEntity, ISoftDeletable
     /// Plain column like PHP <c>referral_link_id</c>: deleting a program leaves the id on its old orders.</summary>
     public Guid? ReferralLinkId { get; set; }
 
+    /// <summary>The buyer's customer group when the order was placed (PHP ecomm_order.group_id): their own group, or
+    /// the default group for guests and group-less customers. Plain column + name snapshot, so the order keeps it
+    /// after the group is renamed, deleted or the customer moves group. Order-list filter; tax refunds use it.</summary>
+    public Guid? CustomerGroupId { get; set; }
+    public string? CustomerGroupName { get; set; }
+
     /// <summary>Loyalty points redeemed against this order at placement, and the discount value they bought
     /// (folded into <see cref="DiscountTotal"/>) (WO-27). The balance is debited once the order is placed + paid.</summary>
     public int PointsRedeemed { get; set; }
@@ -187,6 +193,20 @@ public class Order : AuditableEntity, ISoftDeletable
 
     public DateTime? ShippedOnUtc { get; set; }
     public DateTime? DeliveredOnUtc { get; set; }
+
+    // ---- Carried over from the PHP site (data migration) ----
+    /// <summary>How the PHP checkout was completed: register / guest / customer.</summary>
+    public string? CheckoutMethod { get; set; }
+    /// <summary>Shopper IP address at checkout.</summary>
+    public string? CustomerIp { get; set; }
+    /// <summary>Site domain that took the order.</summary>
+    public string? SiteDomain { get; set; }
+    /// <summary>Store credit applied to the order.</summary>
+    public decimal CreditTotal { get; set; }
+    /// <summary>HTTP referrer captured at checkout.</summary>
+    public string? Referer { get; set; }
+    /// <summary>Follow-up (abandoned cart) rule whose email led to this order.</summary>
+    public Guid? FollowUpRuleId { get; set; }
 
     public bool Deleted { get; set; }
     public DateTime? DeletedOnUtc { get; set; }

@@ -9,7 +9,8 @@ using HKPartsEcommerce.Domain.Enums;
 namespace HKPartsEcommerce.Application.Features.CmsPages;
 
 /// <summary>Returns a page of CMS pages ordered by display order then title, filterable by status,
-/// owning group and a free-text term matched against the title or slug.</summary>
+/// owning group, parent page and a free-text term matched against the title or slug. pageSize 0 returns all
+/// (the admin tree view loads every page).</summary>
 public record ListCmsPagesQuery(
     CmsContentStatus? Status = null,
     Guid? PageGroupId = null,
@@ -37,7 +38,7 @@ public class ListCmsPagesQueryHandler : IRequestHandler<ListCmsPagesQuery, Pagin
 
     public async Task<PaginatedList<CmsPageDto>> Handle(ListCmsPagesQuery request, CancellationToken cancellationToken)
     {
-        IQueryable<CMSPage> query = _db.CMSPages.AsNoTracking().Include(p => p.PageGroup);
+        IQueryable<CMSPage> query = _db.CMSPages.AsNoTracking().Include(p => p.PageGroup).Include(p => p.Parent);
 
         if (request.Status is CmsContentStatus status)
             query = query.Where(p => p.Status == status);
@@ -55,7 +56,26 @@ public class ListCmsPagesQueryHandler : IRequestHandler<ListCmsPagesQuery, Pagin
             defaultSort: q => q.OrderBy(p => p.DisplayOrder).ThenBy(p => p.Title));
 
         var page = await PaginatedList<CMSPage>.CreateAsync(ordered, request.Page, request.PageSize, cancellationToken);
-        var items = page.Items.Select(CmsPageDto.From).ToList();
+        var ids = page.Items.Select(p => p.Id).ToList();
+
+        var drafts = await _db.CMSPageDrafts.Where(d => ids.Contains(d.PageId))
+            .GroupBy(d => d.PageId).Select(g => new { g.Key, Count = g.Count() })
+            .ToDictionaryAsync(x => x.Key, x => x.Count, cancellationToken);
+        var children = await _db.CMSPages.Where(p => p.ParentId != null && ids.Contains(p.ParentId.Value))
+            .GroupBy(p => p.ParentId!.Value).Select(g => new { g.Key, Count = g.Count() })
+            .ToDictionaryAsync(x => x.Key, x => x.Count, cancellationToken);
+
+        var now = DateTime.UtcNow;
+        var items = page.Items.Select(p =>
+        {
+            var d = CmsPageDto.From(p, now);
+            // The list doesn't need the heavy content.
+            d.Body = null; d.Styles = null; d.Scripts = null; d.Embed = null; d.ShortDescription = null;
+            d.Tabs = new(); d.Extra = new();
+            d.DraftCount = drafts.GetValueOrDefault(p.Id);
+            d.ChildCount = children.GetValueOrDefault(p.Id);
+            return d;
+        }).ToList();
         return new PaginatedList<CmsPageDto>(items, page.TotalCount, page.PageNumber, page.PageSize);
     }
 }

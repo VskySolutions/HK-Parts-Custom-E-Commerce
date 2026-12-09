@@ -198,6 +198,7 @@ public interface IApplicationDbContext
     // Phase 5 — CMS / Content & Marketing (WO-54/55/56/96/97/99/105)
     DbSet<CMSPageGroup> CMSPageGroups { get; }
     DbSet<CMSPage> CMSPages { get; }
+    DbSet<CMSPageDraft> CMSPageDrafts { get; }
     DbSet<CMSBlogPost> CMSBlogPosts { get; }
     DbSet<CMSBanner> CMSBanners { get; }
     DbSet<CMSProductCollection> CMSProductCollections { get; }
@@ -226,6 +227,12 @@ public interface IApplicationDbContext
     DbSet<OverlayCampaign> OverlayCampaigns { get; }
     DbSet<OverlayCampaignPage> OverlayCampaignPages { get; }
     DbSet<Overlay> Overlays { get; }
+
+    // Data carried over from the PHP site
+    DbSet<UrlRedirect> UrlRedirects { get; }
+    DbSet<StockNotification> StockNotifications { get; }
+    DbSet<FollowUpRule> FollowUpRules { get; }
+    DbSet<FollowUpLog> FollowUpLogs { get; }
     // Referral -> Programs (PHP edreamz/referral)
     DbSet<ReferralLink> ReferralLinks { get; }
     DbSet<ReferralVisit> ReferralVisits { get; }

@@ -15,22 +15,22 @@
  * Referral → Programs, public side (PHP Referral\Classes\Handler::process). A referral URL is /{slug} (as on the
  * PHP site) or /r/{slug}. The visit is logged against this browser's long-lived referral id, the guest cart is
  * tagged (and gets the coupon for a Coupon Code program), then the visitor is sent to the program's Redirect URL.
- * Any other single-segment URL that is not a program is resolved like PHP's catch-all route — renamed PHP
- * paths, then CMS page, category and product slugs — and only then shows the 404 message here.
+ * Any other single-segment URL that is not a program is resolved like PHP's catch-all route — URL redirects,
+ * renamed PHP paths, then CMS page, category, product and brand slugs (see useLegacyPath) — and only then shows
+ * the 404 message here.
  */
 import { ref, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { anonApi, unwrap } from 'services/api'
 import { useCart } from 'modules/storefront/composables/useCart'
-import { cmsApi } from 'modules/storefront/cms-api'
-import { storefrontApi } from 'modules/storefront/api'
-import { siteUrl } from 'modules/storefront/layout-api'
+import { useLegacyPath } from 'modules/storefront/composables/useLegacyPath'
 
 const VISITOR_KEY = 'storefront.referralVisitor'
 
 const route = useRoute()
 const router = useRouter()
 const { sessionId, refresh } = useCart()
+const { redirectLegacyPath } = useLegacyPath()
 const notFound = ref(false)
 
 function uuidV4 () {
@@ -74,25 +74,8 @@ onMounted(async () => {
   } catch {
     // Not a referral program. On the bare /{slug} form, resolve the slug like PHP's catch-all route did,
     // so PHP-era links in imported content (/about-us, /hk-parts, /shipping) keep working.
-    if (route.params.referralSlug && await resolveSiteSlug(slug)) return
+    if (route.params.referralSlug && await redirectLegacyPath(slug)) return
     notFound.value = true
   }
 })
-
-async function resolveSiteSlug (slug) {
-  const legacy = siteUrl('/' + slug)
-  if (legacy !== '/' + slug) { router.replace(legacy); return true }
-  const tries = [
-    () => cmsApi.page(slug).then((p) => p && { name: 'shop-cms-page', params: { slug } }),
-    () => storefrontApi.categoryPage(slug, { page: 1, pageSize: 1 }).then((c) => c && { name: 'shop-category', params: { idOrSlug: slug } }),
-    () => storefrontApi.productDetail(slug).then((p) => p && { name: 'shop-product', params: { idOrSlug: slug } })
-  ]
-  for (const attempt of tries) {
-    try {
-      const to = await attempt()
-      if (to) { router.replace({ ...to, query: route.query, hash: route.hash }); return true }
-    } catch { /* not this kind of page */ }
-  }
-  return false
-}
 </script>

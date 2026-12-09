@@ -1,16 +1,14 @@
 using FluentValidation;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
-using HKPartsEcommerce.Application.Common.Exceptions;
 using HKPartsEcommerce.Application.Common.Interfaces;
-using HKPartsEcommerce.Application.Common.Utilities;
 using HKPartsEcommerce.Domain.Entities;
 using HKPartsEcommerce.Domain.Enums;
 
 namespace HKPartsEcommerce.Application.Features.CmsPages;
 
 /// <summary>Creates a new CMS content page. The slug is auto-derived from the title when left blank and
-/// must be unique among live pages.</summary>
+/// must be unique among live pages. A new page goes last among its siblings when no order is given.</summary>
 public record CreateCmsPageCommand(
     string Title,
     string? Slug = null,
@@ -19,55 +17,65 @@ public record CreateCmsPageCommand(
     Guid? PageGroupId = null,
     int DisplayOrder = 0,
     bool ShowInTopBar = false,
-    bool ShowInFooter = true) : IRequest<CmsPageDto>;
+    bool ShowInFooter = true,
+    Guid? ParentId = null,
+    string? Template = null,
+    string? CssClass = null,
+    string? MenuText = null,
+    bool DisplayInSitemap = true,
+    string? ShortDescription = null,
+    Guid? ImageMediaId = null,
+    string? ImageAlt = null,
+    Guid? Image2MediaId = null,
+    string? Image2Alt = null,
+    string? Embed = null,
+    string? Styles = null,
+    string? Scripts = null,
+    DateTime? ActiveAtUtc = null,
+    DateTime? ExpireAtUtc = null,
+    bool? CanEdit = null,
+    bool? CanDelete = null,
+    bool? CanEditUrl = null,
+    bool? CanStyle = null,
+    bool? CanScript = null,
+    bool? CanHaveSubpages = null,
+    List<CmsPageTabDto>? Tabs = null,
+    Dictionary<string, string?>? Extra = null) : IRequest<CmsPageDto>, ICmsPageInput;
 
 public class CreateCmsPageCommandValidator : AbstractValidator<CreateCmsPageCommand>
 {
-    public CreateCmsPageCommandValidator()
-    {
-        RuleFor(x => x.Title).NotEmpty().MaximumLength(300);
-        RuleFor(x => x.Slug).MaximumLength(300);
-        RuleFor(x => x.Status).IsInEnum();
-    }
+    public CreateCmsPageCommandValidator() => CmsPageInputRules.Apply(this);
 }
 
 public class CreateCmsPageCommandHandler : IRequestHandler<CreateCmsPageCommand, CmsPageDto>
 {
     private readonly IApplicationDbContext _db;
+    private readonly ICurrentUserService _user;
 
-    public CreateCmsPageCommandHandler(IApplicationDbContext db) => _db = db;
+    public CreateCmsPageCommandHandler(IApplicationDbContext db, ICurrentUserService user)
+    {
+        _db = db;
+        _user = user;
+    }
 
     public async Task<CmsPageDto> Handle(CreateCmsPageCommand request, CancellationToken cancellationToken)
     {
-        var slug = SlugGenerator.Generate(string.IsNullOrWhiteSpace(request.Slug) ? request.Title : request.Slug);
+        var entity = new CMSPage { IsSystemPage = false };
+        await CmsPageWriter.ApplyAsync(_db, entity, request, CmsPageRules.IsSuperAdmin(_user), isCreate: true, cancellationToken);
 
-        if (await _db.CMSPages.AnyAsync(p => p.Slug == slug, cancellationToken))
-            throw new ConflictException($"A CMS page with slug '{slug}' already exists.");
-
-        if (request.PageGroupId is Guid groupId && !await _db.CMSPageGroups.AnyAsync(g => g.Id == groupId, cancellationToken))
-            throw new NotFoundException(nameof(CMSPageGroup), groupId);
-
-        var entity = new CMSPage
+        if (request.DisplayOrder == 0)
         {
-            Title = request.Title,
-            Slug = slug,
-            Body = request.Body,
-            Status = request.Status,
-            PageGroupId = request.PageGroupId,
-            DisplayOrder = request.DisplayOrder,
-            ShowInTopBar = request.ShowInTopBar,
-            ShowInFooter = request.ShowInFooter,
-            IsSystemPage = false,
-        };
+            var last = await _db.CMSPages.Where(p => p.ParentId == request.ParentId)
+                .Select(p => (int?)p.DisplayOrder).MaxAsync(cancellationToken);
+            entity.DisplayOrder = last is int n ? n + 1 : 0;
+        }
 
         _db.CMSPages.Add(entity);
         await _db.SaveChangesAsync(cancellationToken);
 
-        // Reload the group name for a complete DTO without a second round-trip cost on the hot path.
-        entity.PageGroup = request.PageGroupId is null
-            ? null
-            : await _db.CMSPageGroups.AsNoTracking().FirstOrDefaultAsync(g => g.Id == request.PageGroupId, cancellationToken);
-
-        return CmsPageDto.From(entity);
+        var saved = await _db.CMSPages.AsNoTracking().WithDetails().FirstAsync(p => p.Id == entity.Id, cancellationToken);
+        var dto = CmsPageDto.From(saved);
+        await CmsPageDto.FillUploadsAsync(_db, new[] { dto }, cancellationToken);
+        return dto;
     }
 }

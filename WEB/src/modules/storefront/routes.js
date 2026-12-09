@@ -278,6 +278,15 @@ export default [
         name: 'shop-referral-root',
         meta: { title: 'Referral' },
         component: () => import('modules/storefront/pages/referral.vue')
+      },
+      // Any other unknown URL, including multi-segment PHP paths (/stores/cary, /hk-parts/ump-parts): looked up
+      // on the API (URL redirects, then page/category/product/brand slugs) before the 404 message. Every static or
+      // custom-regex route outranks this (.*) param, so it only catches paths nothing else matches.
+      {
+        path: ':legacyPath(.*)',
+        name: 'shop-legacy-path',
+        meta: { title: 'Page' },
+        component: () => import('modules/storefront/pages/legacy-path.vue')
       }
     ]
   }

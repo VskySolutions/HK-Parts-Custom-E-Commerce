@@ -9,6 +9,8 @@ public class ContactUsConfiguration : IEntityTypeConfiguration<ContactUs>
 {
     public void Configure(EntityTypeBuilder<ContactUs> b)
     {
+        b.Property(x => x.SourceUrl).HasMaxLength(2000);
+        b.Property(x => x.IpAddress).HasMaxLength(45);
         b.ToTable("ContactUsEnquiries");
 
         b.HasKey(x => x.Id);

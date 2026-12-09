@@ -16,6 +16,11 @@ const CATALOG = '/api/storefront/catalog'
 const SEARCH = '/api/storefront/search'
 
 export const storefrontApi = {
+  // Where an old (PHP-era) site path lives now: URL redirects, then page/category/product/brand slugs.
+  // Resolves to { url, isExternal, statusCode, matchedBy }; rejects with 404 when nothing matches.
+  resolvePath (path) {
+    return anonApi.get('/api/storefront/redirects/resolve', { params: { path } }).then(unwrap)
+  },
   // Public enabled-category tree (nested) with published-product counts — header menu + home grid.
   categories () {
     return anonApi.get(CATALOG + '/categories').then(unwrap)
@@ -309,12 +314,11 @@ export const currencyApi = {
 }
 
 // ---- newsletter (WO-110) ----------------------------------------------------
-// NOTE: the backend newsletter-subscribe endpoint does not exist yet (flagged on
-// WO-110). This posts to the intended route; the NewsletterStrip degrades
-// gracefully to a "coming soon" message on 404/network failure.
+// POST /api/newsletter/subscribe (StorefrontNewsletterController, WO-56): idempotent single opt-in.
+// `source` records where the sign-up came from (footer, home) in admin → Newsletter.
 export const newsletterApi = {
-  subscribe (email) {
-    return anonApi.post('/api/newsletter/subscribe', { email }).then(unwrap)
+  subscribe (email, source) {
+    return anonApi.post('/api/newsletter/subscribe', { email, source: source || undefined }).then(unwrap)
   }
 }
 

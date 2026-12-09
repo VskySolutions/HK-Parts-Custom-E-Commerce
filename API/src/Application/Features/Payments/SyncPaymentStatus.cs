@@ -120,8 +120,8 @@ public class SyncPaymentStatusCommandHandler : IRequestHandler<SyncPaymentStatus
 
         await _db.SaveChangesAsync(ct);
 
-        if (to == PaymentStatus.Captured && _giftCertificates is not null)
-            await _giftCertificates.IssueForOrderAsync(payment.OrderId, ct);
+        if (to == PaymentStatus.Captured && _giftCertificates is not null && payment.OrderId is not null)
+            await _giftCertificates.IssueForOrderAsync(payment.OrderId.Value, ct);
 
         return PaymentDto.From(payment);
     }

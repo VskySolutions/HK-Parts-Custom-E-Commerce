@@ -20,10 +20,11 @@ public class GetHeaderNavigationQueryHandler : IRequestHandler<GetHeaderNavigati
     {
         var pages = await _db.CMSPages
             .AsNoTracking()
-            .Where(p => p.Status == CmsContentStatus.Published && p.ShowInTopBar)
+            .Where(CmsPageRules.IsLive(DateTime.UtcNow))
+            .Where(p => p.ShowInTopBar)
             .OrderBy(p => p.DisplayOrder)
             .ThenBy(p => p.Title)
-            .Select(p => new CmsNavPageDto { Title = p.Title, Slug = p.Slug })
+            .Select(p => new CmsNavPageDto { Title = p.MenuText ?? p.Title, Slug = p.Slug })
             .ToListAsync(cancellationToken);
 
         return pages;

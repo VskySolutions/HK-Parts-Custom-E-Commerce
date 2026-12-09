@@ -27,13 +27,13 @@ public abstract class ManualPaymentAdapterBase : IPaymentGatewayAdapter
 
     public Task<PaymentResult> CaptureAsync(PaymentRecord payment, decimal amount, CancellationToken ct)
     {
-        var reference = payment.GatewayReference ?? payment.AuthorizationId ?? BuildReference(payment.OrderId);
+        var reference = payment.GatewayReference ?? payment.AuthorizationId ?? BuildReference(payment.OrderId ?? payment.Id);
         return Task.FromResult(PaymentResult.Captured(reference, amount, reference, reference));
     }
 
     public Task<PaymentResult> RefundAsync(PaymentRecord payment, decimal amount, CancellationToken ct)
     {
-        var reference = payment.GatewayReference ?? payment.AuthorizationId ?? BuildReference(payment.OrderId);
+        var reference = payment.GatewayReference ?? payment.AuthorizationId ?? BuildReference(payment.OrderId ?? payment.Id);
         return Task.FromResult(new PaymentResult(
             true, PaymentStatus.Refunded, TransactionId: reference, GatewayReference: reference, CapturedAmount: amount));
     }

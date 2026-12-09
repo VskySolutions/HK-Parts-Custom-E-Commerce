@@ -60,6 +60,10 @@ public class LoginCommandHandler : IRequestHandler<LoginCommand, AuthResponse>
         if (user is null || !_hasher.Verify(user.PasswordHash, request.Password))
             throw new UnauthorizedException("Invalid email or password.");
 
+        // Accounts migrated from PHP carry bcrypt hashes: upgrade to PBKDF2 now that we have the password.
+        if (_hasher.NeedsRehash(user.PasswordHash))
+            user.PasswordHash = _hasher.Hash(request.Password);
+
         var (roles, modules) = AccessScope.From(user.UserRoles);
 
         // Unified login (WO-112): a pure customer (Customer profile, no role other than "Customer") must verify

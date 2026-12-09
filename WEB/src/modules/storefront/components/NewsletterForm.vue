@@ -10,7 +10,8 @@
         :dark="false"
         placeholder="Enter Email"
         class="col"
-        :rules="[(v) => !!v || 'Enter your email']"
+        :rules="emailRules"
+        lazy-rules
         hide-bottom-space
       />
       <q-btn
@@ -36,18 +37,21 @@
 
 <script setup>
 /*
- * Newsletter sign-up (WO-109 footer / WO-110 strip).
- *
- * The backend newsletter-subscribe endpoint does not exist yet (flagged on WO-110).
- * This posts to the intended route and degrades gracefully: a 404 / network failure
- * is treated as "recorded, coming soon" rather than a hard error, so the UI is
- * complete and honest without a working backend.
+ * Newsletter sign-up (WO-109 footer / WO-110 strip): posts to POST /api/newsletter/subscribe (WO-56), which
+ * saves the address (admin → CMS → Newsletter) and is idempotent. Every failure is shown as an error: the old
+ * "coming soon" soft success hid a down or unreachable API behind a thank-you message.
  */
 import { ref } from 'vue'
 import { newsletterApi } from 'modules/storefront/api'
-import { getApiErrorCode, ApiErrorCodes } from 'services/api'
+import { getApiErrorCode, getApiErrorMessage, ApiErrorCodes } from 'services/api'
 
-defineProps({ compact: { type: Boolean, default: false } })
+const props = defineProps({ compact: { type: Boolean, default: false } })
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+const emailRules = [
+  (v) => !!(v || '').trim() || 'Enter your email',
+  (v) => EMAIL_RE.test((v || '').trim()) || 'Enter a valid email address'
+]
 
 const email = ref('')
 const loading = ref(false)
@@ -59,18 +63,14 @@ async function onSubmit () {
   loading.value = true
   notice.value = ''
   try {
-    await newsletterApi.subscribe(email.value.trim())
+    const result = await newsletterApi.subscribe(email.value.trim(), props.compact ? 'footer' : 'home')
     subscribed.value = true
-    message.value = 'Thanks for subscribing!'
+    // e.g. "Thanks for subscribing!" or "You're already subscribed to our newsletter."
+    message.value = result?.message || 'Thanks for subscribing!'
   } catch (e) {
-    const code = getApiErrorCode(e)
-    // The endpoint isn't implemented yet — treat "not found" as a soft success.
-    if (code === ApiErrorCodes.NOT_FOUND || code === ApiErrorCodes.NETWORK) {
-      subscribed.value = true
-      message.value = 'Thanks! Newsletter sign-up is coming soon.'
-    } else {
-      notice.value = 'Could not subscribe right now. Please try again later.'
-    }
+    notice.value = getApiErrorCode(e) === ApiErrorCodes.VALIDATION
+      ? getApiErrorMessage(e)
+      : 'Could not subscribe right now. Please try again later.'
   } finally {
     loading.value = false
   }

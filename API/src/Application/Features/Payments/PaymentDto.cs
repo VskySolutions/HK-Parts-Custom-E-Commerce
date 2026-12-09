@@ -59,7 +59,7 @@ public class PaymentDto
         CustomerPaymentProfileId = p.CustomerPaymentProfileId,
         Transactions = p.Transactions.OrderBy(t => t.CreatedOnUtc).Select(PaymentTransactionDto.From).ToList(),
         Id = p.Id,
-        OrderId = p.OrderId,
+        OrderId = p.OrderId ?? Guid.Empty,
         Method = p.Method,
         GatewayName = p.GatewayName,
         PoNumber = p.PoNumber,

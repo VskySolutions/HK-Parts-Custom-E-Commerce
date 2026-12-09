@@ -26,6 +26,7 @@ public class ListProductQuestionsQueryHandler : IRequestHandler<ListProductQuest
         ["askerName"] = "AskerName",
         ["status"] = "Status",
         ["createdOn"] = "CreatedOnUtc",
+        ["createdOnUtc"] = "CreatedOnUtc", // grid column name
         ["answeredOn"] = "AnsweredOnUtc",
     };
 

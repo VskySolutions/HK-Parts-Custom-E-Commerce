@@ -97,6 +97,8 @@ yarn-error.log*
 # Uploaded media (runtime/local + test artifacts)
 media-uploads/
 API/src/API/wwwroot/uploads/
+# Private files (customer ID documents, RMA files) - never commit
+API/src/API/App_Data/
 
 WEB/security
 API/src/API/appsettings.Development.json

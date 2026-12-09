@@ -48,10 +48,18 @@ public class ListCustomerGroupsQueryHandler : IRequestHandler<ListCustomerGroups
                 g.DisplayOrder.ToString().Contains(term));
         }
 
-        var ordered = query.ApplySort(request.SortBy, request.SortDescending, SortMap, defaultSort: q => q.OrderBy(m => m.DisplayOrder).ThenBy(m => m.Name));
+        var ordered = query.ApplySort(request.SortBy, request.SortDescending, SortMap, defaultSort: q => q.OrderByDescending(m => m.IsDefault).ThenBy(m => m.DisplayOrder).ThenBy(m => m.Name));
 
         var page = await PaginatedList<CustomerGroup>.CreateAsync(ordered, request.Page, request.PageSize, cancellationToken);
         var items = page.Items.Select(CustomerGroupDto.From).ToList();
+        var ids = items.Select(i => i.Id).ToList();
+        var counts = await _db.Customers.AsNoTracking()
+            .Where(c => c.CustomerGroupId != null && ids.Contains(c.CustomerGroupId.Value))
+            .GroupBy(c => c.CustomerGroupId!.Value)
+            .Select(g => new { g.Key, Count = g.Count() })
+            .ToDictionaryAsync(x => x.Key, x => x.Count, cancellationToken);
+        foreach (var item in items)
+            item.MemberCount = counts.GetValueOrDefault(item.Id);
         return new PaginatedList<CustomerGroupDto>(items, page.TotalCount, page.PageNumber, page.PageSize);
     }
 }
@@ -79,7 +87,7 @@ public class GetCustomerGroupQueryHandler : IRequestHandler<GetCustomerGroupQuer
 public record CreateCustomerGroupCommand(
     string Name, string? Description, CustomerGroupPricingRuleType PricingRuleType,
     decimal? DiscountPercent = null, bool IsActive = true, int DisplayOrder = 0,
-    TaxProviderType? TaxMethod = null) : IRequest<CustomerGroupDto>;
+    TaxProviderType? TaxMethod = null, bool IsDefault = false) : IRequest<CustomerGroupDto>;
 
 public class CreateCustomerGroupCommandValidator : AbstractValidator<CreateCustomerGroupCommand>
 {
@@ -90,6 +98,8 @@ public class CreateCustomerGroupCommandValidator : AbstractValidator<CreateCusto
         RuleFor(x => x.Description).MaximumLength(512);
         RuleFor(x => x.DiscountPercent).NotNull().InclusiveBetween(0, 100)
             .When(x => x.PricingRuleType == CustomerGroupPricingRuleType.PercentageDiscount);
+        RuleFor(x => x.IsActive).Equal(true).When(x => x.IsDefault)
+            .WithMessage("The default customer group must be active.");
     }
 }
 
@@ -109,7 +119,9 @@ public class CreateCustomerGroupCommandHandler : IRequestHandler<CreateCustomerG
             IsActive = request.IsActive,
             DisplayOrder = request.DisplayOrder,
             TaxMethod = request.TaxMethod,
+            IsDefault = request.IsDefault,
         };
+        if (request.IsDefault) await CustomerGroupDefaults.ClearOthersAsync(_db, null, cancellationToken);
         _db.CustomerGroups.Add(group);
         await _db.SaveChangesAsync(cancellationToken);
         return CustomerGroupDto.From(group);
@@ -120,7 +132,7 @@ public class CreateCustomerGroupCommandHandler : IRequestHandler<CreateCustomerG
 public record UpdateCustomerGroupCommand(
     Guid Id, string Name, string? Description, CustomerGroupPricingRuleType PricingRuleType,
     decimal? DiscountPercent, bool IsActive, int DisplayOrder,
-    TaxProviderType? TaxMethod = null) : IRequest<CustomerGroupDto>;
+    TaxProviderType? TaxMethod = null, bool IsDefault = false) : IRequest<CustomerGroupDto>;
 
 public class UpdateCustomerGroupCommandValidator : AbstractValidator<UpdateCustomerGroupCommand>
 {
@@ -131,6 +143,8 @@ public class UpdateCustomerGroupCommandValidator : AbstractValidator<UpdateCusto
         RuleFor(x => x.Description).MaximumLength(512);
         RuleFor(x => x.DiscountPercent).NotNull().InclusiveBetween(0, 100)
             .When(x => x.PricingRuleType == CustomerGroupPricingRuleType.PercentageDiscount);
+        RuleFor(x => x.IsActive).Equal(true).When(x => x.IsDefault)
+            .WithMessage("The default customer group must be active.");
     }
 }
 
@@ -151,12 +165,17 @@ public class UpdateCustomerGroupCommandHandler : IRequestHandler<UpdateCustomerG
         group.IsActive = request.IsActive;
         group.DisplayOrder = request.DisplayOrder;
         group.TaxMethod = request.TaxMethod;
+        if (request.IsDefault && !group.IsDefault) await CustomerGroupDefaults.ClearOthersAsync(_db, group.Id, cancellationToken);
+        group.IsDefault = request.IsDefault;
         await _db.SaveChangesAsync(cancellationToken);
         return CustomerGroupDto.From(group);
     }
 }
 
-/// <summary>Removes a customer group (soft delete); members fall back to base pricing.</summary>
+/// <summary>
+/// Removes a customer group (soft delete). Its members lose the group and so fall back to the default group, as in
+/// PHP (which moved them to the default group). The default group itself cannot be deleted.
+/// </summary>
 public record DeleteCustomerGroupCommand(Guid Id) : IRequest;
 
 public class DeleteCustomerGroupCommandHandler : IRequestHandler<DeleteCustomerGroupCommand>
@@ -169,6 +188,8 @@ public class DeleteCustomerGroupCommandHandler : IRequestHandler<DeleteCustomerG
         var group = await _db.CustomerGroups.FirstOrDefaultAsync(g => g.Id == request.Id, cancellationToken);
         if (group is null)
             return;
+        if (group.IsDefault)
+            throw new ConflictException($"'{group.Name}' is the default customer group and cannot be deleted. Make another group the default first.");
 
         // Detach members first: Customer.CustomerGroupId is Restrict, so a lingering reference would block
         // the delete, and a soft-deleted group must not keep pricing anyone.
@@ -222,5 +243,15 @@ public class SetGroupPricesCommandHandler : IRequestHandler<SetGroupPricesComman
         await _db.SaveChangesAsync(cancellationToken);
         var reloaded = await _db.CustomerGroups.AsNoTracking().Include(g => g.GroupPrices).FirstAsync(g => g.Id == group.Id, cancellationToken);
         return CustomerGroupDto.From(reloaded);
+    }
+}
+
+internal static class CustomerGroupDefaults
+{
+    /// <summary>Only one default group: clears the flag on every other group.</summary>
+    public static async Task ClearOthersAsync(IApplicationDbContext db, Guid? keepId, CancellationToken ct)
+    {
+        var others = await db.CustomerGroups.Where(g => g.IsDefault && g.Id != keepId).ToListAsync(ct);
+        foreach (var o in others) o.IsDefault = false;
     }
 }

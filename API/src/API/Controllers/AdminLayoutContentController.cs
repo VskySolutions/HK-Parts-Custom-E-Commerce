@@ -112,3 +112,16 @@ public class AdminLayoutCtasController : ApiControllerBase
         return NoContent();
     }
 }
+
+/// <summary>
+/// Field labels, helper text and hide switches for the Pages, Marketing Panels and CTAs editors, from
+/// Settings → System (codes <c>page_*</c>, <c>panels_*</c>, <c>ctas_*</c>). Blank values are left out.
+/// </summary>
+[Route("api/admin/layout/editor-field-settings")]
+[RequireModule(Modules.Cms)]
+public class AdminEditorFieldSettingsController : ApiControllerBase
+{
+    [HttpGet]
+    public async Task<ActionResult<IReadOnlyDictionary<string, string?>>> Get([FromQuery] Guid? storeId = null)
+        => Ok(await Mediator.Send(new HKPartsEcommerce.Application.Features.SystemSettings.GetEditorFieldSettingsQuery(storeId)));
+}

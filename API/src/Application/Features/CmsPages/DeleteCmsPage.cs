@@ -12,8 +12,13 @@ public record DeleteCmsPageCommand(Guid Id) : IRequest;
 public class DeleteCmsPageCommandHandler : IRequestHandler<DeleteCmsPageCommand>
 {
     private readonly IApplicationDbContext _db;
+    private readonly ICurrentUserService _user;
 
-    public DeleteCmsPageCommandHandler(IApplicationDbContext db) => _db = db;
+    public DeleteCmsPageCommandHandler(IApplicationDbContext db, ICurrentUserService user)
+    {
+        _db = db;
+        _user = user;
+    }
 
     public async Task Handle(DeleteCmsPageCommand request, CancellationToken cancellationToken)
     {
@@ -25,6 +30,13 @@ public class DeleteCmsPageCommandHandler : IRequestHandler<DeleteCmsPageCommand>
 
         if (entity.IsSystemPage)
             throw new ConflictException("This is a protected system page and cannot be deleted.");
+
+        if (!entity.CanDelete && !CmsPageRules.IsSuperAdmin(_user))
+            throw new ConflictException("This page is locked and can't be deleted.");
+
+        // Sub-pages move up to the deleted page's parent so none are orphaned.
+        var children = await _db.CMSPages.Where(p => p.ParentId == entity.Id).ToListAsync(cancellationToken);
+        foreach (var child in children) child.ParentId = entity.ParentId;
 
         _db.CMSPages.Remove(entity);
         await _db.SaveChangesAsync(cancellationToken);

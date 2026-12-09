@@ -51,6 +51,10 @@
                 <span v-else>{{ order.contactName || '—' }}</span>
                 <!-- Guest checkout A-21: no account behind this order. -->
                 <q-badge v-if="order.isGuest" color="grey-7" outline label="Guest checkout" class="q-ml-sm" />
+                <!-- PHP order view "Customer Group": the buyer's group when the order was placed. -->
+                <q-badge v-if="order.customerGroupName" color="blue-grey-6" outline :label="order.customerGroupName" class="q-ml-sm">
+                  <q-tooltip>Customer group when the order was placed</q-tooltip>
+                </q-badge>
               </div>
               <div class="text-grey-8 row items-center no-wrap">
                 {{ order.contactEmail || '' }}

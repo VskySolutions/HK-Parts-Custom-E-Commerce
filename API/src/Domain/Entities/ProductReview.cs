@@ -26,6 +26,9 @@ public class ProductReview : AuditableEntity, ISoftDeletable
 
     public ReviewStatus Status { get; set; } = ReviewStatus.Pending;
 
+    /// <summary>Store reply shown under the review.</summary>
+    public string? Reply { get; set; }
+
     /// <summary>Reviewer display name (Customer first + last), snapshotted at submission time.</summary>
     public string ReviewerName { get; set; } = string.Empty;
 

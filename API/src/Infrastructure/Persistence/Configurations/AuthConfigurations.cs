@@ -8,6 +8,8 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
 {
     public void Configure(EntityTypeBuilder<User> b)
     {
+        b.Property(x => x.FirstName).HasMaxLength(100);
+        b.Property(x => x.LastName).HasMaxLength(100);
         b.ToTable("Users");
         b.HasKey(x => x.Id);
         b.Property(x => x.Username).HasMaxLength(256).IsRequired();

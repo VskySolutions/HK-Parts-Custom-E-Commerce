@@ -69,6 +69,13 @@ public class PriceResolver : IPriceResolver
 
         var productIds = items.Select(i => i.ProductId).Distinct().ToList();
 
+        // Rules for "Retail" have always covered guests and group-less customers; those shoppers now resolve to
+        // the default group (PHP default_customer_group), so its members get Retail rules as well as its own.
+        var ruleGroupIds = new List<Guid> { effectiveGroupId };
+        if (effectiveGroupId != PriceRuleCustomerGroup.RetailGroupId
+            && await _db.CustomerGroups.AsNoTracking().AnyAsync(g => g.Id == effectiveGroupId && g.IsDefault && g.IsActive, cancellationToken))
+            ruleGroupIds.Add(PriceRuleCustomerGroup.RetailGroupId);
+
         // 2. Active sale prices (product-level lines only).
         var saleProductIds = items.Where(i => i.VariantId is null).Select(i => i.ProductId).Distinct().ToList();
         var sales = saleProductIds.Count == 0
@@ -86,7 +93,7 @@ public class PriceResolver : IPriceResolver
         var highDate = utcToday.AddDays(1);
         var rows = await _db.PriceRuleProductPrices.AsNoTracking()
             .Where(x => productIds.Contains(x.ProductId)
-                        && x.CustomerGroupId == effectiveGroupId
+                        && ruleGroupIds.Contains(x.CustomerGroupId)
                         && (storeId == null || x.StoreId == null || x.StoreId == storeId)
                         && (x.StartDate == null || x.StartDate <= highDate)
                         && (x.EndDate == null || x.EndDate >= lowDate))

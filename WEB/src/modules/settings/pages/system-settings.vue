@@ -2,7 +2,7 @@
   <q-page class="app-page">
     <AppListHeader
       title="System Settings"
-      subtitle="Admin-defined settings grouped by tab. Code reads each value by its code."
+      subtitle="Field labels, helper text and hide switches for the Pages (Content tab), Marketing Panels and CTAs (Marketing tab) editors, plus any custom settings."
       :breadcrumbs="[{ label: 'Home', icon: 'o_home', to: '/dashboard' }, { label: 'System Settings' }]"
     >
       <template #actions>
@@ -32,19 +32,15 @@
     <template v-if="!loading">
       <AppSection v-if="!settings.length">
         <div class="text-body2 text-muted q-pa-md text-center">
-          <template v-if="storeId">
-            This store has no settings of its own, so the "All stores" values apply.
-            <div v-if="isSuperAdmin" class="q-mt-md">
-              <q-btn unelevated no-caps color="primary" icon="o_content_copy" label="Copy all-store settings to this store" :loading="copying" @click="copyDefaults" />
-            </div>
-          </template>
-          <template v-else>
-            No system settings yet.<span v-if="isSuperAdmin"> Use "Add new setting" to create one.</span>
-          </template>
+          No system settings yet.<span v-if="isSuperAdmin"> Use "Add new setting" to create one.</span>
         </div>
       </AppSection>
 
       <template v-else>
+        <q-banner v-if="storeId" dense rounded class="bg-blue-1 text-blue-10 q-mb-md">
+          Values marked <b>Default</b> come from "All stores". Changing one and saving creates this store's own value;
+          <b>Reset</b> returns it to the default.
+        </q-banner>
         <q-tabs v-model="activeTab" dense align="left" no-caps active-color="primary" indicator-color="primary" class="q-mb-md">
           <q-tab v-for="t in tabs" :key="t" :name="t" :label="t" />
         </q-tabs>
@@ -55,7 +51,17 @@
           <div class="row q-col-gutter-md">
             <div v-for="s in g.items" :key="s.id" :class="s.size === 'full' ? 'col-12' : 'col-12 col-md-6'">
               <div class="row items-center no-wrap">
-                <div class="col text-body2 text-weight-medium">{{ s.name }}</div>
+                <div class="col text-body2 text-weight-medium">
+                  {{ s.name }}
+                  <q-badge v-if="storeId && s.inherited" outline color="grey-7" label="Default" class="q-ml-xs" />
+                  <q-badge v-else-if="storeId && s.overridesDefault" color="primary" label="This store" class="q-ml-xs" />
+                </div>
+                <q-btn
+                  v-if="storeId && s.overridesDefault && canWrite"
+                  flat dense no-caps size="sm" color="primary" icon="o_restart_alt" label="Reset"
+                  :disable="saving"
+                  @click="resetToDefault(s)"
+                ><q-tooltip>Use the "All stores" value again</q-tooltip></q-btn>
                 <div v-if="editMode" class="row no-wrap">
                   <q-btn flat round dense size="sm" icon="o_edit" @click="onEdit(s)"><q-tooltip>Edit definition</q-tooltip></q-btn>
                   <q-btn flat round dense size="sm" icon="o_delete" color="negative" @click="onDelete(s)"><q-tooltip>Delete</q-tooltip></q-btn>
@@ -175,6 +181,7 @@ import { useNotify } from 'composables/useNotify'
 import { useAuthStore } from 'stores/auth'
 import { getApiErrorMessage } from 'services/api'
 import { deleteConfirmation } from 'dialogs/delete_confirmation'
+import { confirmation } from 'dialogs/confirmation'
 import { required, maxLength, helpers } from 'validators'
 
 const { has } = usePermissions()
@@ -185,7 +192,6 @@ const isSuperAdmin = computed(() => (auth.roles || []).includes('SuperAdmin'))
 
 const loading = ref(true)
 const saving = ref(false)
-const copying = ref(false)
 const editMode = ref(false)
 const settings = ref([])
 const values = ref({})
@@ -198,7 +204,11 @@ const storeOptions = computed(() => [
   { label: 'All stores (default)', value: null },
   ...stores.value.map((s) => ({ label: s.name, value: s.id }))
 ])
-const scopeLabel = computed(() => storeOptions.value.find((o) => o.value === storeId.value)?.label || 'All stores (default)')
+const scopeLabel = computed(() => {
+  // Editing an inherited row edits the shared "All stores" definition (store overrides follow it).
+  if (editing.value && !editing.value.storeId) return 'All stores (default) — store overrides follow this definition'
+  return storeOptions.value.find((o) => o.value === storeId.value)?.label || 'All stores (default)'
+})
 
 const tabs = computed(() => [...new Set(settings.value.map((s) => s.tab))])
 const groupsOfTab = computed(() => {
@@ -269,16 +279,19 @@ async function save () {
   }
 }
 
-async function copyDefaults () {
-  copying.value = true
+async function resetToDefault (s) {
+  if (dirty.value && !(await confirmation({
+    title: `Reset “${s.name}”?`,
+    message: 'Unsaved changes on this page will be lost.'
+  }))) return
+  saving.value = true
   try {
-    const res = await systemSettingsApi.copyToStore(storeId.value)
-    notify.success(`${res?.added ?? 0} setting(s) copied to this store.`)
-    await load()
+    apply(await systemSettingsApi.resetValue(storeId.value, s.code))
+    notify.success(`“${s.name}” now uses the All stores value.`)
   } catch (err) {
     notify.error(getApiErrorMessage(err))
   } finally {
-    copying.value = false
+    saving.value = false
   }
 }
 

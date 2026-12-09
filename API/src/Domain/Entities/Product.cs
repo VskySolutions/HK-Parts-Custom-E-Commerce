@@ -47,6 +47,9 @@ public class Product : AuditableEntity, ISoftDeletable
     /// <summary>Firearm that must ship to a Federal Firearms Licensee.</summary>
     public bool IsFflRequired { get; set; }
 
+    /// <summary>Whether coupons and promotions may apply to this product (PHP allow_promotion).</summary>
+    public bool AllowPromotion { get; set; } = true;
+
     // Order-quantity limits (per cart line); null = no limit.
     public int? MinOrderQuantity { get; set; }
     public int? MaxOrderQuantity { get; set; }

@@ -18,4 +18,6 @@ public class OrderStatusHistory : BaseEntity
     public Guid? ChangedById { get; set; }
     public DateTime ChangedOnUtc { get; set; }
     public string? Note { get; set; }
+    /// <summary>Whether the customer was emailed about this change.</summary>
+    public bool CustomerNotified { get; set; }
 }

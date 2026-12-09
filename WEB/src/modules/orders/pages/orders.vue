@@ -42,6 +42,16 @@
         :options="customerTypeOptions"
         @update:model-value="reload"
       />
+      <!-- PHP order list "Customer Group" filter: the group recorded on the order when it was placed. -->
+      <AppSelect
+        v-model="groupFilter"
+        label="Customer group"
+        class="q-mt-md"
+        clearable
+        placeholder="Any group"
+        :options="groupOptions"
+        @update:model-value="reload"
+      />
     </AppFilterDrawer>
 
     <AppDataTable
@@ -102,6 +112,7 @@ import { useRouter } from 'vue-router'
 import { getApiErrorMessage } from 'services/api'
 import { useNotify } from 'composables/useNotify'
 import { orderApi, orderStatusColor, formatMoney, formatDate } from 'modules/orders/api'
+import { customerGroupApi } from 'modules/customer-groups/api'
 
 const router = useRouter()
 const notify = useNotify()
@@ -110,6 +121,7 @@ const columns = [
   { name: 'orderNumber', label: 'Order #', field: 'orderNumber', align: 'left', sortable: true },
   { name: 'contactName', label: 'Customer', field: 'contactName', align: 'left' },
   { name: 'placedOnUtc', label: 'Date', field: 'placedOnUtc', align: 'left', sortable: true },
+  { name: 'customerGroupName', label: 'Group', field: (r) => r.customerGroupName || '—', align: 'left' },
   { name: 'itemCount', label: 'Items', field: 'itemCount', align: 'center' },
   // FFL-90: orders that ship firearms to a licensed dealer.
   { name: 'ffl', label: 'FFL', field: 'hasFflItems', align: 'center' },
@@ -133,7 +145,9 @@ const customerTypeOptions = [
   { label: 'Guest', value: 'Guest' },
   { label: 'Registered', value: 'Registered' }
 ]
-const activeFilterCount = computed(() => (statusFilter.value ? 1 : 0) + (customerTypeFilter.value !== 'All' ? 1 : 0))
+const groupFilter = ref(null)
+const groupOptions = ref([])
+const activeFilterCount = computed(() => (statusFilter.value ? 1 : 0) + (customerTypeFilter.value !== 'All' ? 1 : 0) + (groupFilter.value ? 1 : 0))
 const filtersOpen = ref(false)
 const pagination = ref({ page: 1, rowsPerPage: 20, rowsNumber: 0 })
 
@@ -146,6 +160,7 @@ async function fetch (props) {
       pageSize: p.rowsPerPage,
       status: statusFilter.value || undefined,
       customerType: customerTypeFilter.value !== 'All' ? customerTypeFilter.value : undefined,
+      customerGroupId: groupFilter.value || undefined,
       search: search.value || undefined,
       sortBy: p.sortBy || undefined,
       sortDescending: !!p.descending
@@ -163,8 +178,21 @@ async function fetch (props) {
 
 function onRequest (props) { fetch(props) }
 function reload () { fetch({ pagination: { ...pagination.value, page: 1 } }) }
-function clearFilters () { statusFilter.value = null; customerTypeFilter.value = 'All'; reload() }
+function clearFilters () { statusFilter.value = null; customerTypeFilter.value = 'All'; groupFilter.value = null; reload() }
+
+async function loadGroups () {
+  try {
+    const result = await customerGroupApi.list({ page: 1, pageSize: 200 })
+    const items = Array.isArray(result) ? result : result?.items || []
+    groupOptions.value = items.map((g) => ({ label: g.isDefault ? `${g.name} (default)` : g.name, value: g.id }))
+  } catch {
+    groupOptions.value = []
+  }
+}
 function openOrder (row) { router.push({ name: 'admin-order-detail', params: { id: row.id } }) }
 
-onMounted(() => fetch())
+onMounted(() => {
+  fetch()
+  loadGroups()
+})
 </script>

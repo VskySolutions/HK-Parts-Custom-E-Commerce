@@ -71,6 +71,7 @@ public class ProductConfiguration : IEntityTypeConfiguration<Product>
 {
     public void Configure(EntityTypeBuilder<Product> b)
     {
+        b.Property(x => x.AllowPromotion).HasDefaultValue(true);
         b.ToTable("Products");
         b.HasKey(x => x.Id);
         b.Property(x => x.Name).HasMaxLength(400).IsRequired();

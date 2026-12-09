@@ -1890,8 +1890,37 @@ namespace HKPartsEcommerce.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<DateTime?>("ActiveAtUtc")
+                        .HasColumnType("datetime2");
+
                     b.Property<string>("Body")
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<bool>("CanDelete")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(true);
+
+                    b.Property<bool>("CanEdit")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(true);
+
+                    b.Property<bool>("CanEditUrl")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(true);
+
+                    b.Property<bool>("CanHaveSubpages")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(true);
+
+                    b.Property<bool>("CanScript")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("CanStyle")
+                        .HasColumnType("bit");
 
                     b.Property<Guid?>("CreatedById")
                         .HasColumnType("uniqueidentifier");
@@ -1899,20 +1928,65 @@ namespace HKPartsEcommerce.Infrastructure.Persistence.Migrations
                     b.Property<DateTime>("CreatedOnUtc")
                         .HasColumnType("datetime2");
 
+                    b.Property<string>("CssClass")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
                     b.Property<bool>("Deleted")
                         .HasColumnType("bit");
 
                     b.Property<DateTime?>("DeletedOnUtc")
                         .HasColumnType("datetime2");
 
+                    b.Property<bool>("DisplayInSitemap")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(true);
+
                     b.Property<int>("DisplayOrder")
                         .HasColumnType("int");
+
+                    b.Property<string>("Embed")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("ExpireAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ExtraJson")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Image2Alt")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<Guid?>("Image2MediaId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ImageAlt")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<Guid?>("ImageMediaId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<bool>("IsSystemPage")
                         .HasColumnType("bit");
 
+                    b.Property<string>("MenuText")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
                     b.Property<Guid?>("PageGroupId")
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("ParentId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Scripts")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ShortDescription")
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<bool>("ShowInFooter")
                         .ValueGeneratedOnAdd()
@@ -1930,6 +2004,19 @@ namespace HKPartsEcommerce.Infrastructure.Persistence.Migrations
                     b.Property<int>("Status")
                         .HasColumnType("int");
 
+                    b.Property<string>("Styles")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("TabsJson")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Template")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)")
+                        .HasDefaultValue("1column");
+
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasMaxLength(300)
@@ -1943,15 +2030,66 @@ namespace HKPartsEcommerce.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("Image2MediaId");
+
+                    b.HasIndex("ImageMediaId");
+
                     b.HasIndex("Slug")
                         .IsUnique()
                         .HasFilter("[Deleted] = 0");
 
                     b.HasIndex("PageGroupId", "DisplayOrder");
 
+                    b.HasIndex("ParentId", "DisplayOrder");
+
                     b.HasIndex("Status", "DisplayOrder");
 
                     b.ToTable("CMSPages", (string)null);
+                });
+
+            modelBuilder.Entity("HKPartsEcommerce.Domain.Entities.CMSPageDraft", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ContentJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<Guid?>("CreatedById")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("CreatedByName")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<DateTime>("CreatedOnUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DraftType")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<Guid>("PageId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("UpdatedById")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("UpdatedOnUtc")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PageId", "CreatedOnUtc");
+
+                    b.ToTable("CMSPageDrafts", (string)null);
                 });
 
             modelBuilder.Entity("HKPartsEcommerce.Domain.Entities.CMSPageGroup", b =>
@@ -2709,6 +2847,10 @@ namespace HKPartsEcommerce.Infrastructure.Persistence.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
 
+                    b.Property<string>("IpAddress")
+                        .HasMaxLength(45)
+                        .HasColumnType("nvarchar(45)");
+
                     b.Property<string>("LastName")
                         .IsRequired()
                         .HasMaxLength(200)
@@ -2717,6 +2859,10 @@ namespace HKPartsEcommerce.Infrastructure.Persistence.Migrations
                     b.Property<string>("PhoneNumber")
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("SourceUrl")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
 
                     b.Property<Guid?>("UpdatedById")
                         .HasColumnType("uniqueidentifier");
@@ -3145,6 +3291,9 @@ namespace HKPartsEcommerce.Infrastructure.Persistence.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
+                    b.Property<string>("Notes")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("Reason")
                         .HasMaxLength(1000)
                         .HasColumnType("nvarchar(1000)");
@@ -3181,6 +3330,10 @@ namespace HKPartsEcommerce.Infrastructure.Persistence.Migrations
                     b.Property<int>("Action")
                         .HasColumnType("int");
 
+                    b.Property<string>("ActorName")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
                     b.Property<DateTime>("AtUtc")
                         .HasColumnType("datetime2");
 
@@ -3204,9 +3357,17 @@ namespace HKPartsEcommerce.Infrastructure.Persistence.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
+                    b.Property<string>("IpAddress")
+                        .HasMaxLength(45)
+                        .HasColumnType("nvarchar(45)");
+
                     b.Property<string>("LastName")
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
 
                     b.Property<string>("Reason")
                         .HasMaxLength(1000)
@@ -3366,6 +3527,9 @@ namespace HKPartsEcommerce.Infrastructure.Persistence.Migrations
                         .HasColumnType("int");
 
                     b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsDefault")
                         .HasColumnType("bit");
 
                     b.Property<string>("Name")
@@ -4180,6 +4344,14 @@ namespace HKPartsEcommerce.Infrastructure.Persistence.Migrations
                     b.Property<bool>("Enabled")
                         .HasColumnType("bit");
 
+                    b.Property<string>("FromEmail")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<string>("FromName")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
                     b.Property<string>("HtmlBody")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
@@ -4470,6 +4642,99 @@ namespace HKPartsEcommerce.Infrastructure.Persistence.Migrations
                     SqlServerIndexBuilderExtensions.IncludeProperties(b.HasIndex("LicType", "Latitude", "Longitude"), new[] { "IsActive", "AllowsTransfers" });
 
                     b.ToTable("FflDealers", (string)null);
+                });
+
+            modelBuilder.Entity("HKPartsEcommerce.Domain.Entities.FollowUpLog", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("CartReference")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Email")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<Guid>("RuleId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("SentOnUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Type")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Email");
+
+                    b.HasIndex("RuleId");
+
+                    b.ToTable("FollowUpLog", (string)null);
+                });
+
+            modelBuilder.Entity("HKPartsEcommerce.Domain.Entities.FollowUpRule", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("CancelOnOrder")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid?>("CreatedById")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedOnUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<int>("SendAfterDays")
+                        .HasColumnType("int");
+
+                    b.Property<int>("SendAfterMinutes")
+                        .HasColumnType("int");
+
+                    b.Property<string>("SenderEmail")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<string>("SenderName")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("Subject")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("TemplateKey")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<Guid?>("UpdatedById")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("UpdatedOnUtc")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("FollowUpRules", (string)null);
                 });
 
             modelBuilder.Entity("HKPartsEcommerce.Domain.Entities.FortisPayCredential", b =>
@@ -5409,6 +5674,10 @@ namespace HKPartsEcommerce.Infrastructure.Persistence.Migrations
                     b.Property<DateTime?>("CancelRequestedOnUtc")
                         .HasColumnType("datetime2");
 
+                    b.Property<string>("CheckoutMethod")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
                     b.Property<string>("CompanyName")
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
@@ -5419,13 +5688,28 @@ namespace HKPartsEcommerce.Infrastructure.Persistence.Migrations
                     b.Property<DateTime>("CreatedOnUtc")
                         .HasColumnType("datetime2");
 
+                    b.Property<decimal>("CreditTotal")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
                     b.Property<string>("CurrencyCode")
                         .IsRequired()
                         .HasMaxLength(3)
                         .HasColumnType("nvarchar(3)");
 
+                    b.Property<Guid?>("CustomerGroupId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("CustomerGroupName")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
                     b.Property<Guid?>("CustomerId")
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("CustomerIp")
+                        .HasMaxLength(45)
+                        .HasColumnType("nvarchar(45)");
 
                     b.Property<string>("CustomerNote")
                         .HasMaxLength(4000)
@@ -5453,6 +5737,9 @@ namespace HKPartsEcommerce.Infrastructure.Persistence.Migrations
 
                     b.Property<string>("ExcludedStoreIdsJson")
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<Guid?>("FollowUpRuleId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<decimal>("GiftCertificateAppliedAmount")
                         .ValueGeneratedOnAdd()
@@ -5518,6 +5805,10 @@ namespace HKPartsEcommerce.Infrastructure.Persistence.Migrations
                     b.Property<DateTime?>("QuotedOnUtc")
                         .HasColumnType("datetime2");
 
+                    b.Property<string>("Referer")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
                     b.Property<Guid?>("ReferralLinkId")
                         .HasColumnType("uniqueidentifier");
 
@@ -5551,6 +5842,10 @@ namespace HKPartsEcommerce.Infrastructure.Persistence.Migrations
 
                     b.Property<bool>("ShippingWasRecommended")
                         .HasColumnType("bit");
+
+                    b.Property<string>("SiteDomain")
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
 
                     b.Property<Guid?>("SourceCartId")
                         .HasColumnType("uniqueidentifier");
@@ -5610,11 +5905,15 @@ namespace HKPartsEcommerce.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("BillingAddressId");
 
+                    b.HasIndex("CustomerGroupId");
+
                     b.HasIndex("CustomerId");
 
                     b.HasIndex("EbayOrderId")
                         .IsUnique()
                         .HasFilter("[EbayOrderId] IS NOT NULL");
+
+                    b.HasIndex("FollowUpRuleId");
 
                     b.HasIndex("GiftCertificateId");
 
@@ -5815,6 +6114,10 @@ namespace HKPartsEcommerce.Infrastructure.Persistence.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
+                    b.Property<decimal?>("Weight")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
                     b.HasKey("Id");
 
                     b.HasIndex("OrderId");
@@ -5962,6 +6265,9 @@ namespace HKPartsEcommerce.Infrastructure.Persistence.Migrations
                     b.Property<DateTime>("ChangedOnUtc")
                         .HasColumnType("datetime2");
 
+                    b.Property<bool>("CustomerNotified")
+                        .HasColumnType("bit");
+
                     b.Property<int>("FromStatus")
                         .HasColumnType("int");
 
@@ -6062,6 +6368,18 @@ namespace HKPartsEcommerce.Infrastructure.Persistence.Migrations
 
                     b.Property<DateTime?>("DeletedOnUtc")
                         .HasColumnType("datetime2");
+
+                    b.Property<string>("EmailzGroupId")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("EmailzListId")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("EmailzSaveTo")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
 
                     b.Property<bool>("IsActive")
                         .HasColumnType("bit");
@@ -6359,6 +6677,10 @@ namespace HKPartsEcommerce.Infrastructure.Persistence.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
 
+                    b.Property<string>("CartReference")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.Property<Guid?>("CreatedById")
                         .HasColumnType("uniqueidentifier");
 
@@ -6369,6 +6691,10 @@ namespace HKPartsEcommerce.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasMaxLength(3)
                         .HasColumnType("nvarchar(3)");
+
+                    b.Property<string>("CustomerIp")
+                        .HasMaxLength(45)
+                        .HasColumnType("nvarchar(45)");
 
                     b.Property<string>("CustomerPaymentProfileId")
                         .HasMaxLength(50)
@@ -6415,7 +6741,7 @@ namespace HKPartsEcommerce.Infrastructure.Persistence.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
-                    b.Property<Guid>("OrderId")
+                    b.Property<Guid?>("OrderId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("PaymentInstrument")
@@ -6447,6 +6773,8 @@ namespace HKPartsEcommerce.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("CartReference");
 
                     b.HasIndex("OrderId");
 
@@ -6762,6 +7090,11 @@ namespace HKPartsEcommerce.Infrastructure.Persistence.Migrations
 
                     b.Property<bool>("AllowBackorder")
                         .HasColumnType("bit");
+
+                    b.Property<bool>("AllowPromotion")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(true);
 
                     b.Property<string>("BackorderMessage")
                         .HasMaxLength(500)
@@ -7441,6 +7774,9 @@ namespace HKPartsEcommerce.Infrastructure.Persistence.Migrations
 
                     b.Property<int>("Rating")
                         .HasColumnType("int");
+
+                    b.Property<string>("Reply")
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("ReviewerName")
                         .IsRequired()
@@ -9542,6 +9878,48 @@ namespace HKPartsEcommerce.Infrastructure.Persistence.Migrations
                     b.ToTable("StateNexusAccumulators", (string)null);
                 });
 
+            modelBuilder.Entity("HKPartsEcommerce.Domain.Entities.StockNotification", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("CreatedById")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedOnUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("CustomerId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("ProductId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("SentOnUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("SignedUpOnUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Status")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<Guid?>("UpdatedById")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("UpdatedOnUtc")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CustomerId");
+
+                    b.HasIndex("ProductId", "SentOnUtc");
+
+                    b.ToTable("StockNotifications", (string)null);
+                });
+
             modelBuilder.Entity("HKPartsEcommerce.Domain.Entities.Store", b =>
                 {
                     b.Property<Guid>("Id")
@@ -10826,6 +11204,54 @@ namespace HKPartsEcommerce.Infrastructure.Persistence.Migrations
                     b.ToTable("Credentials_UPS", (string)null);
                 });
 
+            modelBuilder.Entity("HKPartsEcommerce.Domain.Entities.UrlRedirect", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("CreatedById")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedOnUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsActive")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(true);
+
+                    b.Property<bool>("IsAutoGenerated")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("SourcePath")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<int>("StatusCode")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(301);
+
+                    b.Property<string>("TargetUrl")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<Guid?>("UpdatedById")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("UpdatedOnUtc")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SourcePath")
+                        .IsUnique();
+
+                    b.ToTable("UrlRedirects", (string)null);
+                });
+
             modelBuilder.Entity("HKPartsEcommerce.Domain.Entities.User", b =>
                 {
                     b.Property<Guid>("Id")
@@ -10851,11 +11277,19 @@ namespace HKPartsEcommerce.Infrastructure.Persistence.Migrations
                     b.Property<bool>("EmailVerified")
                         .HasColumnType("bit");
 
+                    b.Property<string>("FirstName")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.Property<bool>("IsActive")
                         .HasColumnType("bit");
 
                     b.Property<DateTime?>("LastLoginOnUtc")
                         .HasColumnType("datetime2");
+
+                    b.Property<string>("LastName")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.Property<string>("PasswordHash")
                         .IsRequired()
@@ -11631,12 +12065,44 @@ namespace HKPartsEcommerce.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("HKPartsEcommerce.Domain.Entities.CMSPage", b =>
                 {
+                    b.HasOne("HKPartsEcommerce.Domain.Entities.Media", "Image2")
+                        .WithMany()
+                        .HasForeignKey("Image2MediaId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.HasOne("HKPartsEcommerce.Domain.Entities.Media", "Image")
+                        .WithMany()
+                        .HasForeignKey("ImageMediaId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
                     b.HasOne("HKPartsEcommerce.Domain.Entities.CMSPageGroup", "PageGroup")
                         .WithMany("Pages")
                         .HasForeignKey("PageGroupId")
                         .OnDelete(DeleteBehavior.NoAction);
 
+                    b.HasOne("HKPartsEcommerce.Domain.Entities.CMSPage", "Parent")
+                        .WithMany("Children")
+                        .HasForeignKey("ParentId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.Navigation("Image");
+
+                    b.Navigation("Image2");
+
                     b.Navigation("PageGroup");
+
+                    b.Navigation("Parent");
+                });
+
+            modelBuilder.Entity("HKPartsEcommerce.Domain.Entities.CMSPageDraft", b =>
+                {
+                    b.HasOne("HKPartsEcommerce.Domain.Entities.CMSPage", "Page")
+                        .WithMany("Drafts")
+                        .HasForeignKey("PageId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Page");
                 });
 
             modelBuilder.Entity("HKPartsEcommerce.Domain.Entities.CMSProductCollectionItem", b =>
@@ -12050,6 +12516,17 @@ namespace HKPartsEcommerce.Infrastructure.Persistence.Migrations
                     b.Navigation("EbayListing");
                 });
 
+            modelBuilder.Entity("HKPartsEcommerce.Domain.Entities.FollowUpLog", b =>
+                {
+                    b.HasOne("HKPartsEcommerce.Domain.Entities.FollowUpRule", "Rule")
+                        .WithMany("Log")
+                        .HasForeignKey("RuleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Rule");
+                });
+
             modelBuilder.Entity("HKPartsEcommerce.Domain.Entities.GiftCertificate", b =>
                 {
                     b.HasOne("HKPartsEcommerce.Domain.Entities.Order", "SourceOrder")
@@ -12182,6 +12659,11 @@ namespace HKPartsEcommerce.Infrastructure.Persistence.Migrations
                     b.HasOne("HKPartsEcommerce.Domain.Entities.Customer", "Customer")
                         .WithMany()
                         .HasForeignKey("CustomerId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.HasOne("HKPartsEcommerce.Domain.Entities.FollowUpRule", null)
+                        .WithMany()
+                        .HasForeignKey("FollowUpRuleId")
                         .OnDelete(DeleteBehavior.NoAction);
 
                     b.HasOne("HKPartsEcommerce.Domain.Entities.Guest", "Guest")
@@ -12317,8 +12799,7 @@ namespace HKPartsEcommerce.Infrastructure.Persistence.Migrations
                     b.HasOne("HKPartsEcommerce.Domain.Entities.Order", "Order")
                         .WithMany("Payments")
                         .HasForeignKey("OrderId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Cascade);
 
                     b.Navigation("Order");
                 });
@@ -12843,6 +13324,24 @@ namespace HKPartsEcommerce.Infrastructure.Persistence.Migrations
                     b.Navigation("SpecificationAttribute");
                 });
 
+            modelBuilder.Entity("HKPartsEcommerce.Domain.Entities.StockNotification", b =>
+                {
+                    b.HasOne("HKPartsEcommerce.Domain.Entities.Customer", "Customer")
+                        .WithMany()
+                        .HasForeignKey("CustomerId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.HasOne("HKPartsEcommerce.Domain.Entities.Product", "Product")
+                        .WithMany()
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Customer");
+
+                    b.Navigation("Product");
+                });
+
             modelBuilder.Entity("HKPartsEcommerce.Domain.Entities.Store", b =>
                 {
                     b.HasOne("HKPartsEcommerce.Domain.Entities.Address", "Address")
@@ -13087,6 +13586,13 @@ namespace HKPartsEcommerce.Infrastructure.Persistence.Migrations
                     b.Navigation("Pages");
                 });
 
+            modelBuilder.Entity("HKPartsEcommerce.Domain.Entities.CMSPage", b =>
+                {
+                    b.Navigation("Children");
+
+                    b.Navigation("Drafts");
+                });
+
             modelBuilder.Entity("HKPartsEcommerce.Domain.Entities.CMSPageGroup", b =>
                 {
                     b.Navigation("Pages");
@@ -13157,6 +13663,11 @@ namespace HKPartsEcommerce.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("HKPartsEcommerce.Domain.Entities.EbayListing", b =>
                 {
                     b.Navigation("Aspects");
+                });
+
+            modelBuilder.Entity("HKPartsEcommerce.Domain.Entities.FollowUpRule", b =>
+                {
+                    b.Navigation("Log");
                 });
 
             modelBuilder.Entity("HKPartsEcommerce.Domain.Entities.GiftCertificate", b =>

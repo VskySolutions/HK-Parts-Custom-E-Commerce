@@ -21,6 +21,12 @@ public class SystemSettingDto
     public int Sort { get; set; }
     public DateTime? UpdatedAtUtc { get; set; }
 
+    /// <summary>Store view only: no store row exists, so the "all stores" value shown here applies.</summary>
+    public bool Inherited { get; set; }
+
+    /// <summary>Store view only: this store row overrides an "all stores" default (it can be reset).</summary>
+    public bool OverridesDefault { get; set; }
+
     public static SystemSettingDto From(SystemSetting s) => new()
     {
         Id = s.Id,

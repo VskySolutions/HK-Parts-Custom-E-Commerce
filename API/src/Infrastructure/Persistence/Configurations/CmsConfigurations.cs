@@ -40,7 +40,41 @@ public class CMSPageConfiguration : IEntityTypeConfiguration<CMSPage>
 
         b.HasIndex(x => x.Slug).IsUnique().HasFilter("[Deleted] = 0");
         b.HasIndex(x => new { x.PageGroupId, x.DisplayOrder });
+
+        // PHP Pages module columns.
+        b.HasOne(x => x.Parent).WithMany(x => x.Children).HasForeignKey(x => x.ParentId).OnDelete(DeleteBehavior.NoAction);
+        b.HasIndex(x => new { x.ParentId, x.DisplayOrder });
+        b.Property(x => x.Template).HasMaxLength(50).HasDefaultValue("1column");
+        b.Property(x => x.CssClass).HasMaxLength(200);
+        b.Property(x => x.MenuText).HasMaxLength(300);
+        b.Property(x => x.ImageAlt).HasMaxLength(300);
+        b.Property(x => x.Image2Alt).HasMaxLength(300);
+        b.Property(x => x.DisplayInSitemap).HasDefaultValue(true);
+        b.Property(x => x.CanEdit).HasDefaultValue(true);
+        b.Property(x => x.CanDelete).HasDefaultValue(true);
+        b.Property(x => x.CanEditUrl).HasDefaultValue(true);
+        b.Property(x => x.CanHaveSubpages).HasDefaultValue(true);
+        b.HasOne(x => x.Image).WithMany().HasForeignKey(x => x.ImageMediaId).OnDelete(DeleteBehavior.NoAction);
+        b.HasOne(x => x.Image2).WithMany().HasForeignKey(x => x.Image2MediaId).OnDelete(DeleteBehavior.NoAction);
+
         b.HasQueryFilter(x => !x.Deleted);
+    }
+}
+
+public class CMSPageDraftConfiguration : IEntityTypeConfiguration<CMSPageDraft>
+{
+    public void Configure(EntityTypeBuilder<CMSPageDraft> b)
+    {
+        b.ToTable("CMSPageDrafts");
+        b.HasKey(x => x.Id);
+        b.Property(x => x.Name).HasMaxLength(300).IsRequired();
+        b.Property(x => x.DraftType).HasMaxLength(20).IsRequired();
+        b.Property(x => x.ContentJson).IsRequired();
+        b.Property(x => x.CreatedByName).HasMaxLength(256);
+        b.HasOne(x => x.Page).WithMany(p => p.Drafts).HasForeignKey(x => x.PageId).OnDelete(DeleteBehavior.Cascade);
+        b.HasIndex(x => new { x.PageId, x.CreatedOnUtc });
+        // The parent page is soft-deletable; hide its drafts with it.
+        b.HasQueryFilter(x => !x.Page!.Deleted);
     }
 }
 

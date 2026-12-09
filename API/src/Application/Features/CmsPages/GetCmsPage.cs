@@ -18,10 +18,14 @@ public class GetCmsPageQueryHandler : IRequestHandler<GetCmsPageQuery, CmsPageDt
     {
         var page = await _db.CMSPages
             .AsNoTracking()
-            .Include(p => p.PageGroup)
+            .WithDetails()
             .FirstOrDefaultAsync(p => p.Id == request.Id, cancellationToken)
             ?? throw new NotFoundException(nameof(CMSPage), request.Id);
 
-        return CmsPageDto.From(page);
+        var dto = CmsPageDto.From(page);
+        dto.DraftCount = await _db.CMSPageDrafts.CountAsync(d => d.PageId == page.Id, cancellationToken);
+        dto.ChildCount = await _db.CMSPages.CountAsync(p => p.ParentId == page.Id, cancellationToken);
+        await CmsPageDto.FillUploadsAsync(_db, new[] { dto }, cancellationToken);
+        return dto;
     }
 }

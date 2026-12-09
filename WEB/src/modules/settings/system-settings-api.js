@@ -3,6 +3,7 @@
  *
  *   GET    /api/admin/system-settings?storeId=          -> SystemSettingDto[]
  *   PUT    /api/admin/system-settings/values?storeId=   { values: { code: value } } -> SystemSettingDto[]
+ *   DELETE /api/admin/system-settings/values/:code?storeId= -> SystemSettingDto[]  (drop a store override)
  *   POST   /api/admin/system-settings                   definition -> SystemSettingDto   (SuperAdmin)
  *   PUT    /api/admin/system-settings/:id               definition -> SystemSettingDto   (SuperAdmin)
  *   DELETE /api/admin/system-settings/:id                                                (SuperAdmin)
@@ -19,6 +20,9 @@ export const systemSettingsApi = {
   },
   saveValues (storeId, values) {
     return api.put(`${BASE}/values`, { values }, scope(storeId)).then(unwrap)
+  },
+  resetValue (storeId, code) {
+    return api.delete(`${BASE}/values/${encodeURIComponent(code)}`, { params: { storeId } }).then(unwrap)
   },
   create (payload) {
     return api.post(BASE, payload).then(unwrap)

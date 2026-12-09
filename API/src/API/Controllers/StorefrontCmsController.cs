@@ -16,7 +16,7 @@ public class StorefrontCmsController : ApiControllerBase
 {
     /// <summary>Fetch a single published content page by slug (404 when missing or unpublished).</summary>
     [HttpGet("pages/{slug}")]
-    public async Task<ActionResult<CmsPageDto>> GetPage(string slug)
+    public async Task<ActionResult<CmsPublicPageDto>> GetPage(string slug)
         => Ok(await Mediator.Send(new GetCmsPageBySlugQuery(slug)));
 
     /// <summary>Published pages grouped into footer/nav columns (by group then page display order).</summary>

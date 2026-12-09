@@ -788,6 +788,7 @@ public class CheckoutOrchestrator : ICheckoutOrchestrator
         }
 
         // 8a. Create the order + its shared delivery Address + line snapshots + the initial status marker.
+        var groupSnapshot = await CustomerGroupSnapshotAsync(ct);
         var order = new Order
         {
             // Order Settings (PHP parity): prefix + zero-padded running number.
@@ -833,6 +834,8 @@ public class CheckoutOrchestrator : ICheckoutOrchestrator
             TaxProviderCalculationRef = priced.Tax.ProviderReference,
             AppliedCouponCode = priced.CouponValid ? priced.CouponCode : null,
             ReferralLinkId = priced.Cart.ReferralLinkId,
+            CustomerGroupId = groupSnapshot.Id,
+            CustomerGroupName = groupSnapshot.Name,
             ShippingMethodId = priced.SelectedShipping?.MethodId,
             ShippingMethodName = priced.SelectedShipping?.Name,
             ShippingCarrier = priced.SelectedShipping?.Carrier,
@@ -1156,6 +1159,15 @@ public class CheckoutOrchestrator : ICheckoutOrchestrator
             : (methods.Where(m => m.Method != PaymentMethodType.AuthorizeNet).ToList(), name);
     }
 
+    /// <summary>The buyer's effective customer group (own, else default) and its name, stored on the order.</summary>
+    private async Task<(Guid? Id, string? Name)> CustomerGroupSnapshotAsync(CancellationToken ct)
+    {
+        var id = await _customerGroups.GetCurrentGroupIdAsync(ct);
+        if (id is not Guid gid) return (null, null);
+        var name = await _db.CustomerGroups.AsNoTracking().Where(g => g.Id == gid).Select(g => g.Name).FirstOrDefaultAsync(ct);
+        return (gid, name);
+    }
+
     private static OrderLineItem ToOrderLine(LineWork line) => new()
     {
         ProductId = line.ProductId,
@@ -1240,6 +1252,7 @@ public class CheckoutOrchestrator : ICheckoutOrchestrator
         if (_current.UserId is Guid userId)
             customerId = await _db.Customers.AsNoTracking().Where(c => c.UserId == userId).Select(c => (Guid?)c.Id).FirstOrDefaultAsync(ct);
 
+        var groupSnapshot = await CustomerGroupSnapshotAsync(ct);
         var order = new Order
         {
             // Order Settings (PHP parity): prefix + zero-padded running number.
@@ -1282,6 +1295,8 @@ public class CheckoutOrchestrator : ICheckoutOrchestrator
             TaxProviderCalculationRef = priced.Tax.ProviderReference,
             AppliedCouponCode = priced.CouponValid ? priced.CouponCode : null,
             ReferralLinkId = priced.Cart.ReferralLinkId,
+            CustomerGroupId = groupSnapshot.Id,
+            CustomerGroupName = groupSnapshot.Name,
             ShippingMethodId = priced.SelectedShipping?.MethodId,
             ShippingMethodName = priced.SelectedShipping?.Name,
             ShippingCarrier = priced.SelectedShipping?.Carrier,
@@ -1397,6 +1412,7 @@ public class CheckoutOrchestrator : ICheckoutOrchestrator
         // The address row is created even when only contact details were collected: Order.ContactName/
         // ContactEmail/ContactPhone are [NotMapped] read-throughs over it, and the notification templates
         // and the admin list all read them from there. Without it the lead would arrive anonymous.
+        var groupSnapshot = await CustomerGroupSnapshotAsync(ct);
         var order = new Order
         {
             OrderNumber = $"INQ-{now:yyyyMMddHHmmssfff}",
@@ -1437,6 +1453,8 @@ public class CheckoutOrchestrator : ICheckoutOrchestrator
             CompanyName = Trim(req.CompanyName, 200),
             PreferredContact = preferredContact,
             RequiredByUtc = req.RequiredByUtc,
+            CustomerGroupId = groupSnapshot.Id,
+            CustomerGroupName = groupSnapshot.Name,
         };
 
         foreach (var line in priced.Lines)

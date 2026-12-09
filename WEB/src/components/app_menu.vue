@@ -144,7 +144,8 @@ const sections = [
       { label: 'Search Content', icon: 'o_search', to: '/cms/search-content', permissions: [Permissions.CmsRead] },
       { label: 'Product Q&A', icon: 'o_forum', to: '/cms/product-qa', permissions: [Permissions.CmsRead] },
       { label: 'Newsletter', icon: 'o_email', to: '/cms/newsletter', permissions: [Permissions.CmsRead] },
-      { label: 'SEO', icon: 'o_travel_explore', to: '/cms/seo', permissions: [Permissions.CmsRead] }
+      { label: 'SEO', icon: 'o_travel_explore', to: '/cms/seo', permissions: [Permissions.CmsRead] },
+      { label: 'URL Redirects', icon: 'o_alt_route', to: '/cms/seo/redirects', permissions: [Permissions.CmsRead] }
     ]
   },
   {
@@ -229,7 +230,6 @@ const sections = [
     items: [
       { label: 'System Information', icon: 'o_info', to: '/tools/system-info', permissions: [Permissions.SettingsRead] },
       { label: 'Spam Filter', icon: 'o_gpp_maybe', to: '/tools/spam-filter', permissions: [Permissions.SettingsRead] },
-      { label: 'Manage Components', icon: 'o_build', to: '/layout/components', permissions: [Permissions.CmsWrite] },
       { label: 'Data Pump', icon: 'o_local_fire_department', to: '/tools/data-pump', permissions: [Permissions.CatalogRead] },
       { label: 'Manage Cache', icon: 'o_bolt', to: '/tools/cache', permissions: [Permissions.SettingsRead] }
     ]

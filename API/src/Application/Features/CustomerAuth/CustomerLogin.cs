@@ -75,6 +75,10 @@ public class CustomerLoginCommandHandler : IRequestHandler<CustomerLoginCommand,
         if (!user.EmailVerified)
             throw new UnauthorizedException("Please verify your email address before signing in.");
 
+        // Accounts migrated from PHP carry bcrypt hashes: upgrade to PBKDF2 now that we have the password.
+        if (_hasher.NeedsRehash(user.PasswordHash))
+            user.PasswordHash = _hasher.Hash(request.Password);
+
         user.LastLoginOnUtc = _clock.UtcNow;
 
         var (roles, modules) = AccessScope.From(user.UserRoles);

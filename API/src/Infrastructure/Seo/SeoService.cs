@@ -146,7 +146,8 @@ public class SeoService : ISeoService
             .ToListAsync(ct);
 
         var pages = await _db.CMSPages.AsNoTracking()
-            .Where(p => p.Status == CmsContentStatus.Published && p.Slug != ""
+            .Where(p => p.Status == CmsContentStatus.Published && p.Slug != "" && p.DisplayInSitemap
+                && (p.ActiveAtUtc == null || p.ActiveAtUtc <= DateTime.UtcNow) && (p.ExpireAtUtc == null || p.ExpireAtUtc > DateTime.UtcNow)
                 && !noIndex.Any(s => s.EntityType == SeoEntityType.CmsPage && s.EntityId == p.Id))
             .Select(p => new { p.Slug, LastMod = p.UpdatedOnUtc })
             .ToListAsync(ct);

@@ -219,6 +219,7 @@ public class AppDbContext : DbContext, IApplicationDbContext
     // Phase 5 — CMS / Content & Marketing (WO-54/55/56/96/97/99/105)
     public DbSet<CMSPageGroup> CMSPageGroups => Set<CMSPageGroup>();
     public DbSet<CMSPage> CMSPages => Set<CMSPage>();
+    public DbSet<CMSPageDraft> CMSPageDrafts => Set<CMSPageDraft>();
     public DbSet<CMSBlogPost> CMSBlogPosts => Set<CMSBlogPost>();
     public DbSet<CMSBanner> CMSBanners => Set<CMSBanner>();
     public DbSet<CMSProductCollection> CMSProductCollections => Set<CMSProductCollection>();
@@ -247,6 +248,12 @@ public class AppDbContext : DbContext, IApplicationDbContext
     public DbSet<OverlayCampaign> OverlayCampaigns => Set<OverlayCampaign>();
     public DbSet<OverlayCampaignPage> OverlayCampaignPages => Set<OverlayCampaignPage>();
     public DbSet<Overlay> Overlays => Set<Overlay>();
+
+    // Data carried over from the PHP site
+    public DbSet<UrlRedirect> UrlRedirects => Set<UrlRedirect>();
+    public DbSet<StockNotification> StockNotifications => Set<StockNotification>();
+    public DbSet<FollowUpRule> FollowUpRules => Set<FollowUpRule>();
+    public DbSet<FollowUpLog> FollowUpLogs => Set<FollowUpLog>();
     public DbSet<ReferralLink> ReferralLinks => Set<ReferralLink>();
     public DbSet<ReferralVisit> ReferralVisits => Set<ReferralVisit>();
     // PHP Tools/Settings parity (customer attributes, spam log, data pump)

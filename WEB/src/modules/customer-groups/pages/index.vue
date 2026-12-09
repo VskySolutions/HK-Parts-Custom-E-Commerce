@@ -40,6 +40,9 @@
       <template #body-cell-name="cell">
         <q-td :props="cell">
           <a class="text-primary cursor-pointer text-weight-medium" @click="onManage(cell.row)">{{ cell.row.name }}</a>
+          <q-badge v-if="cell.row.isDefault" color="primary" label="Default" class="q-ml-sm">
+            <q-tooltip>Guests and customers without a group are treated as members of this group.</q-tooltip>
+          </q-badge>
         </q-td>
       </template>
 
@@ -51,6 +54,16 @@
         <q-td :props="cell">
           <span v-if="cell.row.pricingRuleType === 'PercentageDiscount' && cell.row.discountPercent != null">{{ cell.row.discountPercent }}%</span>
           <span v-else class="text-grey-6">—</span>
+        </q-td>
+      </template>
+
+      <template #body-cell-taxMethod="cell">
+        <q-td :props="cell">{{ taxMethodLabel(cell.row.taxMethod) }}</q-td>
+      </template>
+
+      <template #body-cell-memberCount="cell">
+        <q-td :props="cell">
+          {{ cell.row.memberCount }}<span v-if="cell.row.isDefault" class="text-grey-6"> + guests &amp; unassigned</span>
         </q-td>
       </template>
 
@@ -67,7 +80,7 @@
         <q-btn flat round dense icon="o_tune" @click="onManage(row)">
           <q-tooltip>Edit</q-tooltip>
         </q-btn>
-        <q-btn flat round dense icon="o_delete" color="negative" @click="onDelete(row)">
+        <q-btn v-if="!row.isDefault" flat round dense icon="o_delete" color="negative" @click="onDelete(row)">
           <q-tooltip>Delete</q-tooltip>
         </q-btn>
       </template>
@@ -84,7 +97,7 @@
  */
 import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
-import { customerGroupApi, pricingRuleOptions } from '../api'
+import { customerGroupApi, pricingRuleOptions, groupTaxMethodOptions } from '../api'
 import { getApiErrorMessage } from 'services/api'
 import { useNotify } from 'composables/useNotify'
 import { deleteConfirmation } from 'dialogs/delete_confirmation'
@@ -96,6 +109,8 @@ const columns = [
   { name: 'name', label: 'Name', field: 'name', align: 'left', sortable: true },
   { name: 'pricingRuleType', label: 'Pricing rule', field: 'pricingRuleType', align: 'left', sortable: true },
   { name: 'discountPercent', label: 'Discount %', field: 'discountPercent', align: 'left', sortable: true },
+  { name: 'taxMethod', label: 'Tax method', field: 'taxMethod', align: 'left' },
+  { name: 'memberCount', label: 'Customers', field: 'memberCount', align: 'left' },
   { name: 'isActive', label: 'Active', field: 'isActive', align: 'center', sortable: true },
   { name: 'displayOrder', label: 'Display order', field: 'displayOrder', align: 'right', sortable: true }
 ]
@@ -139,11 +154,21 @@ function pricingRuleLabel (value) {
   return match ? match.label : (value || '—')
 }
 
+// PHP list column "Tax Method"; blank = the store's own method.
+function taxMethodLabel (value) {
+  if (value == null || value === '') return 'Store default'
+  const match = groupTaxMethodOptions.find((o) => o.value === value)
+  return match ? match.label : value
+}
+
 function onAdd () { router.push({ name: 'admin-customer-group-new' }) }
 function onManage (row) { router.push({ name: 'admin-customer-group-detail', params: { id: row.id } }) }
 
 async function onDelete (row) {
-  if (!(await deleteConfirmation(`the customer group "${row.name}"`))) return
+  const moved = row.memberCount ? ` Its ${row.memberCount} customer(s) will move to the default group.` : ''
+  if (!(await deleteConfirmation(`the customer group "${row.name}"`, {
+    message: `Are you sure you want to delete the customer group "${row.name}"?${moved}`
+  }))) return
   try {
     await customerGroupApi.remove(row.id)
     notify.success('Customer group deleted')

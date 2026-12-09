@@ -382,6 +382,10 @@
               <div class="col"><q-input v-model.number="tier.price" dense outlined type="number" step="0.01" label="Price" :disable="!canWrite" @update:model-value="queueTiers" /></div>
               <div class="col-auto"><q-btn v-if="canWrite" flat round dense icon="o_delete" color="negative" @click="removeTier(i)" /></div>
             </div>
+
+            <!-- PHP product pricing tab "Group Pricing": a fixed price per customer group. -->
+            <q-separator class="q-my-md" />
+            <ProductGroupPricesPanel v-if="pid && !isCreate" :product-id="pid" :variants="isVariantType ? variants : []" :can-write="canWrite" />
           </q-tab-panel>
 
           <!-- ============ INVENTORY ============ -->
@@ -938,6 +942,7 @@ import AppFieldLabel from 'components/common/AppFieldLabel.vue'
 import ProductReviewsPanel from 'modules/catalog/components/ProductReviewsPanel.vue'
 import ProductQuestionsPanel from 'modules/catalog/components/ProductQuestionsPanel.vue'
 import ProductPickerPanel from 'modules/catalog/components/ProductPickerPanel.vue'
+import ProductGroupPricesPanel from 'modules/catalog/components/ProductGroupPricesPanel.vue'
 import { slugify } from 'src/utils/slug'
 
 const route = useRoute()

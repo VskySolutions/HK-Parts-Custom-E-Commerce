@@ -10,18 +10,22 @@ public readonly record struct GroupPriceRequest(Guid ProductId, Guid? VariantId,
 /// Resolves Customer Group pricing (REQ-CUS-003). Every storefront/cart/checkout price path calls this so a
 /// group member sees the same price while browsing, in the cart, and at checkout (AC-CUS-003.5).
 /// <para>
-/// A customer belongs to at most one group (<see cref="Domain.Entities.Customer.CustomerGroupId"/>); no group,
-/// an inactive/deleted group, or a guest all resolve to the base price. Groups never affect visibility
+/// A customer belongs to at most one group (<see cref="Domain.Entities.Customer.CustomerGroupId"/>). A guest, a
+/// customer with no group, or one whose group is inactive/deleted is treated as a member of the active default
+/// group (PHP default_customer_group), and gets the base price when there is none. Groups never affect visibility
 /// (AC-CUS-003.6).
 /// </para>
 /// </summary>
 public interface ICustomerGroupService
 {
-    /// <summary>The calling user's pricing group, or null for guests / customers with no group.</summary>
+    /// <summary>The calling user's effective group: their own active group, else the default group, else null.</summary>
     Task<Guid?> GetCurrentGroupIdAsync(CancellationToken cancellationToken = default);
 
-    /// <summary>A specific customer's pricing group, or null.</summary>
+    /// <summary>A specific customer's effective group (own active group, else the default group), or null.</summary>
     Task<Guid?> GetGroupIdForCustomerAsync(Guid customerId, CancellationToken cancellationToken = default);
+
+    /// <summary>The active default group (guests and customers without a group), or null when none is set.</summary>
+    Task<Guid?> GetDefaultGroupIdAsync(CancellationToken cancellationToken = default) => Task.FromResult<Guid?>(null);
 
     /// <summary>
     /// The effective price for one product/variant. Honours the group's rule type: a percentage discount off

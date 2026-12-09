@@ -16,7 +16,9 @@ namespace HKPartsEcommerce.Application.Features.Orders;
 public record ListOrdersQuery(string? Status, int Page = 1, int PageSize = 20, string? Search = null,
     string? SortBy = null, bool SortDescending = false,
     /// <summary>Guest checkout A-20: "Guest", "Registered", or null / "All".</summary>
-    string? CustomerType = null)
+    string? CustomerType = null,
+    /// <summary>PHP order list "Customer Group" filter: the group recorded on the order.</summary>
+    Guid? CustomerGroupId = null)
     : IRequest<PaginatedList<OrderSummaryDto>>;
 
 public class ListOrdersQueryHandler : IRequestHandler<ListOrdersQuery, PaginatedList<OrderSummaryDto>>
@@ -48,6 +50,9 @@ public class ListOrdersQueryHandler : IRequestHandler<ListOrdersQuery, Paginated
         {
             query = query.Where(o => o.Status == status);
         }
+
+        if (request.CustomerGroupId is Guid groupId)
+            query = query.Where(o => o.CustomerGroupId == groupId);
 
         // Guest checkout A-20: placed through guest checkout or with an account (eBay imports are neither).
         if (string.Equals(request.CustomerType, "Guest", StringComparison.OrdinalIgnoreCase))

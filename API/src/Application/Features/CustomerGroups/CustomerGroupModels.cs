@@ -14,6 +14,12 @@ public class CustomerGroupDto
     public bool IsActive { get; set; }
     public int DisplayOrder { get; set; }
 
+    /// <summary>The default group: guests and customers without a group are treated as its members.</summary>
+    public bool IsDefault { get; set; }
+
+    /// <summary>Customers assigned to this group (the default group also covers everyone without a group).</summary>
+    public int MemberCount { get; set; }
+
     /// <summary>PHP group tax_method: overrides the store's tax method (None = tax exempt). Null = store default.</summary>
     public TaxProviderType? TaxMethod { get; set; }
     public List<CustomerGroupPriceDto> GroupPrices { get; set; } = new();
@@ -27,6 +33,7 @@ public class CustomerGroupDto
         DiscountPercent = g.DiscountPercent,
         IsActive = g.IsActive,
         DisplayOrder = g.DisplayOrder,
+        IsDefault = g.IsDefault,
         TaxMethod = g.TaxMethod,
         GroupPrices = g.GroupPrices.Select(CustomerGroupPriceDto.From).ToList(),
     };

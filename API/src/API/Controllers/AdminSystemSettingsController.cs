@@ -24,6 +24,11 @@ public class AdminSystemSettingsController : ApiControllerBase
     public async Task<ActionResult<IReadOnlyList<SystemSettingDto>>> SaveValues([FromQuery] Guid? storeId, [FromBody] SaveValuesRequest body)
         => Ok(await Mediator.Send(new SaveSystemSettingValuesCommand(storeId, body.Values ?? new Dictionary<string, string?>())));
 
+    /// <summary>Drop a store's override of one code so the "all stores" value applies again.</summary>
+    [HttpDelete("values/{code}")]
+    public async Task<ActionResult<IReadOnlyList<SystemSettingDto>>> ResetValue(string code, [FromQuery] Guid storeId)
+        => Ok(await Mediator.Send(new ResetSystemSettingValueCommand(storeId, code)));
+
     [HttpPost]
     [Authorize(Policy = Policies.SuperAdmin)]
     public async Task<ActionResult<SystemSettingDto>> Create([FromBody] CreateSystemSettingCommand command)

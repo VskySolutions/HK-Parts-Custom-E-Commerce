@@ -1,3 +1,4 @@
+using HKPartsEcommerce.Application.Common.Extensions;
 using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using HKPartsEcommerce.Application.Common.Exceptions;
@@ -90,8 +91,8 @@ public class CouponService : ICouponService
 
             if (discount.CustomerGroups.Count > 0)
             {
-                var groupId = (_groups is null ? null : await _groups.GetCurrentGroupIdAsync(ct)) ?? DiscountCustomerGroup.RetailGroupId;
-                if (discount.CustomerGroups.All(g => g.CustomerGroupId != groupId))
+                var groupIds = await _groups.CurrentGroupMatchIdsAsync(ct);
+                if (discount.CustomerGroups.All(g => !groupIds.Contains(g.CustomerGroupId)))
                     return Fail(GroupNotAllowed);
             }
         }

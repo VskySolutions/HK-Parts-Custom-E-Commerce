@@ -16,5 +16,9 @@ public class StorefrontReferralsController : ApiControllerBase
 
     [HttpPost("{slug}/visit")]
     public async Task<ActionResult<ReferralVisitResult>> Visit(string slug, [FromBody] VisitBody body)
-        => Ok(await Mediator.Send(new TrackReferralVisitCommand(slug, body.VisitorId, body.SessionId)));
+    {
+        // A miss is routine (the SPA probes every /{slug} here first), so answer 404 without throwing.
+        var result = await Mediator.Send(new TrackReferralVisitCommand(slug, body.VisitorId, body.SessionId));
+        return result is null ? NotFound() : Ok(result);
+    }
 }

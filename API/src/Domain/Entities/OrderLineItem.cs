@@ -18,6 +18,8 @@ public class OrderLineItem : BaseEntity
     public string ProductName { get; set; } = string.Empty;
     public string? Sku { get; set; }
     public int Quantity { get; set; }
+    /// <summary>Unit weight at the time of the order (migrated PHP orders).</summary>
+    public decimal? Weight { get; set; }
 
     /// <summary>The unit price actually charged — the Customer Group member price when the buyer is in a
     /// discounting group, otherwise the list price. <see cref="LineTotal"/> is this × <see cref="Quantity"/>.</summary>

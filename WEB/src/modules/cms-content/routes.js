@@ -21,6 +21,13 @@ export default [
     component: () => import('modules/cms-content/pages/page-detail.vue')
   },
   {
+    // PHP echo/pages-attributes: one attribute/tab configuration for all pages (must precede the :id route).
+    path: 'cms/pages/attributes',
+    name: 'cms-page-attributes',
+    meta: { title: 'Page attributes', permissions: ['Cms.Read'] },
+    component: () => import('modules/cms-content/pages/page-attributes.vue')
+  },
+  {
     path: 'cms/pages/:id',
     name: 'cms-page-detail',
     meta: { title: 'Page', permissions: ['Cms.Read'] },

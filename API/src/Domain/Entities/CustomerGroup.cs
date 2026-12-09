@@ -26,6 +26,13 @@ public class CustomerGroup : AuditableEntity, ISoftDeletable
     public bool IsActive { get; set; } = true;
 
     /// <summary>
+    /// PHP Settings → Customer "Default Customer Group" (ecomm_customer_group.default): guests and customers with no
+    /// group of their own are priced, taxed and checked for coupons / payment methods as this group. At most one
+    /// group is the default; it cannot be deleted. Ignored while inactive.
+    /// </summary>
+    public bool IsDefault { get; set; }
+
+    /// <summary>
     /// PHP parity (customer group tax_method): overrides the store's tax method for this group's members;
     /// <see cref="TaxProviderType.None"/> makes the group tax exempt. Null = use the store default.
     /// </summary>

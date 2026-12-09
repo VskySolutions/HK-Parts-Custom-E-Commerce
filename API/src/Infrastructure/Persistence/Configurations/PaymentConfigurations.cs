@@ -8,6 +8,9 @@ public class PaymentRecordConfiguration : IEntityTypeConfiguration<PaymentRecord
 {
     public void Configure(EntityTypeBuilder<PaymentRecord> b)
     {
+        b.Property(x => x.CustomerIp).HasMaxLength(45);
+        b.Property(x => x.CartReference).HasMaxLength(100);
+        b.HasIndex(x => x.CartReference);
         b.ToTable("PaymentRecords");
         b.HasKey(x => x.Id);
         b.Property(x => x.Method).HasConversion<int>();

@@ -21,6 +21,7 @@ public class CustomerBlacklistEntryConfiguration : IEntityTypeConfiguration<Cust
 {
     public void Configure(EntityTypeBuilder<CustomerBlacklistEntry> b)
     {
+        b.Property(x => x.Notes).HasColumnType("nvarchar(max)");
         b.ToTable("CustomerBlacklist");
         b.HasKey(x => x.Id);
         b.Property(x => x.FirstName).HasMaxLength(100);
@@ -59,6 +60,9 @@ public class CustomerBlacklistEventConfiguration : IEntityTypeConfiguration<Cust
 {
     public void Configure(EntityTypeBuilder<CustomerBlacklistEvent> b)
     {
+        b.Property(x => x.Note).HasMaxLength(2000);
+        b.Property(x => x.ActorName).HasMaxLength(200);
+        b.Property(x => x.IpAddress).HasMaxLength(45);
         b.ToTable("CustomerBlacklistEvents");
         b.HasKey(x => x.Id);
         b.Property(x => x.SubjectKey).HasMaxLength(300).IsRequired();
