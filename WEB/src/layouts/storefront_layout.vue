@@ -351,7 +351,7 @@
                 <q-icon :name="s.icon" size="16px" />
               </a>
             </div>
-            <NewsletterForm compact />
+            <!-- <NewsletterForm compact /> -->
           </div>
         </div>
 

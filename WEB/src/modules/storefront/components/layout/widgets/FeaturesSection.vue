@@ -7,7 +7,7 @@
       <div class="row q-col-gutter-xl">
         <div v-for="f in widget.entries" :key="f.id" class="col-12 col-md-6">
           <div class="row no-wrap items-start q-gutter-md">
-            <div class="cms-w-features__icon"><q-icon :name="faIcon(f.alt1) || 'o_check_circle'" size="34px" /></div>
+            <div class="cms-w-features__icon"><q-icon :name="faIcon(f.alt1) || 'o_check_circle'" :size="$q.screen.width < 600 ? '20px' : '34px'" /></div>
             <div class="col">
               <h4 class="cms-w-features__title">{{ f.name }}</h4>
               <div v-if="f.summaryHeading" class="text-weight-bold q-mb-xs">{{ f.summaryHeading }}</div>
@@ -47,6 +47,7 @@ const bg = computed(() => props.widget.imageUrl ? { backgroundImage: `url('${med
   border: 2px solid var(--sf-accent); border-radius: 50%;
   display: flex; align-items: center; justify-content: center;
   color: var(--sf-accent);
+  @media (max-width: 600px) { width: 48px; height: 48px; flex: 0 0 48px; }
 }
 .cms-w-features__title { margin: 0 0 6px; font-size: 18px; font-weight: 700; color: #fff; }
 .cms-w-features :deep(p) { color: rgba(255, 255, 255, 0.85); margin: 0; }
