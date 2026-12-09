@@ -7,12 +7,12 @@
       styles, scripts, tabs and attributes), not the page settings.
     </div>
 
-    <div v-if="canWrite" class="row q-col-gutter-sm items-start">
+    <div v-if="canWrite" class="row q-col-gutter-sm items-center">
       <div class="col-12 col-md-5"><AppTextField v-model="newName" label="Name (optional)" :placeholder="page.title" /></div>
-      <div class="col-auto">
+      <div class="col-auto q-mt-sm">
         <q-btn unelevated color="primary" no-caps icon="o_note_add" label="New draft from live content" :loading="busy === 'draft'" @click="saveCopy('draft')" />
       </div>
-      <div class="col-auto">
+      <div class="col-auto q-mt-sm">
         <q-btn outline color="primary" no-caps icon="o_bookmark_add" label="Save restore point" :loading="busy === 'restore'" @click="saveCopy('restore')" />
       </div>
     </div>

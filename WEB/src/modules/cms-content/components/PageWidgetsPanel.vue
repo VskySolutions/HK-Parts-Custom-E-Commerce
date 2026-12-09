@@ -3,11 +3,11 @@
     <!-- Add widget (PHP Pages → Widgets → Add Widget) -->
     <q-card v-if="canWrite" flat bordered class="q-pa-md">
       <div class="text-subtitle2 q-mb-sm">Add widget</div>
-      <div class="row q-col-gutter-md items-start">
+      <div class="row q-col-gutter-md items-center">
         <div class="col-12 col-md-4"><AppSelect v-model="add.widgetId" label="Widget" :options="widgetOptions" /></div>
         <div class="col-12 col-md-3"><AppSelect v-model="add.location" label="Location" :options="widgetLocationOptions" /></div>
         <div class="col-12 col-md-3"><AppTextField v-model="add.heading" label="Page heading (optional)" /></div>
-        <div class="col-12 col-md-2">
+        <div class="col-12 col-md-2 q-mt-xs">
           <q-btn unelevated color="primary" no-caps icon="o_add" label="Add" class="full-width" :disable="!add.widgetId" :loading="busy" @click="addWidget" />
         </div>
       </div>
