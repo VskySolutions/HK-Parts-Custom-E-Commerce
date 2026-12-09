@@ -122,7 +122,9 @@ const props = defineProps({
   attributes: { type: Array, default: () => [] },
   // StorefrontVariantDto[]: { id, sku, price, stockQuantity, isEnabled, attributeValueIds }
   variants: { type: Array, default: () => [] },
-  modelValue: { type: [String, Number, null], default: null }
+  modelValue: { type: [String, Number, null], default: null },
+  // Guest + MSRP product (PHP "log in or add to cart to see your price"): leave prices out of the labels.
+  hidePrices: { type: Boolean, default: false }
 })
 
 const emit = defineEmits(['update:modelValue', 'update:customValues'])
@@ -263,7 +265,7 @@ watch(
 // ---- Legacy fallback (no attribute metadata) ----
 function variantLabel (v) {
   const name = v.sku || ('Variant ' + String(v.id).slice(0, 8))
-  return v.price != null ? name + ' · ' + formatPrice(v.price) : name
+  return v.price != null && !props.hidePrices ? name + ' · ' + formatPrice(v.price) : name
 }
 function pickVariant (v) {
   if (!v.isEnabled) return

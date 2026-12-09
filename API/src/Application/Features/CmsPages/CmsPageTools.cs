@@ -401,11 +401,21 @@ public class CmsPageWidgetDto
     public Guid WidgetId { get; set; }
     public string WidgetName { get; set; } = string.Empty;
     public string? ComponentName { get; set; }
+    public Guid? ComponentId { get; set; }
     public bool WidgetIsActive { get; set; }
     public string Location { get; set; } = CmsWidgetLocations.AfterContent;
     public string? Heading { get; set; }
     public string? Summary { get; set; }
     public string? CssClass { get; set; }
+    public string? Body { get; set; }
+    public Guid? ImageMediaId { get; set; }
+    public string? ImageUrl { get; set; }
+    public string? ImageAlt { get; set; }
+    public Guid? Image2MediaId { get; set; }
+    public string? Image2Url { get; set; }
+    public string? Image2Alt { get; set; }
+    public Guid? CategoryId { get; set; }
+    public string? WidgetTemplate { get; set; }
     public int DisplayOrder { get; set; }
 }
 
@@ -432,11 +442,21 @@ internal static class CmsPageWidgets
                 WidgetId = wp.WidgetId,
                 WidgetName = wp.Widget!.Name,
                 ComponentName = wp.Widget.Component != null ? wp.Widget.Component.Name : null,
+                ComponentId = wp.Widget.ComponentId,
+                WidgetTemplate = wp.Widget.Template,
                 WidgetIsActive = wp.Widget.IsActive,
                 Location = wp.Location,
                 Heading = wp.Heading,
                 Summary = wp.Summary,
                 CssClass = wp.CssClass,
+                Body = wp.Body,
+                ImageMediaId = wp.ImageMediaId,
+                ImageUrl = wp.ImageMedia != null ? wp.ImageMedia.Url : null,
+                ImageAlt = wp.ImageAlt,
+                Image2MediaId = wp.Image2MediaId,
+                Image2Url = wp.Image2Media != null ? wp.Image2Media.Url : null,
+                Image2Alt = wp.Image2Alt,
+                CategoryId = wp.CategoryId,
                 DisplayOrder = wp.DisplayOrder,
             })
             .ToListAsync(ct);
@@ -487,7 +507,9 @@ public class AddCmsPageWidgetCommandHandler : IRequestHandler<AddCmsPageWidgetCo
 }
 
 public record UpdateCmsPageWidgetCommand(Guid PageId, Guid PlacementId, string? Location = null, string? Heading = null,
-    string? Summary = null, string? CssClass = null) : IRequest<List<CmsPageWidgetDto>>;
+    string? Summary = null, string? CssClass = null,
+    string? Body = null, Guid? ImageMediaId = null, string? ImageAlt = null,
+    Guid? Image2MediaId = null, string? Image2Alt = null, Guid? CategoryId = null) : IRequest<List<CmsPageWidgetDto>>;
 
 public class UpdateCmsPageWidgetCommandValidator : AbstractValidator<UpdateCmsPageWidgetCommand>
 {
@@ -495,6 +517,8 @@ public class UpdateCmsPageWidgetCommandValidator : AbstractValidator<UpdateCmsPa
     {
         CmsPageWidgets.RulesFor(this, x => x.Location, x => x.Heading);
         RuleFor(x => x.CssClass).MaximumLength(200);
+        RuleFor(x => x.ImageAlt).MaximumLength(300);
+        RuleFor(x => x.Image2Alt).MaximumLength(300);
     }
 }
 
@@ -511,6 +535,29 @@ public class UpdateCmsPageWidgetCommandHandler : IRequestHandler<UpdateCmsPageWi
         wp.Heading = string.IsNullOrWhiteSpace(request.Heading) ? null : request.Heading.Trim();
         wp.Summary = string.IsNullOrWhiteSpace(request.Summary) ? null : request.Summary;
         wp.CssClass = string.IsNullOrWhiteSpace(request.CssClass) ? null : request.CssClass.Trim();
+        wp.Body = string.IsNullOrWhiteSpace(request.Body) ? null : request.Body;
+        wp.ImageAlt = string.IsNullOrWhiteSpace(request.ImageAlt) ? null : request.ImageAlt.Trim();
+        wp.Image2Alt = string.IsNullOrWhiteSpace(request.Image2Alt) ? null : request.Image2Alt.Trim();
+
+        var mediaIds = new[] { request.ImageMediaId, request.Image2MediaId }.OfType<Guid>().ToList();
+        var knownMedia = mediaIds.Count == 0
+            ? new List<Guid>()
+            : await _db.Media.Where(m => mediaIds.Contains(m.Id)).Select(m => m.Id).ToListAsync(ct);
+        if (mediaIds.Except(knownMedia).Any())
+            throw new NotFoundException("Media", mediaIds.Except(knownMedia).First());
+        wp.ImageMediaId = request.ImageMediaId;
+        wp.Image2MediaId = request.Image2MediaId;
+
+        if (request.CategoryId is Guid categoryId)
+        {
+            // Only a category of the widget's own component (PHP lists that component's categories).
+            var componentId = await _db.CMSWidgets.Where(w => w.Id == wp.WidgetId).Select(w => w.ComponentId).FirstOrDefaultAsync(ct);
+            var ok = componentId is not null &&
+                     await _db.CMSComponentCategories.AnyAsync(c => c.Id == categoryId && c.ComponentId == componentId, ct);
+            if (!ok)
+                throw new HKPartsEcommerce.Application.Common.Exceptions.ValidationException(new[] { new FluentValidation.Results.ValidationFailure("CategoryId", "That category doesn't belong to this widget's component.") });
+        }
+        wp.CategoryId = request.CategoryId;
         await _db.SaveChangesAsync(ct);
         return await CmsPageWidgets.ListAsync(_db, request.PageId, ct);
     }

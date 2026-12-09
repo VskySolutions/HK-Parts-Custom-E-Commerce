@@ -59,6 +59,7 @@ public class CompareProductsQueryHandler : IRequestHandler<CompareProductsQuery,
                 Name = p.Name,
                 Slug = p.Slug,
                 Price = p.Price,
+                Msrp = p.Msrp > 0 ? p.Msrp : null,
                 ManufacturerId = p.ManufacturerId,
                 PrimaryImageUrl = StorefrontProductSummaryDto.From(p).PrimaryImageUrl,
                 SpecificationValues = p.SpecificationValues

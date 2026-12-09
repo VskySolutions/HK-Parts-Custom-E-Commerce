@@ -53,7 +53,15 @@
           <!-- ============ CONTENT ============ -->
           <q-tab-panel name="content" class="q-gutter-y-sm">
             <div class="text-subtitle2">Page content</div>
-            <div class="text-caption text-grey-6">The H1 tag text is on the SEO tab (it defaults to the page name).</div>
+            <AppTextField
+              v-if="!isCreate"
+              v-model="h1"
+              label="H1 tag text"
+              :placeholder="form.title"
+              hint="If left empty will default to the Name field text."
+              maxlength="300"
+              :disable="ro || !h1Loaded"
+            />
             <AppRichText v-if="!fields.hidden('short')" v-model="form.shortDescription" :label="fields.label('short', 'Short description')" :hint="fields.helper('short')" placeholder="Optional summary…" min-height="6rem" :disable="ro" />
             <AppRichText v-model="form.body" :label="fields.label('body', 'Body')" :hint="fields.helper('body')" placeholder="Write the page content…" min-height="16rem" :disable="ro" />
 
@@ -109,6 +117,8 @@
               :slug="form.slug"
               :fallback-title="form.title"
               :fallback-description="form.body"
+              :generate-summary="form.shortDescription"
+              :h1-value="h1Loaded ? h1 : undefined"
               fallback-label="page name"
               :disable="ro"
               :run-save="runSave"
@@ -204,6 +214,8 @@ import {
   cmsPageApi, cmsPageGroupApi, statusColor, templateOptions, pageStatusOptions, toLocalInput, fromLocalInput
 } from '../api'
 import { yesNoOptions } from 'modules/layout/api'
+import { debounce } from 'quasar'
+import { seoMetadataApi } from 'services/api'
 import { usePermissions } from 'composables/usePermissions'
 import { useDetailForm } from 'composables/useDetailForm'
 import { useEditorFieldSettings } from 'composables/useEditorFieldSettings'
@@ -375,6 +387,39 @@ async function loadDrafts () {
 async function onPublished () { await reload(); await loadDrafts() }
 
 const dupOpen = ref(false)
+
+// ---- H1 tag text (PHP shows it at the top of the Content tab; it lives in the page's SEO record) ----
+const SEO_KEYS = ['metaTitle', 'metaDescription', 'metaKeywords', 'canonicalUrl', 'h1', 'metaImageMediaId', 'metaOpenGraph', 'metaCustomTags', 'metaFooterTags', 'noIndex']
+const h1 = ref('')
+const h1Loaded = ref(false)
+let h1Saved = ''
+
+async function loadH1 () {
+  h1Loaded.value = false
+  if (!entity.value?.id) return
+  try {
+    const dto = await seoMetadataApi.get('CmsPage', entity.value.id)
+    h1.value = dto?.h1 || ''
+    h1Saved = h1.value
+    h1Loaded.value = true
+  } catch { /* leave disabled */ }
+}
+
+// Merge-save: re-read the SEO record so the other SEO fields are kept, change only the H1.
+const saveH1 = debounce(async () => {
+  if (!h1Loaded.value || ro.value || !entity.value?.id) return
+  const value = (h1.value || '').trim()
+  if (value === h1Saved) return
+  await runSave(async () => {
+    const dto = await seoMetadataApi.get('CmsPage', entity.value.id)
+    const body = Object.fromEntries(SEO_KEYS.map((k) => [k, dto?.[k] ?? null]))
+    body.h1 = value || null
+    await seoMetadataApi.save('CmsPage', entity.value.id, body)
+    h1Saved = value
+  })
+}, 800)
+watch(h1, () => saveH1())
+watch(() => entity.value?.id, loadH1, { immediate: true })
 
 onMounted(async () => {
   await configPromise

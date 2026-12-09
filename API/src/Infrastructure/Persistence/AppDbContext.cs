@@ -71,6 +71,7 @@ public class AppDbContext : DbContext, IApplicationDbContext
     public DbSet<FortisPayCredential> FortisPayCredentials => Set<FortisPayCredential>();
     public DbSet<CardPointeCredential> CardPointeCredentials => Set<CardPointeCredential>();
     public DbSet<TaxJarCredential> TaxJarCredentials => Set<TaxJarCredential>();
+    public DbSet<OpenAiCredential> OpenAiCredentials => Set<OpenAiCredential>();
     public DbSet<StripeTaxCredential> StripeTaxCredentials => Set<StripeTaxCredential>();
     public DbSet<AvalaraCredential> AvalaraCredentials => Set<AvalaraCredential>();
     public DbSet<FedExCredential> FedExCredentials => Set<FedExCredential>();

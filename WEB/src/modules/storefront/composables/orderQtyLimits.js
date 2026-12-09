@@ -44,3 +44,10 @@ export function qtyLimitNote (items, item) {
   if (min != null && total === min) return `Minimum ${min} per order`
   return ''
 }
+
+/** Shown when the shopper tries to raise a cart line past the stock (same wording as the server's add-to-cart refusal). */
+export function stockMessage (item) {
+  const name = item?.productName || item?.name || 'this item'
+  const n = Number(item?.stockQuantity) || 0
+  return n <= 0 ? `Sorry, ${name} is out of stock.` : `Sorry, only ${n} of ${name} ${n === 1 ? 'is' : 'are'} in stock.`
+}

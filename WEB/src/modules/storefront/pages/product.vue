@@ -49,12 +49,17 @@
             </div>
 
             <!-- Price block -->
-            <div class="row items-baseline q-gutter-sm">
+            <!-- PHP parity: guests see the struck-through MSRP and "log in or add to cart" instead of the price. -->
+            <div v-if="msrp" class="sf-msrp sf-msrp--lg q-mb-md">
+              <div class="sf-msrp__was">MSRP: {{ formatPrice(msrp) }}</div>
+              <div class="sf-msrp__msg">{{ SEE_YOUR_PRICE_TEXT }}</div>
+            </div>
+            <div v-else class="row items-baseline q-gutter-sm">
               <span class="text-h4 text-weight-bold" style="color: var(--sf-price)">{{ formatPrice(displayPrice) }}</span>
               <span v-if="oldPrice" class="text-h6 sf-card__price-old">{{ formatPrice(oldPrice) }}</span>
               <q-badge v-if="savings" color="red" :label="`Save ${formatPrice(savings)}`" class="q-py-xs q-px-sm" />
             </div>
-            <div class="text-caption text-grey-6 q-mb-md">
+            <div v-if="!msrp" class="text-caption text-grey-6 q-mb-md">
               {{ isInquiryProduct ? 'Indicative price — the final figure is confirmed in your quote.' : 'Price includes applicable taxes at checkout.' }}
             </div>
 
@@ -67,7 +72,7 @@
             <div v-if="restockNote" class="text-caption text-orange-9 q-mb-sm">{{ restockNote }}</div>
 
             <!-- <div v-if="product.shortDescription" class="text-body1 text-grey-8 q-mb-md">{{ product.shortDescription }}</div> -->
-              <div v-if="product.shortDescription" class="storefront-rich-text" v-html="product.shortDescription" />
+              <div v-if="product.shortDescription" class="storefront-rich-text" v-html="absolutizeMedia(product.shortDescription)" />
 
             <q-separator class="q-my-md" />
 
@@ -79,6 +84,7 @@
               v-model="variantId"
               :variants="product.variants || []"
               :attributes="product.attributes || []"
+              :hide-prices="!!guestMsrp(product)"
               class="q-mb-md"
               @update:custom-values="customValues = $event"
             />
@@ -183,7 +189,7 @@
             <!-- Description -->
             <q-tab-panel name="description" class="q-px-none">
               <!-- eslint-disable-next-line vue/no-v-html -->
-              <div v-if="product.fullDescription" class="storefront-rich-text" v-html="product.fullDescription" />
+              <div v-if="product.fullDescription" class="storefront-rich-text" v-html="absolutizeMedia(product.fullDescription)" />
               <div v-else class="text-grey-6">No description available.</div>
             </q-tab-panel>
 
@@ -251,6 +257,8 @@ import { useRecentlyViewed, useCompare } from 'modules/storefront/composables/us
 import { useCart } from 'modules/storefront/composables/useCart'
 import { useNotify } from 'composables/useNotify'
 import { getApiErrorMessage } from 'services/api'
+import { useMsrpPricing, SEE_YOUR_PRICE_TEXT } from 'modules/storefront/composables/useMsrpPricing'
+import { absolutizeMedia } from 'modules/storefront/layout-api'
 import { useAuthStore } from 'stores/auth'
 import { usePermissions } from 'composables/usePermissions'
 import { useStorefrontSeo } from 'composables/useStorefrontSeo'
@@ -314,6 +322,9 @@ const selectedVariant = computed(
   () => (product.value?.variants || []).find((v) => v.id === variantId.value) || null
 )
 
+const { guestMsrp } = useMsrpPricing()
+// Guest + MSRP: show the MSRP and the "log in or add to cart" message instead of the price (PHP parity).
+const msrp = computed(() => guestMsrp(product.value, selectedVariant.value))
 const displayPrice = computed(() => {
   if (selectedVariant.value && selectedVariant.value.price != null) return selectedVariant.value.price
   return product.value?.price

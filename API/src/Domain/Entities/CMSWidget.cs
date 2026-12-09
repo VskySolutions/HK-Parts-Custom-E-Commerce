@@ -64,6 +64,20 @@ public class CMSWidgetPage : BaseEntity
     public string? Summary { get; set; }
     public string? CssClass { get; set; }
 
+    // PHP components_widget_pages body / image / image2 / image_alt / image2_alt / category: per-page content
+    // for this placement (Pages → Widgets → "Page Content").
+    public string? Body { get; set; }
+    public Guid? ImageMediaId { get; set; }
+    public Media? ImageMedia { get; set; }
+    public string? ImageAlt { get; set; }
+    public Guid? Image2MediaId { get; set; }
+    public Media? Image2Media { get; set; }
+    public string? Image2Alt { get; set; }
+
+    /// <summary>A category of the widget's component (only offered when the component has categories).</summary>
+    public Guid? CategoryId { get; set; }
+    public CMSComponentCategory? Category { get; set; }
+
     /// <summary>Where on the page it renders (PHP <c>components_widget_pages.location</c>): after_content,
     /// upper_body, middle_body or lower_body. See <c>CmsWidgetLocations</c>.</summary>
     public string Location { get; set; } = "after_content";

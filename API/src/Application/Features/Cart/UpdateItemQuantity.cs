@@ -31,13 +31,15 @@ public class UpdateItemQuantityCommandHandler : IRequestHandler<UpdateItemQuanti
     private readonly ICurrentUserService _current;
     private readonly ICustomerGroupService _groups;
     private readonly ICommerceModeService _commerce;
+    private readonly ISettingsService? _settings;
 
-    public UpdateItemQuantityCommandHandler(IApplicationDbContext db, ICurrentUserService current, ICustomerGroupService groups, ICommerceModeService commerce)
+    public UpdateItemQuantityCommandHandler(IApplicationDbContext db, ICurrentUserService current, ICustomerGroupService groups, ICommerceModeService commerce, ISettingsService? settings = null)
     {
         _db = db;
         _current = current;
         _groups = groups;
         _commerce = commerce;
+        _settings = settings;
     }
 
     public async Task<CartDto> Handle(UpdateItemQuantityCommand request, CancellationToken cancellationToken)
@@ -62,6 +64,13 @@ public class UpdateItemQuantityCommandHandler : IRequestHandler<UpdateItemQuanti
             {
                 var otherLines = cart.Items.Where(i => i.ProductId == item.ProductId && i.Id != item.Id).Sum(i => i.Quantity);
                 OrderQuantityLimits.Ensure(product, otherLines + request.Quantity);
+
+                // Raising the quantity past the stock is refused (lowering it never is), with a message to show.
+                if (request.Quantity > item.Quantity)
+                {
+                    var sameItem = cart.Items.Where(i => i.ProductId == item.ProductId && i.ProductVariantId == item.ProductVariantId && i.Id != item.Id).Sum(i => i.Quantity);
+                    await CartStockGuard.EnsureAsync(_db, _settings, product, item.ProductVariantId, sameItem + request.Quantity, cancellationToken);
+                }
             }
 
             item.Quantity = request.Quantity;

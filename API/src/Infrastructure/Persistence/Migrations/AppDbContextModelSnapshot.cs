@@ -2366,6 +2366,12 @@ namespace HKPartsEcommerce.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<string>("Body")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<Guid?>("CategoryId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<string>("CssClass")
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
@@ -2376,6 +2382,20 @@ namespace HKPartsEcommerce.Infrastructure.Persistence.Migrations
                     b.Property<string>("Heading")
                         .HasMaxLength(300)
                         .HasColumnType("nvarchar(300)");
+
+                    b.Property<string>("Image2Alt")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<Guid?>("Image2MediaId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ImageAlt")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<Guid?>("ImageMediaId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("Location")
                         .IsRequired()
@@ -2394,6 +2414,12 @@ namespace HKPartsEcommerce.Infrastructure.Persistence.Migrations
                         .HasColumnType("uniqueidentifier");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("CategoryId");
+
+                    b.HasIndex("Image2MediaId");
+
+                    b.HasIndex("ImageMediaId");
 
                     b.HasIndex("PageId", "DisplayOrder");
 
@@ -5650,6 +5676,60 @@ namespace HKPartsEcommerce.Infrastructure.Persistence.Migrations
                         .HasFilter("[Deleted] = 0");
 
                     b.ToTable("Media", (string)null);
+                });
+
+            modelBuilder.Entity("HKPartsEcommerce.Domain.Entities.OpenAiCredential", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("Active")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("ApiKey")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("BaseUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<Guid?>("CreatedById")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedOnUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("Deleted")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime?>("DeletedOnUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsProduction")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Model")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<decimal?>("TransactionFeePercent")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("decimal(5,2)");
+
+                    b.Property<Guid?>("UpdatedById")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("UpdatedOnUtc")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Credentials_OpenAi", (string)null);
                 });
 
             modelBuilder.Entity("HKPartsEcommerce.Domain.Entities.Order", b =>
@@ -12167,6 +12247,21 @@ namespace HKPartsEcommerce.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("HKPartsEcommerce.Domain.Entities.CMSWidgetPage", b =>
                 {
+                    b.HasOne("HKPartsEcommerce.Domain.Entities.CMSComponentCategory", "Category")
+                        .WithMany()
+                        .HasForeignKey("CategoryId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.HasOne("HKPartsEcommerce.Domain.Entities.Media", "Image2Media")
+                        .WithMany()
+                        .HasForeignKey("Image2MediaId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.HasOne("HKPartsEcommerce.Domain.Entities.Media", "ImageMedia")
+                        .WithMany()
+                        .HasForeignKey("ImageMediaId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
                     b.HasOne("HKPartsEcommerce.Domain.Entities.CMSPage", "Page")
                         .WithMany()
                         .HasForeignKey("PageId")
@@ -12178,6 +12273,12 @@ namespace HKPartsEcommerce.Infrastructure.Persistence.Migrations
                         .HasForeignKey("WidgetId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.Navigation("Category");
+
+                    b.Navigation("Image2Media");
+
+                    b.Navigation("ImageMedia");
 
                     b.Navigation("Page");
 

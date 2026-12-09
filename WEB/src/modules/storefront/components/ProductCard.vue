@@ -42,7 +42,8 @@
       </div>
       <div class="col" />
       <div class="text-subtitle1 text-weight-bold text-primary q-mt-sm">
-        {{ formatPrice(product.price) }}
+        <template v-if="guestMsrp(product)"><div class="sf-msrp"><div class="sf-msrp__was">MSRP: {{ formatPrice(guestMsrp(product)) }}</div><div class="sf-msrp__msg">{{ SEE_YOUR_PRICE_TEXT }}</div></div></template>
+        <template v-else>{{ formatPrice(product.price) }}</template>
       </div>
     </q-card-section>
   </q-card>
@@ -58,6 +59,7 @@
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { formatPrice, productImage, productRouteParam } from 'modules/storefront/api'
+import { useMsrpPricing, SEE_YOUR_PRICE_TEXT } from 'modules/storefront/composables/useMsrpPricing'
 import { useCompare } from 'modules/storefront/composables/useStorefrontStorage'
 import { useNotify } from 'composables/useNotify'
 
@@ -68,6 +70,7 @@ const props = defineProps({
 
 const router = useRouter()
 const notify = useNotify()
+const { guestMsrp } = useMsrpPricing()
 const { has, toggle, max } = useCompare()
 
 const image = computed(() => productImage(props.product))

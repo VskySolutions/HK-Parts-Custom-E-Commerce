@@ -139,6 +139,20 @@ END";
         return product.Id;
     }
 
+    /// <summary>
+    /// Puts <paramref name="quantity"/> in stock for a product (in a new store), so the cart's stock check
+    /// (<c>CartStockGuard</c>) lets it be added. Returns the product id, for chaining from <see cref="SeedProduct"/>.
+    /// </summary>
+    protected Guid InStock(Guid productId, int quantity = 100)
+    {
+        using var db = NewContext();
+        var store = new Store { Name = "Stock " + Guid.NewGuid().ToString("N")[..6], IsEnabled = true };
+        db.Stores.Add(store);
+        db.InventoryLevels.Add(new InventoryLevel { ProductId = productId, StoreId = store.Id, StockQuantity = quantity });
+        db.SaveChanges();
+        return productId;
+    }
+
     /// <summary>Seeds a product attribute plus ordered values; returns the attribute id and value ids.</summary>
     protected (Guid AttributeId, Guid[] ValueIds) SeedAttribute(string name, params string[] values)
     {

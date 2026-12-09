@@ -50,6 +50,7 @@ public interface IApplicationDbContext
     DbSet<FortisPayCredential> FortisPayCredentials { get; }
     DbSet<CardPointeCredential> CardPointeCredentials { get; }
     DbSet<TaxJarCredential> TaxJarCredentials { get; }
+    DbSet<OpenAiCredential> OpenAiCredentials { get; }
     DbSet<StripeTaxCredential> StripeTaxCredentials { get; }
     DbSet<AvalaraCredential> AvalaraCredentials { get; }
     DbSet<FedExCredential> FedExCredentials { get; }

@@ -752,6 +752,13 @@
 .sf-card__price-now { font-size: 16px; font-weight: 700; color: var(--sf-price); }
 .sf-card__price-old { font-size: 13px; color: var(--sf-price-old); text-decoration: line-through; }
 
+/* MSRP + "log in or add to cart to see your price" for guests (PHP parity: .price.old.msrp + .login-msg). */
+.sf-msrp { margin: 4px 0 2px; line-height: 1.25; }
+.sf-msrp__was { font-size: 13px; font-weight: 600; color: var(--sf-price-old); text-decoration: line-through; }
+.sf-msrp__msg { margin-top: 2px; font-size: 12px; font-weight: 700; color: #b0001d; text-transform: uppercase; letter-spacing: .02em; }
+.sf-msrp--lg .sf-msrp__was { font-size: 18px; }
+.sf-msrp--lg .sf-msrp__msg { font-size: 14px; }
+
 .sf-card__cart {
   margin-top: 10px;
   opacity: 1;

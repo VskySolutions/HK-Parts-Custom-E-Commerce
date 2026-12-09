@@ -55,7 +55,7 @@ public class InquiryCartRulesTests : CatalogTestBase
     private const string Session = "test-session";
 
     private Guid SeedBuyable(string name = "Buyable") =>
-        SeedProduct(p => { p.Name = name; p.IsPublished = true; p.Price = 10m; });
+        InStock(SeedProduct(p => { p.Name = name; p.IsPublished = true; p.Price = 10m; }));
 
     private Guid SeedQuoteOnly(string name = "Quote only") =>
         SeedProduct(p => { p.Name = name; p.IsPublished = true; p.Price = 100m; p.IsInquiryOnly = true; });

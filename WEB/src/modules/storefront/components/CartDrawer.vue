@@ -87,14 +87,17 @@
 <script setup>
 import { reactive, computed, onMounted } from 'vue'
 import { useCart } from 'modules/storefront/composables/useCart'
-import { withinQtyLimits, qtyLimitNote } from 'modules/storefront/composables/orderQtyLimits'
+import { withinQtyLimits, qtyLimitNote, stockMessage } from 'modules/storefront/composables/orderQtyLimits'
 import { useCurrency } from 'modules/storefront/composables/useCurrency'
 import { useCommerceMode } from 'modules/storefront/composables/useCommerceMode'
+import { useNotify } from 'composables/useNotify'
+import { getApiErrorMessage } from 'services/api'
 
 defineProps({ modelValue: { type: Boolean, default: false } })
 const emit = defineEmits(['update:modelValue'])
 
 const { items, itemCount, subtotal, loading, ensureLoaded, removeItem, updateItem } = useCart()
+const notify = useNotify()
 const { format } = useCurrency()
 const { isInquiryOnly, inquiryButtonLabel } = useCommerceMode()
 
@@ -137,11 +140,16 @@ function atMaxStock (item) {
 async function setQty (item, qty) {
   const next = Math.max(1, qty)
   if (next === item.quantity || busy[item.id]) return
-  if (!isQuoteLine(item) && !item.allowBackorder && item.stockQuantity != null && next > item.stockQuantity) return
+  if (!isQuoteLine(item) && !item.allowBackorder && item.stockQuantity != null && next > item.stockQuantity) {
+    notify.warning(stockMessage(item))
+    return
+  }
   if (!withinQtyLimits(items.value, item, next)) return
   busy[item.id] = true
   try {
     await updateItem(item.id, next)
+  } catch (err) {
+    notify.error(getApiErrorMessage(err))
   } finally {
     busy[item.id] = false
   }

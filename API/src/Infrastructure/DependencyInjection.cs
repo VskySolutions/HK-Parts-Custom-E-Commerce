@@ -258,6 +258,9 @@ public static class DependencyInjection
         // Tools → Spam Filter (Akismet + duplicate check) and Tools → Manage Cache.
         services.AddHttpClient(HKPartsEcommerce.Infrastructure.Spam.AkismetSpamFilter.HttpClientName, c => c.Timeout = TimeSpan.FromSeconds(10));
         services.AddScoped<ISpamFilter, HKPartsEcommerce.Infrastructure.Spam.AkismetSpamFilter>();
+        // SEO "Generate" button: meta title / description from OpenAI (PHP core OpenAI::generateMeta).
+        services.AddHttpClient(HKPartsEcommerce.Infrastructure.Ai.OpenAiMetaGenerator.HttpClientName, c => c.Timeout = TimeSpan.FromSeconds(30));
+        services.AddScoped<IAiMetaGenerator, HKPartsEcommerce.Infrastructure.Ai.OpenAiMetaGenerator>();
         services.AddSingleton<ICacheManager, HKPartsEcommerce.Infrastructure.Caching.CacheManager>();
 
         // File storage (WO-88): provider-agnostic service with Local + Azure Blob adapters.

@@ -25,7 +25,7 @@
           <q-icon name="o_chevron_right" size="16px" class="sf-crumbs__sep" />
           <h1 class="sf-crumbs__current">{{ heading || category.name || 'Category' }}</h1>
         </nav>
-        <div v-if="category.description" class="text-body2 text-grey-7 q-mb-md" v-html="category.description" />
+        <div v-if="category.description" class="text-body2 text-grey-7 q-mb-md" v-html="absolutizeMedia(category.description)" />
 
         <div class="row q-col-gutter-lg">
           <!-- ===== Sidebar ===== -->
@@ -202,38 +202,34 @@
             <!-- eslint-disable-next-line vue/no-v-html -->
             <div v-if="promoHtml" class="storefront-rich-text sf-cat-promo q-mb-md" v-html="promoHtml" />
 
-            <!-- Top bar: count + sort + view toggle -->
-            <div class="row items-center q-mb-md q-gutter-sm" :class="$q.screen.width < 421 ? 'justify-center' : ''">
-              <!-- Product Count -->
-              <div class="text-body2 text-grey-7" :class="$q.screen.width < 421 ? 'col-12' : 'col'">
-                <span class="text-weight-medium text-dark">{{ totalCount }}</span>
-                {{ totalCount === 1 ? 'product' : 'products' }}
-              </div>
-              <!-- View Product Layout Buttons -->
-              <q-btn-toggle
-                v-model="view"
-                dense
-                unelevated
-                toggle-color="primary"
-                :options="[
-                  { value: 'grid4', icon: 'o_grid_view' },
-                  { value: 'grid3', icon: 'o_grid_on' },
-                  { value: 'list', icon: 'o_view_list' }
-                ]"
-              />
-              <!-- Sort By Filter -->
-              <q-select
-                v-model="sort"
-                dense
-                outlined
-                emit-value
-                map-options
-                :options="sortOptions"
-                label="Sort by"
-                style="min-width: 190px"
-                @update:model-value="onSortChange"
-              />
-            </div>
+            <!-- Top bar (PHP parity): "630 Items  ‹ 1 of 27 ›   Show [24]   Sort By [...]" + view toggle -->
+            <ListingToolbar
+              v-model:page="page"
+              v-model:page-size="pageSize"
+              v-model:sort="sort"
+              :total-count="totalCount"
+              :total-pages="totalPages"
+              :sort-options="sortOptions"
+              @page-change="onPageChange"
+              @page-size-change="onPageSizeChange"
+              @sort-change="onSortChange"
+            >
+              <template #extra>
+                <q-btn-toggle
+                  v-model="view"
+                  dense
+                  unelevated
+                  toggle-color="primary"
+                  color="white"
+                  text-color="grey-8"
+                  :options="[
+                    { value: 'grid4', icon: 'o_grid_view' },
+                    { value: 'grid3', icon: 'o_grid_on' },
+                    { value: 'list', icon: 'o_view_list' }
+                  ]"
+                />
+              </template>
+            </ListingToolbar>
 
             <q-inner-loading :showing="loading" color="primary" />
 
@@ -263,7 +259,8 @@
                   <router-link :to="productTo(p)" class="text-subtitle1 text-weight-medium sf-list-row__title">{{ p.name }}</router-link>
                   <div v-if="p.shortDescription" class="text-body2 text-grey-7 q-mt-xs sf-list-row__desc">{{ p.shortDescription }}</div>
                   <div class="row items-center q-mt-md q-gutter-md">
-                    <span class="sf-card__price-now">{{ formatPrice(p.price) }}</span>
+                    <div v-if="guestMsrp(p)" class="sf-msrp"><div class="sf-msrp__was">MSRP: {{ formatPrice(guestMsrp(p)) }}</div><div class="sf-msrp__msg">{{ SEE_YOUR_PRICE_TEXT }}</div></div>
+                    <span v-else class="sf-card__price-now">{{ formatPrice(p.price) }}</span>
                     <button class="sf-btn sf-btn--primary" @click="quickAdd(p)">Add to Cart</button>
                   </div>
                   <q-badge v-if="p.stockQuantity === 0" label="Out of stock" class="q-pb-xs bg-24 text-white" />
@@ -319,15 +316,18 @@ import { useRoute } from 'vue-router'
 import { useQuasar } from 'quasar'
 import { storefrontApi, normalizeFacets, listingSortOptions, formatPrice, productImage, productRouteParam } from 'modules/storefront/api'
 import { catalogCmsApi, sanitizeCmsHtml } from 'modules/storefront/catalog-cms-api'
+import { absolutizeMedia } from 'modules/storefront/layout-api'
 import { useNotify } from 'composables/useNotify'
 import { getApiErrorMessage } from 'services/api'
 import { useStorefrontSeo } from 'composables/useStorefrontSeo'
 import { useCategories } from 'modules/storefront/composables/useCategories'
 import { useRecentlyViewed } from 'modules/storefront/composables/useStorefrontStorage'
 import { useCart } from 'modules/storefront/composables/useCart'
+import { useMsrpPricing, SEE_YOUR_PRICE_TEXT } from 'modules/storefront/composables/useMsrpPricing'
 import FilterPanel from 'modules/storefront/components/FilterPanel.vue'
 import CategoryBanners from 'modules/storefront/components/layout/CategoryBanners.vue'
 import CmsCtas from 'modules/storefront/components/layout/CmsCtas.vue'
+import ListingToolbar from 'modules/storefront/components/ListingToolbar.vue'
 import TemplateWidget from 'modules/storefront/components/layout/TemplateWidget.vue'
 import StorefrontProductCard from 'modules/storefront/components/StorefrontProductCard.vue'
 import ProductCarousel from 'modules/storefront/components/ProductCarousel.vue'
@@ -338,8 +338,12 @@ const notify = useNotify()
 const { categories: categoryTree, loadCategories } = useCategories()
 const { recentlyViewedIds } = useRecentlyViewed()
 const { addItem } = useCart()
+const { guestMsrp } = useMsrpPricing()
 
-const PAGE_SIZE = 12
+// Products per page — the toolbar's "Show" (PHP default 24), remembered in this browser.
+const PAGE_SIZES = [12, 24, 48, 96]
+const storedSize = Number(typeof localStorage !== 'undefined' && localStorage.getItem('sf.listing.pageSize'))
+const pageSize = ref(PAGE_SIZES.includes(storedSize) ? storedSize : 24)
 const sortOptions = listingSortOptions
 
 console.log("Category Tree Details:", categoryTree)
@@ -376,10 +380,10 @@ const ymal = ref([])
 const categoryConfig = ref(null)
 const configCategoryId = ref(null)
 
-const totalPages = computed(() => Math.max(1, Math.ceil(totalCount.value / PAGE_SIZE)))
+const totalPages = computed(() => Math.max(1, Math.ceil(totalCount.value / pageSize.value)))
 
 const bannerImageUrl = computed(() => (categoryConfig.value && categoryConfig.value.bannerImageUrl) || null)
-const promoHtml = computed(() => sanitizeCmsHtml(categoryConfig.value && categoryConfig.value.promotionalDescription))
+const promoHtml = computed(() => absolutizeMedia(sanitizeCmsHtml(categoryConfig.value && categoryConfig.value.promotionalDescription)))
 const pinnedProducts = computed(() =>
   Array.isArray(categoryConfig.value && categoryConfig.value.pinnedProducts) ? categoryConfig.value.pinnedProducts : []
 )
@@ -443,7 +447,7 @@ async function loadCategory () {
   try {
     const res = await storefrontApi.categoryPage(route.params.idOrSlug, {
       page: page.value,
-      pageSize: PAGE_SIZE,
+      pageSize: pageSize.value,
       sort: sort.value || undefined
     })
     category.value = res || {}
@@ -501,7 +505,7 @@ async function runQuery () {
       inStockOnly: inStockOnly.value,
       sort: sort.value || undefined,
       page: page.value,
-      pageSize: PAGE_SIZE
+      pageSize: pageSize.value
     })
     items.value = Array.isArray(res?.items) ? res.items : []
     totalCount.value = res?.totalCount || 0
@@ -548,6 +552,11 @@ function onSortChange () {
   page.value = 1
   runQuery()
 }
+function onPageSizeChange (n) {
+  try { localStorage.setItem('sf.listing.pageSize', String(n)) } catch (e) { /* private mode */ }
+  page.value = 1
+  runQuery()
+}
 function onPageChange () {
   runQuery()
   if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' })
@@ -558,7 +567,9 @@ async function quickAdd (p) {
     await addItem({ productId: p.id, quantity: 1 })
     $q.notify({ type: 'positive', message: `${p.name} added to cart`, timeout: 1500 })
   } catch (e) {
-    $q.notify({ type: 'info', message: 'Please choose options for this product.' })
+    // Out of stock (409 OUT_OF_STOCK): not added — show the server's message ("Sorry, X is out of stock.").
+    if (e?.response?.data?.code === 'OUT_OF_STOCK') $q.notify({ type: 'negative', message: getApiErrorMessage(e) })
+    else $q.notify({ type: 'info', message: 'Please choose options for this product.' })
   }
 }
 

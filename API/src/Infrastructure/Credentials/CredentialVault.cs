@@ -61,6 +61,8 @@ public class CredentialVault : ICredentialVault
             "stripe-tax"   => Resolve(await ActiveAsync(_db.StripeTaxCredentials, cancellationToken), c => c.SecretKey, c => c.BaseUrl),
             // Storage
             "azure-blob"   => Resolve(await ActiveAsync(_db.AzureBlobCredentials, cancellationToken), c => c.ConnectionString),
+            // AI (meta generation)
+            "openai"       => Resolve(await ActiveAsync(_db.OpenAiCredentials, cancellationToken), c => string.IsNullOrWhiteSpace(c.ApiKey) ? null : Json(new { apiKey = c.ApiKey, model = c.Model }), c => c.BaseUrl),
             // Shipping carriers (adapters parse a small JSON document). baseUrl is not optional decoration:
             // it is the only thing telling the adapter whether this account lives on the sandbox or the live
             // host, and the adapters hold no fallback of their own.

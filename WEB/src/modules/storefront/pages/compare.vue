@@ -68,7 +68,8 @@
         <tr>
           <td class="text-left text-weight-medium compare-table__label">Price</td>
           <td v-for="p in products" :key="p.id" class="text-center text-primary text-weight-bold">
-            {{ formatPrice(p.price) }}
+            <template v-if="guestMsrp(p)"><div class="sf-msrp"><div class="sf-msrp__was">MSRP: {{ formatPrice(guestMsrp(p)) }}</div><div class="sf-msrp__msg">{{ SEE_YOUR_PRICE_TEXT }}</div></div></template>
+            <template v-else>{{ formatPrice(p.price) }}</template>
           </td>
         </tr>
         <tr v-for="attr in attributes" :key="attr.specificationAttributeId">
@@ -92,11 +93,13 @@
  */
 import { ref, watch, onMounted } from 'vue'
 import { storefrontApi, formatPrice } from 'modules/storefront/api'
+import { useMsrpPricing, SEE_YOUR_PRICE_TEXT } from 'modules/storefront/composables/useMsrpPricing'
 import { useCompare } from 'modules/storefront/composables/useStorefrontStorage'
 import { useNotify } from 'composables/useNotify'
 import { getApiErrorMessage } from 'services/api'
 
 const notify = useNotify()
+const { guestMsrp } = useMsrpPricing()
 const { compareIds, remove: removeFromCompare, clear } = useCompare()
 
 const attributes = ref([])

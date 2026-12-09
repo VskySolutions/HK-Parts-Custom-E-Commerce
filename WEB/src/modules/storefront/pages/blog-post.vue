@@ -67,6 +67,7 @@ import { ref, computed, watch, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import { useStorefrontSeo } from 'composables/useStorefrontSeo'
 import { cmsApi, sanitizeCmsHtml } from 'modules/storefront/cms-api'
+import { absolutizeMedia } from 'modules/storefront/layout-api'
 
 const route = useRoute()
 
@@ -74,7 +75,7 @@ const post = ref(null)
 const loading = ref(true)
 const notFound = ref(false)
 
-const safeBody = computed(() => sanitizeCmsHtml(post.value && post.value.body))
+const safeBody = computed(() => absolutizeMedia(sanitizeCmsHtml(post.value && post.value.body)))
 const tags = computed(() => (Array.isArray(post.value && post.value.tags) ? post.value.tags : []))
 
 // <head> SEO from the central SEO record, falling back to the post's title / summary / featured image.

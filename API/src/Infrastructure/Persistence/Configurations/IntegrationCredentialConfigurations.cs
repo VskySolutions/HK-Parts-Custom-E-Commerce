@@ -319,3 +319,15 @@ public sealed class AzureBlobCredentialConfig : IntegrationCredentialConfig<Azur
 {
     protected override string TableName => "Credentials_AzureBlob";
 }
+
+// ---- AI ---------------------------------------------------------------------
+
+public sealed class OpenAiCredentialConfig : IntegrationCredentialConfig<OpenAiCredential>
+{
+    protected override string TableName => "Credentials_OpenAi";
+    protected override void ConfigureFields(EntityTypeBuilder<OpenAiCredential> b)
+    {
+        b.Property(x => x.BaseUrl).HasMaxLength(500);
+        b.Property(x => x.Model).HasMaxLength(100);
+    }
+}

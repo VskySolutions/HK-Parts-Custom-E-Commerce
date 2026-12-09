@@ -1046,6 +1046,17 @@ export const INTEGRATIONS = [
     ]
   },
 
+  // ---- AI ----
+  {
+    key: 'openai', kind: 'credential', label: 'OpenAI', category: 'AI', icon: 'o_auto_awesome',
+    description: 'OpenAI API key for the SEO tab’s “Generate” button, which writes a meta title and description from the page content.',
+    fields: [
+      { key: 'apiKey', label: 'API Key', secret: true, required: true, placeholder: 'sk-…' },
+      { key: 'model', label: 'Model', placeholder: 'gpt-4.1-mini', hints: ['Empty = gpt-4.1-mini (the model the old site used).'] },
+      { key: 'baseUrl', label: 'Base URL', placeholder: 'https://api.openai.com/v1', hints: ['Empty = https://api.openai.com/v1.'] }
+    ]
+  },
+
   // ---- Security ----
   {
     key: 'recaptcha', kind: 'recaptcha', label: 'reCAPTCHA', category: 'Security', icon: 'o_verified_user',
@@ -1079,14 +1090,15 @@ const INTEGRATION_META = {
   freightview: { pricing: 'paid', website: 'https://www.freightview.com' },
   twilio: { pricing: 'paid', website: 'https://console.twilio.com' },
   'azure-blob': { pricing: 'paid', website: 'https://portal.azure.com' },
-  recaptcha: { pricing: 'free', website: 'https://www.google.com/recaptcha/admin/create' }
+  recaptcha: { pricing: 'free', website: 'https://www.google.com/recaptcha/admin/create' },
+  openai: { pricing: 'paid', website: 'https://platform.openai.com/api-keys' }
 }
 
 // Merge pricing/website onto each catalogue entry (missing keys are a safe no-op via Object.assign(_, undefined)).
 for (const it of INTEGRATIONS) Object.assign(it, INTEGRATION_META[it.key])
 
 /** Category display order for the grouped left-hand list. */
-const CATEGORY_ORDER = ['Payments', 'Tax', 'Shipping', 'Communication', 'Storage', 'Security']
+const CATEGORY_ORDER = ['Payments', 'Tax', 'Shipping', 'Communication', 'Storage', 'AI', 'Security']
 
 const CATEGORY_ICON = {
   Payments: 'o_payments',
@@ -1094,6 +1106,7 @@ const CATEGORY_ICON = {
   Shipping: 'o_local_shipping',
   Communication: 'o_forum',
   Storage: 'o_cloud',
+  AI: 'o_auto_awesome',
   Security: 'o_shield'
 }
 

@@ -55,15 +55,17 @@ public class AddItemCommandHandler : IRequestHandler<AddItemCommand, CartDto>
     private readonly ICurrentUserService _current;
     private readonly ICustomerGroupService _groups;
     private readonly ICommerceModeService _commerce;
+    private readonly ISettingsService? _settings;
 
     public AddItemCommandHandler(
         IApplicationDbContext db, ICurrentUserService current, ICustomerGroupService groups,
-        ICommerceModeService commerce)
+        ICommerceModeService commerce, ISettingsService? settings = null)
     {
         _db = db;
         _current = current;
         _groups = groups;
         _commerce = commerce;
+        _settings = settings;
     }
 
     public async Task<CartDto> Handle(AddItemCommand request, CancellationToken cancellationToken)
@@ -157,6 +159,12 @@ public class AddItemCommandHandler : IRequestHandler<AddItemCommand, CartDto>
                 GcMessage = online && !string.IsNullOrWhiteSpace(request.GcMessage) ? request.GcMessage.Trim() : null,
             });
         }
+
+        // Stock (PHP parity): refuse more than is in stock — same rule checkout applies — with a message to show.
+        if (!isGiftCertificate)
+            await CartStockGuard.EnsureAsync(_db, _settings, product, request.ProductVariantId,
+                cart.Items.Where(i => i.ProductId == product.Id && i.ProductVariantId == request.ProductVariantId).Sum(i => i.Quantity),
+                cancellationToken);
 
         // Min/Max qty allowed: checked against the product's total across the cart, after this add.
         OrderQuantityLimits.Ensure(product,

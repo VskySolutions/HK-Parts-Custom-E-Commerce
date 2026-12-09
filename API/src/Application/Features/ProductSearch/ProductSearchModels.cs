@@ -13,6 +13,8 @@ public class SearchResultItemDto
 
     /// <summary>The product's own price, or the lowest enabled variant price when the product has none.</summary>
     public decimal? Price { get; set; }
+    /// <summary>List price (PHP msrp); guests see it struck through instead of the price.</summary>
+    public decimal? Msrp { get; set; }
     public Guid? ManufacturerId { get; set; }
 
     /// <summary>Product type (Simple/Grouped/WithVariants/…); lets the storefront card route variation products to the detail page for option selection.</summary>
@@ -31,6 +33,7 @@ public class SearchResultItemDto
         Price = p.Price ?? p.Variants
             .Where(v => v.IsEnabled && v.Price.HasValue)
             .Min(v => v.Price),
+        Msrp = p.Msrp > 0 ? p.Msrp : null,
         ManufacturerId = p.ManufacturerId,
         ProductType = p.ProductType,
         ImageUrl = p.Pictures

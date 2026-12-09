@@ -44,27 +44,20 @@
 
       <!-- Results -->
       <div class="col-12 col-md-9">
-        <div class="row items-center q-mb-md">
-          <div class="text-body2 text-grey-7 col">
-            <!-- Configured results-count label (WO-105), {count} token replaced with the total -->
-            <template v-if="content.resultsCountLabel">{{ resultsCountText }}</template>
-            <template v-else>
-              <span class="text-weight-medium text-dark">{{ totalCount }}</span>
-              {{ totalCount === 1 ? 'result' : 'results' }}
-            </template>
-          </div>
-          <q-select
-            v-model="sort"
-            dense
-            outlined
-            emit-value
-            map-options
-            :options="sortOptions"
-            label="Sort by"
-            style="min-width: 200px"
-            @update:model-value="onSortChange"
-          />
-        </div>
+        <!-- Top bar (PHP parity): "630 Items  ‹ 1 of 27 ›   Show [24]   Sort By [...]". The configured results-count
+             label (WO-105, {count} token) replaces "N Items" when set. -->
+        <ListingToolbar
+          v-model:page="page"
+          v-model:page-size="pageSize"
+          v-model:sort="sort"
+          :total-count="totalCount"
+          :total-pages="totalPages"
+          :sort-options="sortOptions"
+          :count-label="content.resultsCountLabel ? resultsCountText : ''"
+          @page-change="onPageChange"
+          @page-size-change="onPageSizeChange"
+          @sort-change="onSortChange"
+        />
 
         <q-inner-loading :showing="loading" color="primary" />
 
@@ -159,17 +152,22 @@ import { ref, computed, watch, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { storefrontApi, normalizeFacets, searchSortOptions } from 'modules/storefront/api'
 import { catalogCmsApi, sanitizeCmsHtml } from 'modules/storefront/catalog-cms-api'
+import { absolutizeMedia } from 'modules/storefront/layout-api'
 import { useNotify } from 'composables/useNotify'
 import { getApiErrorMessage } from 'services/api'
 import StorefrontProductCard from 'modules/storefront/components/StorefrontProductCard.vue'
 import FilterPanel from 'modules/storefront/components/FilterPanel.vue'
+import ListingToolbar from 'modules/storefront/components/ListingToolbar.vue'
 import ProductCarousel from 'modules/storefront/components/ProductCarousel.vue'
 
 const route = useRoute()
 const router = useRouter()
 const notify = useNotify()
 
-const PAGE_SIZE = 12
+// Products per page — the toolbar's "Show" (PHP default 24), shared with the category page.
+const PAGE_SIZES = [12, 24, 48, 96]
+const storedSize = Number(typeof localStorage !== 'undefined' && localStorage.getItem('sf.listing.pageSize'))
+const pageSize = ref(PAGE_SIZES.includes(storedSize) ? storedSize : 24)
 const sortOptions = searchSortOptions
 
 const query = ref('')
@@ -187,7 +185,7 @@ const loading = ref(false)
 // WO-105 configurable search-page content (heading, placeholder, count label, no-results promo).
 const content = ref({})
 
-const totalPages = computed(() => Math.max(1, Math.ceil(totalCount.value / PAGE_SIZE)))
+const totalPages = computed(() => Math.max(1, Math.ceil(totalCount.value / pageSize.value)))
 
 const hasFilters = computed(
   () => selectedOptionIds.value.length > 0 || minPrice.value != null || maxPrice.value != null
@@ -203,7 +201,7 @@ const resultsCountText = computed(() => {
     : `${totalCount.value} ${label}`.trim()
 })
 
-const noResultsHtml = computed(() => sanitizeCmsHtml(content.value.noResultsMessage))
+const noResultsHtml = computed(() => absolutizeMedia(sanitizeCmsHtml(content.value.noResultsMessage)))
 const noResultsBanner = computed(() => content.value.noResultsBanner || null)
 const noResultsProducts = computed(() =>
   Array.isArray(content.value.noResultsProducts) ? content.value.noResultsProducts : []
@@ -234,7 +232,7 @@ async function runSearch () {
       maxPrice: maxPrice.value ?? undefined,
       sort: sort.value || undefined,
       page: page.value,
-      pageSize: PAGE_SIZE
+      pageSize: pageSize.value
     })
     items.value = Array.isArray(res?.items) ? res.items : []
     totalCount.value = res?.totalCount || 0
@@ -267,6 +265,11 @@ function onSortChange () {
   runSearch()
 }
 
+function onPageSizeChange (n) {
+  try { localStorage.setItem('sf.listing.pageSize', String(n)) } catch (e) { /* private mode */ }
+  page.value = 1
+  runSearch()
+}
 function onPageChange () {
   runSearch()
   if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' })

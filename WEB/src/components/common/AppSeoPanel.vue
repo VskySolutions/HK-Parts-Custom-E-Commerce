@@ -10,6 +10,23 @@
       <div class="app-seo-panel__desc">{{ preview.description }}</div>
     </q-card>
 
+    <div class="row items-center no-wrap">
+      <div class="text-caption text-grey-7">Write the meta title and description yourself, or let AI draft them from the content.</div>
+      <q-space />
+      <q-btn
+        unelevated
+        color="primary"
+        no-caps
+        icon="o_auto_awesome"
+        label="Generate"
+        :loading="generating"
+        :disable="disable"
+        @click="generate"
+      >
+        <q-tooltip>Uses OpenAI (Integrations → AI) to write the meta title and description from the name, summary and body</q-tooltip>
+      </q-btn>
+    </div>
+
     <AppTextField v-model="form.metaTitle" label="Meta title" :placeholder="`Defaults to the ${fallbackLabel}`" :v="v$.metaTitle" :disable="disable" maxlength="300">
       <template #hint>{{ titleHint }}</template>
     </AppTextField>
@@ -20,7 +37,7 @@
 
     <AppTextField v-model="form.metaKeywords" label="Meta keywords" placeholder="Comma-separated keywords" hint="Minor impact on modern search engines" :v="v$.metaKeywords" :disable="disable" maxlength="500" />
 
-    <AppTextField v-if="!hideH1" v-model="form.h1" label="H1 tag" :placeholder="`Defaults to the ${fallbackLabel}`" :v="v$.h1" :disable="disable" maxlength="300" />
+    <AppTextField v-if="!hideH1 && h1Value === undefined" v-model="form.h1" label="H1 tag" :placeholder="`Defaults to the ${fallbackLabel}`" :v="v$.h1" :disable="disable" maxlength="300" />
 
     <AppTextField v-model="form.canonicalUrl" label="Canonical URL" placeholder="https://…" hint="Optional — the preferred URL when this content is reachable at several addresses" :v="v$.canonicalUrl" :disable="disable" maxlength="500" />
 
@@ -56,8 +73,14 @@ import { reactive, ref, computed, watch, nextTick } from 'vue'
 import { debounce } from 'quasar'
 import useVuelidate from '@vuelidate/core'
 import { maxLength, url } from 'validators'
-import { seoMetadataApi, getApiErrorMessage } from 'services/api'
+import { api, unwrap, seoMetadataApi, getApiErrorMessage } from 'services/api'
 import { useNotify } from 'composables/useNotify'
+import { confirmation } from 'dialogs/confirmation'
+
+const seoGenerateApi = {
+  // POST -> { title, description } (400 with a readable message when AI isn't set up or content is too short).
+  generate (payload) { return api.post('/api/admin/seo/generate-meta', payload).then(unwrap) }
+}
 import MediaImageField from 'modules/catalog/components/MediaImageField.vue'
 
 // Storefront route prefix per entity type (mirrors modules/storefront/routes.js and the API's
@@ -75,11 +98,18 @@ const props = defineProps({
   slug: { type: String, default: '' },
   fallbackTitle: { type: String, default: '' },
   fallbackDescription: { type: String, default: '' },
+  // Extra text for the AI "Generate" button (e.g. a page's short description); the name is fallbackTitle and
+  // the body is fallbackDescription.
+  generateSummary: { type: String, default: '' },
   fallbackLabel: { type: String, default: 'name' },
   disable: { type: Boolean, default: false },
   runSave: { type: Function, default: null },
   // The host page edits the H1 itself (e.g. Layout component entries keep it in their Content tab).
-  hideH1: { type: Boolean, default: false }
+  hideH1: { type: Boolean, default: false },
+  // The host edits the SEO record's H1 itself (CMS pages show it on their Content tab, as PHP did). When set
+  // (even to ''), the H1 field is hidden and this value is what gets saved, so the panel never writes back a
+  // stale H1 over the host's edit.
+  h1Value: { type: String, default: undefined }
 })
 
 const notify = useNotify()
@@ -110,6 +140,7 @@ function payload () {
     const v = form[k]
     p[k] = typeof v === 'string' ? (v.trim() || null) : v
   }
+  if (props.h1Value !== undefined) p.h1 = (props.h1Value || '').trim() || null
   return p
 }
 
@@ -149,6 +180,39 @@ const save = debounce(async () => {
 
 watch(form, () => { if (!hydrating) save() }, { deep: true })
 watch(() => [props.entityType, props.entityId], load, { immediate: true })
+
+// ---- AI "Generate" (PHP SEO tab Generate button, /echo/ai/metadata) -------------------
+const generating = ref(false)
+
+async function generate () {
+  if (form.metaTitle || form.metaDescription) {
+    const ok = await confirmation({
+      title: 'Replace meta title and description?',
+      message: 'The generated text will replace the current meta title and description.',
+      okLabel: 'Generate'
+    })
+    if (!ok) return
+  }
+  generating.value = true
+  try {
+    const res = await seoGenerateApi.generate({
+      name: props.fallbackTitle || null,
+      summary: props.generateSummary || null,
+      body: props.fallbackDescription || null
+    })
+    if (!res?.title && !res?.description) {
+      notify.warning('Nothing was generated. Try again, or add more content.')
+      return
+    }
+    if (res.title) form.metaTitle = res.title
+    if (res.description) form.metaDescription = res.description
+    notify.success('Meta title and description generated. Review them before publishing.')
+  } catch (err) {
+    notify.error(getApiErrorMessage(err))
+  } finally {
+    generating.value = false
+  }
+}
 
 // ---- preview + length hints ----------------------------------------------------
 function stripHtml (s) { return (s || '').toString().replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim() }

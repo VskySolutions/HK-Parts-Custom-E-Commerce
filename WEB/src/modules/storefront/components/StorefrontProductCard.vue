@@ -48,7 +48,12 @@
       <router-link :to="detailTo" class="sf-card__title">{{ product.name }}</router-link>
       <StarRating v-if="rating != null" :value="rating" :count="reviewCount" class="q-my-xs" />
 
-      <div class="sf-card__price flex justify-between">
+      <div v-if="msrp" class="sf-msrp">
+        <div class="sf-msrp__was">MSRP: {{ formatPrice(msrp) }}</div>
+        <div class="sf-msrp__msg">{{ SEE_YOUR_PRICE_TEXT }}</div>
+        <q-badge v-if="outOfStock === 0" label="Out of stock" class="q-pb-xs bg-24 text-white q-mt-xs" />
+      </div>
+      <div v-else class="sf-card__price flex justify-between">
         <span class="sf-card__price-now">{{ formatPrice(product.price) }}</span>
         <span v-if="oldPrice" class="sf-card__price-old">{{ formatPrice(oldPrice) }}</span>
         <q-badge v-if="outOfStock === 0" label="Out of stock" class="q-pb-xs bg-24 text-white" />
@@ -115,6 +120,8 @@ import { formatDate } from 'src/utils/datetime'
 import { useCompare } from 'modules/storefront/composables/useStorefrontStorage'
 import { useCustomerAuthStore } from 'stores/customerAuth'
 import StarRating from 'modules/storefront/components/StarRating.vue'
+import { getApiErrorMessage } from 'services/api'
+import { useMsrpPricing, SEE_YOUR_PRICE_TEXT } from 'modules/storefront/composables/useMsrpPricing'
 
 const props = defineProps({
   product: { type: Object, required: true }
@@ -123,6 +130,9 @@ const props = defineProps({
 const router = useRouter()
 const $q = useQuasar()
 const { addItem } = useCart()
+const { guestMsrp } = useMsrpPricing()
+// PHP parity: guests see the struck-through MSRP and "log in or add to cart" instead of the price.
+const msrp = computed(() => guestMsrp(props.product))
 const { has, toggle, max } = useCompare()
 const customerAuth = useCustomerAuthStore()
 
@@ -198,12 +208,21 @@ function normalizeBadge (b) {
   return null
 }
 
+// Out of stock (409 OUT_OF_STOCK, same rule as checkout): the item is not added — show the server's message
+// ("Sorry, X is out of stock.") and stay on the page instead of the choose-options fallback.
+function showStockError (e) {
+  if (e?.response?.data?.code !== 'OUT_OF_STOCK') return false
+  $q.notify({ type: 'negative', message: getApiErrorMessage(e) })
+  return true
+}
+
 async function addToCart () {
   adding.value = true
   try {
     await addItem({ productId: props.product.id, quantity: 1 })
     $q.notify({ type: 'positive', message: `${props.product.name} added to cart`, timeout: 1500 })
   } catch (e) {
+    if (showStockError(e)) return
     // Variant-required or unavailable products can't be added from a card — send to detail.
     $q.notify({ type: 'info', message: 'Please choose options for this product.' })
     router.push(detailTo.value)
@@ -220,6 +239,7 @@ async function buyNow () {
     await addItem({ productId: props.product.id, quantity: 1 })
     router.push({ name: 'shop-checkout' })
   } catch (e) {
+    if (showStockError(e)) return
     $q.notify({ type: 'info', message: 'Please choose options for this product.' })
     router.push(detailTo.value)
   } finally {

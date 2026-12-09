@@ -43,6 +43,18 @@ export const catalogCmsApi = {
  * handlers and javascript: URLs). The content is authored by trusted admins; this
  * is defence-in-depth, consistent with the storefront rich-text convention.
  */
+const VIDEO_EMBED_HOSTS = ['www.youtube.com', 'youtube.com', 'www.youtube-nocookie.com', 'youtube-nocookie.com', 'player.vimeo.com']
+
+/** True for an https YouTube / Vimeo embed URL (the only iframes CMS HTML may carry). */
+export function isVideoEmbed (src) {
+  try {
+    const u = new URL(src || '', 'https://x.invalid')
+    return u.protocol === 'https:' && VIDEO_EMBED_HOSTS.includes(u.hostname)
+  } catch (e) {
+    return false
+  }
+}
+
 export function sanitizeCmsHtml (html) {
   if (!html || typeof html !== 'string') return ''
 
@@ -50,7 +62,9 @@ export function sanitizeCmsHtml (html) {
   if (typeof window !== 'undefined' && window.DOMParser) {
     try {
       const doc = new DOMParser().parseFromString(html, 'text/html')
-      doc.querySelectorAll('script, style, iframe, object, embed, link, meta, form').forEach((el) => el.remove())
+      doc.querySelectorAll('script, style, object, embed, link, meta, form').forEach((el) => el.remove())
+      // Iframes: only video embeds from the editor's "Insert video" button (YouTube / Vimeo) survive.
+      doc.querySelectorAll('iframe').forEach((el) => { if (!isVideoEmbed(el.getAttribute('src'))) el.remove() })
       doc.querySelectorAll('*').forEach((el) => {
         for (const attr of Array.from(el.attributes)) {
           const name = attr.name.toLowerCase()

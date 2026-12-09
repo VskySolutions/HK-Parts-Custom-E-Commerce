@@ -49,7 +49,7 @@ public class CartCustomAttributeTests : CatalogTestBase
 
     private const string Session = "custom-input-session";
 
-    private Guid SeedBuyable() => SeedProduct(p => { p.Name = "Ring"; p.IsPublished = true; p.Price = 50m; });
+    private Guid SeedBuyable() => InStock(SeedProduct(p => { p.Name = "Ring"; p.IsPublished = true; p.Price = 50m; }));
 
     private async Task<CartDto> AddAsync(Guid productId, params CustomAttributeInput[] values)
     {

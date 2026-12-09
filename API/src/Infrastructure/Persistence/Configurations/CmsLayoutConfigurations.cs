@@ -286,6 +286,11 @@ public class CMSWidgetPageConfiguration : IEntityTypeConfiguration<CMSWidgetPage
         b.Property(x => x.Location).HasMaxLength(50).IsRequired().HasDefaultValue("after_content");
         b.Property(x => x.Heading).HasMaxLength(300);
         b.Property(x => x.CssClass).HasMaxLength(200);
+        b.Property(x => x.ImageAlt).HasMaxLength(300);
+        b.Property(x => x.Image2Alt).HasMaxLength(300);
+        LayoutConfig.MediaRef(b, x => x.ImageMedia, x => x.ImageMediaId);
+        LayoutConfig.MediaRef(b, x => x.Image2Media, x => x.Image2MediaId);
+        b.HasOne(x => x.Category).WithMany().HasForeignKey(x => x.CategoryId).OnDelete(DeleteBehavior.NoAction);
         b.HasOne(x => x.Widget).WithMany(w => w.Pages).HasForeignKey(x => x.WidgetId).OnDelete(DeleteBehavior.Cascade);
         b.HasOne(x => x.Page).WithMany().HasForeignKey(x => x.PageId).OnDelete(DeleteBehavior.NoAction);
         b.HasIndex(x => new { x.WidgetId, x.PageId }).IsUnique();

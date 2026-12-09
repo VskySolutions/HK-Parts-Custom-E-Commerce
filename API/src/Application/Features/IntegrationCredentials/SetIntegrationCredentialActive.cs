@@ -44,6 +44,7 @@ public class SetIntegrationCredentialActiveCommandHandler : IRequestHandler<SetI
             "freightview"  => IntegrationCredentialSupport.SetActiveAsync(_db.FreightviewCredentials, _db, id, active, ct),
             "twilio"       => IntegrationCredentialSupport.SetActiveAsync(_db.TwilioCredentials, _db, id, active, ct),
             "azure-blob"   => IntegrationCredentialSupport.SetActiveAsync(_db.AzureBlobCredentials, _db, id, active, ct),
+            "openai"       => IntegrationCredentialSupport.SetActiveAsync(_db.OpenAiCredentials, _db, id, active, ct),
             _ => throw new NotFoundException($"Unknown integration '{request.Provider}'."),
         };
     }

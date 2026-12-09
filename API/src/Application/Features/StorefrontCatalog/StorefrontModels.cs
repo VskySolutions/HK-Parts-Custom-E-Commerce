@@ -15,6 +15,8 @@ public class StorefrontProductSummaryDto
     public string? Slug { get; set; }
     public string? ShortDescription { get; set; }
     public decimal? Price { get; set; }
+    /// <summary>List price (PHP msrp). Guests see "MSRP: $x" struck through instead of the price (PHP parity).</summary>
+    public decimal? Msrp { get; set; }
     public int StockQuantity { get; set; }
     public Guid? ManufacturerId { get; set; }
 
@@ -41,6 +43,7 @@ public class StorefrontProductSummaryDto
         Slug = p.Slug,
         ShortDescription = p.ShortDescription,
         Price = p.Price,
+        Msrp = p.Msrp > 0 ? p.Msrp : null,
         StockQuantity = p.StockQuantity,
         ManufacturerId = p.ManufacturerId,
         ProductType = p.ProductType,
@@ -96,6 +99,8 @@ public class StorefrontVariantDto
     public Guid Id { get; set; }
     public string? Sku { get; set; }
     public decimal? Price { get; set; }
+    /// <summary>List price (PHP msrp). Guests see "MSRP: $x" struck through instead of the price (PHP parity).</summary>
+    public decimal? Msrp { get; set; }
     public int StockQuantity { get; set; }
 
     /// <summary>Whether the variant is available for purchase/selection (AC-CAT-002.4).</summary>
@@ -108,6 +113,7 @@ public class StorefrontVariantDto
         Id = v.Id,
         Sku = v.Sku,
         Price = v.Price,
+        Msrp = v.Msrp > 0 ? v.Msrp : null,
         StockQuantity = v.StockQuantity,
         IsEnabled = v.IsEnabled,
         AttributeValueIds = v.AttributeValues
@@ -163,6 +169,8 @@ public class StorefrontProductDetailDto
     public string? FullDescription { get; set; }
     public string? Sku { get; set; }
     public decimal? Price { get; set; }
+    /// <summary>List price (PHP msrp). Guests see "MSRP: $x" struck through instead of the price (PHP parity).</summary>
+    public decimal? Msrp { get; set; }
     public int StockQuantity { get; set; }
     public bool AllowBackorder { get; set; }
     public DateTime? EstimatedRestockDate { get; set; }
@@ -221,6 +229,7 @@ public class StorefrontProductDetailDto
         FullDescription = p.FullDescription,
         Sku = p.Sku,
         Price = p.Price,
+        Msrp = p.Msrp > 0 ? p.Msrp : null,
         StockQuantity = p.StockQuantity,
         AllowBackorder = p.AllowBackorder,
         EstimatedRestockDate = p.EstimatedRestockDate,
@@ -397,6 +406,8 @@ public class ComparisonProductDto
     public string Name { get; set; } = string.Empty;
     public string? Slug { get; set; }
     public decimal? Price { get; set; }
+    /// <summary>List price (PHP msrp). Guests see "MSRP: $x" struck through instead of the price (PHP parity).</summary>
+    public decimal? Msrp { get; set; }
     public Guid? ManufacturerId { get; set; }
     public string? PrimaryImageUrl { get; set; }
     public List<ComparisonSpecValueDto> SpecificationValues { get; set; } = new();

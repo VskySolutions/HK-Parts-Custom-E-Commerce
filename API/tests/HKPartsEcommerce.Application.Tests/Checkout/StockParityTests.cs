@@ -53,9 +53,9 @@ public class StockParityTests : GiftCertificateTestBase
     public async Task Backorder_or_use_inventory_off_lets_the_order_through()
     {
         var product = SeedSellable(20m, "Sear spring");
-        SetStock(product, 0);
         var session = Session();
         await AddToCart(session, product);
+        SetStock(product, 0); // sold out after it went in the cart
 
         await using (var db = NewContext())
             await db.Products.Where(p => p.Id == product).ExecuteUpdateAsync(s => s.SetProperty(p => p.AllowBackorder, true));

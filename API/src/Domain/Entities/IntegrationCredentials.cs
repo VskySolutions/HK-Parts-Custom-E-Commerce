@@ -483,3 +483,18 @@ public class AzureBlobCredential : IntegrationCredentialBase
 {
     [Encrypted] public string? ConnectionString { get; set; }
 }
+
+// ---- AI ---------------------------------------------------------------------
+
+/// <summary>
+/// OpenAI API key (table <c>Credentials_OpenAi</c>) — PHP parity with the old admin's "Generate" button, which
+/// wrote a page's meta title / description with OpenAI (setting <c>open_ai_key_edreamz</c>).
+/// </summary>
+public class OpenAiCredential : IntegrationCredentialBase
+{
+    /// <summary>API host; empty = https://api.openai.com/v1.</summary>
+    public string? BaseUrl { get; set; }
+    [Encrypted] public string? ApiKey { get; set; }
+    /// <summary>Model name; empty = gpt-4.1-mini (the model the PHP site used).</summary>
+    public string? Model { get; set; }
+}

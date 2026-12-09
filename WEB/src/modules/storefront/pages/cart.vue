@@ -243,7 +243,7 @@
 import { ref, reactive, computed, onMounted } from 'vue'
 import { useCart } from 'modules/storefront/composables/useCart'
 import ApplyGiftCertificate from 'modules/storefront/components/ApplyGiftCertificate.vue'
-import { withinQtyLimits, qtyLimitNote } from 'modules/storefront/composables/orderQtyLimits'
+import { withinQtyLimits, qtyLimitNote, stockMessage } from 'modules/storefront/composables/orderQtyLimits'
 import { useCommerceMode } from 'modules/storefront/composables/useCommerceMode'
 import { useCurrency } from 'modules/storefront/composables/useCurrency'
 import { useNotify } from 'composables/useNotify'
@@ -333,7 +333,10 @@ function restockDate (item) {
 
 async function changeQty (item, quantity) {
   if (quantity < 1 || rowBusy[item.id]) return
-  if (!isQuoteLine(item) && !item.allowBackorder && item.stockQuantity != null && quantity > item.stockQuantity) return
+  if (!isQuoteLine(item) && !item.allowBackorder && item.stockQuantity != null && quantity > item.stockQuantity) {
+    notify.warning(stockMessage(item))
+    return
+  }
   if (!withinQtyLimits(items.value, item, quantity)) return
   rowBusy[item.id] = true
   try {

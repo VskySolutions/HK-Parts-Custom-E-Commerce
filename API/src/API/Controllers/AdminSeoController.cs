@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using HKPartsEcommerce.API.Authorization;
 using HKPartsEcommerce.Application.Common.Authorization;
+using HKPartsEcommerce.Application.Common.Interfaces;
 using HKPartsEcommerce.Application.Features.Seo;
 
 namespace HKPartsEcommerce.API.Controllers;
@@ -32,4 +33,9 @@ public class AdminSeoController : ApiControllerBase
     [HttpPost("sitemap/refresh")]
     public async Task<ActionResult<SitemapStatusDto>> RefreshSitemap()
         => Ok(await Mediator.Send(new RefreshSitemapCommand()));
+
+    /// <summary>SEO tab "Generate" button (PHP echo/ai/metadata): AI-written meta title + description from the content.</summary>
+    [HttpPost("generate-meta")]
+    public async Task<ActionResult<AiMetaResult>> GenerateMeta([FromBody] GenerateSeoMetaCommand command)
+        => Ok(await Mediator.Send(command));
 }
