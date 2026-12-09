@@ -134,7 +134,7 @@ const errors = computed(() => {
   if (!(f.orderNumberLength >= 1 && f.orderNumberLength <= 15)) e.orderNumberLength = 'Between 1 and 15'
   if (!(f.nextOrderNumber >= 1)) e.nextOrderNumber = 'A positive number'
   const emails = (f.newOrderNotificationEmails || '').split(/[,;]/).map((s) => s.trim()).filter(Boolean)
-  if (emails.some((m) => !EMAIL.test(m))) e.newOrderNotificationEmails = 'Enter email addresses separated by commas'
+  if (emails.some((m) => !EMAIL.test(m))) e.newOrderNotificationEmails = 'Enter valid email addresses in the format name@example.com, separated by commas'
   if (!(f.customerDashboardDays >= 0 && f.customerDashboardDays <= 3650)) e.customerDashboardDays = 'Between 0 and 3650'
   return e
 })

@@ -34,14 +34,18 @@
 
     <q-tooltip anchor="bottom middle" self="top middle">Visit the storefront</q-tooltip>
   </router-link>
+  <div class="bg-11 text-white text-center q-py-sm">Welcome {{ auth.role }}!</div>
 </template>
 
 <script setup>
 /* Drawer/menu brand header: tenant logo + name. The whole block is a link to the public storefront
  * landing (/shop) so the logo and title are both clickable. */
 import { useTenantStore } from 'stores/tenant'
+import { useAuthStore } from 'stores/auth'
 
 const tenant = useTenantStore()
+const auth = useAuthStore()
+console.log("Auth Details:", auth)
 </script>
 
 <style scoped>

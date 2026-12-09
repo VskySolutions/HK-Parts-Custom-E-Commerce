@@ -38,8 +38,8 @@ public class CreateContactUsCommandHandler : IRequestHandler<CreateContactUsComm
                 ["phoneNumber"] = request.PhoneNumber, ["comments"] = request.Comments,
             }), cancellationToken);
 
-        if (await _db.ContactUsEnquiries.AnyAsync(f => f.Email == request.Email, cancellationToken))
-            throw new ConflictException($"Email '{request.Email}' already exists. Please try another one.");
+        //if (await _db.ContactUsEnquiries.AnyAsync(f => f.Email == request.Email, cancellationToken))
+        //    throw new ConflictException($"Email '{request.Email}' already exists. Please try another one.");
 
         var entity = new ContactUs
         {
