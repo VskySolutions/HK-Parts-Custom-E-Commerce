@@ -22,7 +22,7 @@
 
             <div class="row items-center q-gutter-sm no-wrap">
               <!-- <CurrencySelector /> -->
-              <LanguageSelector class="gt-xs" />
+              <!-- <LanguageSelector class="gt-xs" /> -->
               <router-link :to="{ name: 'shop-compare' }" class="sf-topbar__item gt-xs">
                 Compare<span v-if="compareIds.length">&nbsp;({{ compareIds.length }})</span>
               </router-link>
@@ -397,7 +397,7 @@ import { accountApi } from 'modules/storefront/account-api'
 import { setActiveTimeZone } from 'src/utils/datetime'
 import { useCategories } from 'modules/storefront/composables/useCategories'
 import { useCart } from 'modules/storefront/composables/useCart'
-import LanguageSelector from 'modules/storefront/components/LanguageSelector.vue'
+// import LanguageSelector from 'modules/storefront/components/LanguageSelector.vue'
 import CurrencySelector from 'modules/storefront/components/CurrencySelector.vue'
 import MegaMenu from 'modules/storefront/components/MegaMenu.vue'
 import CartDrawer from 'modules/storefront/components/CartDrawer.vue'
