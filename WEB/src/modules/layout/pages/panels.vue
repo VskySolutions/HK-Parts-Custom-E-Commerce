@@ -78,10 +78,10 @@ const canWrite = computed(() => has('Cms.Write'))
 
 const columns = [
   { name: 'image', label: 'Image', field: 'imageUrl', align: 'left' },
-  { name: 'name', label: 'Name', field: 'name', align: 'left' },
-  { name: 'window', label: 'Active window', field: 'activeAtUtc', align: 'left' },
-  { name: 'isActive', label: 'Status', field: 'isActive', align: 'center' },
-  { name: 'displayOrder', label: 'Order', field: 'displayOrder', align: 'right' }
+  { name: 'name', label: 'Name', field: 'name', align: 'left', sortable: true },
+  { name: 'window', label: 'Active window', field: 'activeAtUtc', align: 'left', sortable: false },
+  { name: 'isActive', label: 'Status', field: 'isActive', align: 'center', sortable: true },
+  { name: 'displayOrder', label: 'Order', field: 'displayOrder', align: 'right', sortable: true }
 ]
 
 const { rows, loading, search, pagination, fetch, onRequest, reload, refresh } = useLayoutList((p) => panelApi.list(p))

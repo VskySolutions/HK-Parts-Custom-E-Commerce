@@ -12,7 +12,7 @@
         <q-input v-model="search" dense outlined debounce="400" placeholder="Search CTAs" style="min-width: 220px" class="q-mr-sm" @update:model-value="reload">
           <template #prepend><q-icon name="o_search" /></template>
         </q-input>
-        <PageSelect v-model="pageFilter" label="Sort by page" style="min-width: 220px" class="q-mr-sm" @update:model-value="reload" />
+        <PageSelect v-model="pageFilter" label="Sort by page" style="min-width: 220px" class="q-mr-sm transformY-10" @update:model-value="reload" />
         <AppSelect v-model="locationFilter" label="Location" :options="locationFilterOptions" style="min-width: 160px" @update:model-value="reload" />
       </template>
     </AppListHeader>
