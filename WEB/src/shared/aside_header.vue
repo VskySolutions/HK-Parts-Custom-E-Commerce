@@ -34,7 +34,7 @@
 
     <q-tooltip anchor="bottom middle" self="top middle">Visit the storefront</q-tooltip>
   </router-link>
-  <div class="bg-22 text-white text-center q-py-sm">Welcome {{ auth.role }}!</div>
+  <div class="bg-22 text-white text-center q-py-sm">Welcome {{ auth.user.fullName }}!</div>
 </template>
 
 <script setup>
@@ -45,7 +45,6 @@ import { useAuthStore } from 'stores/auth'
 
 const tenant = useTenantStore()
 const auth = useAuthStore()
-console.log("Auth Details:", auth)
 </script>
 
 <style scoped>

@@ -18,7 +18,7 @@
     </AppListHeader>
 
     <AppSection title="Test a URL">
-      <div class="row items-start q-col-gutter-sm">
+      <div class="row q-col-gutter-sm">
         <div class="col-12 col-md-6">
           <AppTextField
             v-model="testPath"
@@ -28,7 +28,7 @@
             @keyup.enter="runTest"
           />
         </div>
-        <div class="col-auto">
+        <div class="col-auto q-mt-lg">
           <q-btn color="primary" outline no-caps icon="o_play_arrow" label="Test" :loading="testing" :disable="!testPath.trim()" @click="runTest" />
         </div>
       </div>

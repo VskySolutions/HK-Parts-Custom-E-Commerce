@@ -16,11 +16,11 @@
     <q-card flat bordered class="q-mb-md">
       <q-card-section>
         <div class="text-subtitle2 text-primary q-mb-sm">Report Criteria</div>
-        <div class="row q-col-gutter-md items-end">
+        <div class="row q-col-gutter-md items-center">
           <div class="col-12 col-sm-4 col-md-3"><AppDateField v-model="startDate" label="Date Range (From)" /></div>
           <div class="col-12 col-sm-4 col-md-3"><AppDateField v-model="endDate" label="(To)" /></div>
-          <div class="col-12 col-sm-4 col-md-3"><q-btn unelevated color="primary" icon="o_search" label="Search" :loading="loading" @click="load" /></div>
-          <div v-if="report" class="col-12 col-md-3 text-right text-grey-8">
+          <div class="col-12 col-sm-4 col-md-3 mt-10"><q-btn unelevated color="primary" icon="o_search" label="Search" :loading="loading" @click="load" /></div>
+          <div v-if="report" class="col-12 col-md-3 text-right text-grey-8 mt-10">
             {{ report.orderCount }} order{{ report.orderCount === 1 ? '' : 's' }} · {{ money(report.totalAmount) }}
           </div>
         </div>

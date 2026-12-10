@@ -40,13 +40,26 @@ public static class CustomerListFilters
         if (f is null)
             return query;
 
+        //if (!string.IsNullOrWhiteSpace(f.Search))
+        //{
+        //    var term = f.Search.Trim();
+        //    query = query.Where(c =>
+        //        c.FirstName.Contains(term)
+        //        || c.LastName.Contains(term)
+        //        || (c.User != null && c.User.Email.Contains(term)));
+        //}
+
         if (!string.IsNullOrWhiteSpace(f.Search))
         {
-            var term = f.Search.Trim();
+            var terms = f.Search.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries);
+
             query = query.Where(c =>
-                c.FirstName.Contains(term)
-                || c.LastName.Contains(term)
-                || (c.User != null && c.User.Email.Contains(term)));
+                terms.All(term =>
+                    c.FirstName.Contains(term)
+                    || c.LastName.Contains(term)
+                    || (c.User != null && c.User.Email.Contains(term))
+                )
+            );
         }
 
         if (f.EmailVerified.HasValue)

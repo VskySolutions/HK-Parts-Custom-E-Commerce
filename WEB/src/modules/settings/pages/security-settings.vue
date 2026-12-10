@@ -144,7 +144,7 @@ const columns = [
   { name: 'name', label: 'Name', field: (r) => r.userName || r.userEmail || '', align: 'left', sortable: true },
   { name: 'validUntil', label: 'Valid until', field: 'validUntilUtc', align: 'left', sortable: true },
   { name: 'createdOn', label: 'Added', field: 'createdOnUtc', align: 'left', sortable: true, format: (v) => formatDateTime(v) },
-  { name: 'actions', label: '', field: 'id', align: 'right' }
+  { name: 'actions', label: 'Actions', field: 'id', align: 'right' }
 ]
 
 function apply (dto) {

@@ -43,10 +43,10 @@
                   <div class="col-12 col-sm-6"><AppTextField v-model="form.alias" label="Alias" :placeholder="aliasOf(form.name)" hint="Recommended to use the auto-generated alias. Do not use spaces." :disable="!canWrite" /></div>
                 </div>
                 <AppTextField v-if="has('slug')" v-model="form.slug" :label="lbl('slug')" :hint="help('slug') || slugHint" :placeholder="slugify(form.name)" :disable="!canWrite" />
-                <div class="row q-col-gutter-sm items-center">
-                  <div class="col-12 col-sm-4"><q-toggle v-model="form.isActive" label="Active" color="primary" :disable="!canWrite" /></div>
+                <div class="row q-col-gutter-sm items-start">
                   <div class="col-6 col-sm-4"><AppDateField v-model="form.activeAtUtc" label="Active date" /></div>
                   <div class="col-6 col-sm-4"><AppDateField v-model="form.expireAtUtc" label="Expiration date" hint="If left empty the entry will not expire." /></div>
+                  <div class="col-12 col-sm-4 q-mt-lg"><q-toggle v-model="form.isActive" label="Active" color="primary" :disable="!canWrite" /></div>
                 </div>
 
                 <q-separator class="q-my-md" />

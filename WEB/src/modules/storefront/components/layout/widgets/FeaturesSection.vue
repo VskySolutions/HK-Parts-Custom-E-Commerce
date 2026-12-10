@@ -4,8 +4,8 @@
     <div class="sf-container cms-w-features__inner">
       <h2 class="cms-w-heading">{{ widget.heading }}</h2>
       <CmsHtml v-if="widget.summary" :html="widget.summary" class="text-center q-mb-md" />
-      <div class="row q-col-gutter-xl">
-        <div v-for="f in widget.entries" :key="f.id" class="col-12 col-md-6">
+      <div class="row q-col-gutter-xl justify-center q-pt-md">
+        <div v-for="f in widget.entries" :key="f.id" class="col-12 col-md-6 q-mt-lg">
           <div class="row no-wrap items-start q-gutter-md">
             <div class="cms-w-features__icon"><q-icon :name="faIcon(f.alt1) || 'o_check_circle'" :size="$q.screen.width < 600 ? '20px' : '34px'" /></div>
             <div class="col">
