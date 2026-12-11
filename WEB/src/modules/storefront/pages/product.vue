@@ -67,7 +67,7 @@
             </div>
 
             <div class="row items-center q-gutter-sm q-mb-md">
-              <q-badge :color="availability.color" :label="availability.label" class="q-py-xs q-px-sm" />
+              <q-badge :color="availability.color" :label="availability.label" class="q-pb-xs q-px-sm" />
               <span v-if="stockNote" class="text-caption row items-center" :class="stockNote.cls">
                 <q-icon name="o_inventory_2" size="14px" class="q-mr-xs" />{{ stockNote.text }}
               </span>
@@ -168,7 +168,7 @@
             <div class="row q-gutter-sm q-mb-lg">
               <!-- Wishlist hidden -->
               <q-btn outline color="pink-6" icon="o_favorite_border" label="Wishlist" no-caps :loading="addingToWishlist" @click="onAddToWishlist" />
-             
+
               <q-btn outline color="dark" :icon="inCompare ? 'o_compare_arrows' : 'o_compare'" :label="inCompare ? 'In compare' : 'Compare'" no-caps @click="onToggleCompare" />
             </div>
 
@@ -190,6 +190,11 @@
             <!-- Share: ShareThis buttons + share count (PHP parity) -->
             <div class="row items-center no-wrap q-gutter-sm q-mt-md">
               <span class="text-caption text-grey-7">Share:</span>
+              <q-btn round dense flat size="sm" icon="fab fa-facebook-f" type="a" :href="shareUrl('facebook')" target="_blank" />
+              <q-btn round dense flat size="sm" icon="fab fa-x-twitter" type="a" :href="shareUrl('twitter')" target="_blank" />
+              <q-btn round dense flat size="sm" icon="fa-brands fa-linkedin-in" type="a" :href="shareUrl('linkedin')" target="_blank" />
+              <q-btn round dense flat size="sm"  icon="fa-brands fa-reddit-alien" type="a" :href="shareUrl('reddit')" target="_blank" />
+              <!-- <q-btn round dense flat size="sm" icon="o_link" @click="copyLink" /> -->
               <ShareThisButtons v-if="product" :url="shareLink" :title="shareTitle" />
             </div>
           </div>
@@ -447,6 +452,26 @@ const sections = computed(() =>
   ].filter((s) => s.products.length)
 )
 
+function shareUrl (network) {
+  const url = typeof window !== 'undefined' ? encodeURIComponent(window.location.href) : ''
+  const text = encodeURIComponent(product.value?.name || '')
+  switch (network) {
+    case 'facebook': return `https://www.facebook.com/sharer/sharer.php?u=${url}`
+    case 'twitter': return `https://twitter.com/intent/tweet?url=${url}&text=${text}`
+    case 'linkedin': return `https://www.linkedin.com/sharing/share-offsite/?url=${url}`
+    case 'reddit': return `https://www.reddit.com/submit?url=${url}&title=${text}`
+    default: return '#'
+  }
+}
+
+async function copyLink () {
+  try {
+    await navigator.clipboard.writeText(window.location.href)
+    notify.success('Link copied')
+  } catch (e) {
+    notify.info(window.location.href)
+  }
+}
 const { branding } = useStorefront()
 
 // Shared page = this product's address without query/hash; title = "Product | Store" (as the PHP site).

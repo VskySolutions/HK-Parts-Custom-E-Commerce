@@ -11,7 +11,7 @@
             <div class="col">
               <h4 class="cms-w-features__title">{{ f.name }}</h4>
               <div v-if="f.summaryHeading" class="text-weight-bold q-mb-xs">{{ f.summaryHeading }}</div>
-              <CmsHtml :html="f.summary" />
+              <CmsHtml :html="f.summary" class="cms-w-features__subtitle" />
             </div>
           </div>
         </div>
@@ -37,18 +37,20 @@ const bg = computed(() => props.widget.imageUrl ? { backgroundImage: `url('${med
   position: relative;
   background: #1d1d1d center / cover no-repeat fixed;
   color: #fff;
-  padding: 56px 0 40px;
+  padding: 56px 0 60px;
 }
-.cms-w-features__shade { position: absolute; inset: 0; background: rgba(0, 0, 0, 0.72); }
+.cms-w-features__shade { position: absolute; inset: 0; background: rgba(0, 0, 0, 0.6); }
 .cms-w-features__inner { position: relative; }
-.cms-w-features :deep(.cms-w-heading) { color: #fff; }
+.cms-w-features :deep(.cms-w-heading) { color: #fff; margin-bottom: 30px }
 .cms-w-features__icon {
-  width: 64px; height: 64px; flex: 0 0 64px;
+  width: 100px; height: 100px; flex: 0 0 100px;
   border: 2px solid var(--sf-accent); border-radius: 50%;
   display: flex; align-items: center; justify-content: center;
-  color: var(--sf-accent);
+  color: #fff;
+  background-color: var(--sf-accent);
   @media (max-width: 600px) { width: 48px; height: 48px; flex: 0 0 48px; }
 }
-.cms-w-features__title { margin: 0 0 6px; font-size: 18px; font-weight: 700; color: #fff; }
-.cms-w-features :deep(p) { color: rgba(255, 255, 255, 0.85); margin: 0; }
+.cms-w-features__title { margin-bottom: 15px; font-size: 18px; font-weight: 600; color: #fff; line-height: 1.1; letter-spacing: 2px; }
+.cms-w-features__subtitle { padding-top: 10px; line-height: 23px; margin-bottom: 10px; }
+.cms-w-features :deep(p) { color: rgba(255, 255, 255, 0.85); margin: 0; font-size: 14px }
 </style>

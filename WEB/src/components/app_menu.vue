@@ -1,11 +1,14 @@
+
 <template>
   <q-list padding class="app-menu q-mt-sm">
-    <template v-for="(section, si) in visibleSections" :key="si">
-      <!-- Header-less section (Dashboard): always visible, never collapsible. The
-           collapse/expand-all control is merged into the Dashboard row, on the right. -->
+    <template
+      v-for="(section, si) in visibleSections"
+      :key="section.header || section.items[0]?.to || si"
+    >
+      <!-- Standalone navigation items -->
       <template v-if="!section.header">
         <q-item
-          v-for="(item, ii) in section.items"
+          v-for="(item) in section.items"
           :key="item.to"
           v-ripple
           clickable
@@ -15,8 +18,16 @@
           <q-item-section avatar>
             <q-icon :name="item.icon" />
           </q-item-section>
-          <q-item-section>{{ item.label }}</q-item-section>
-          <q-item-section v-if="ii === 0" side>
+
+          <q-item-section>
+            {{ item.label }}
+          </q-item-section>
+
+          <!-- Collapse all control on Dashboard -->
+          <q-item-section
+            v-if="item.to === '/dashboard'"
+            side
+          >
             <q-btn
               flat
               dense
@@ -33,10 +44,9 @@
             </q-btn>
           </q-item-section>
         </q-item>
-        <q-separator v-if="si < visibleSections.length - 1" class="q-my-sm" />
       </template>
 
-      <!-- Collapsible grouped section: click the header to expand/collapse; state persisted. -->
+      <!-- Expandable navigation groups -->
       <template v-else>
         <q-expansion-item
           :model-value="isOpen(section.header)"
@@ -44,12 +54,23 @@
           dense
           dense-toggle
           :duration="180"
-          header-class="app-menu__header text-uppercase text-caption text-weight-medium text-grey-6"
+          header-class="app-menu__header text-uppercase text-caption text-weight-medium"
           expand-icon-class="app-menu__chevron"
           :content-inset-level="0"
-          @update:model-value="(val) => setOpen(section.header, val)"
+          @update:model-value="val => setOpen(section.header, val)"
         >
-          <q-item
+        <template #header>
+          <q-item-section avatar>
+            <q-icon :name="section.icon || 'o_folder'" />
+          </q-item-section>
+
+          <q-item-section>
+            {{ section.header }}
+          </q-item-section>
+        </template>
+
+          <div class="app-menu__children">
+            <q-item
             v-for="item in section.items"
             :key="item.to"
             v-ripple
@@ -60,11 +81,19 @@
             <q-item-section avatar>
               <q-icon :name="item.icon" />
             </q-item-section>
-            <q-item-section>{{ item.label }}</q-item-section>
+
+            <q-item-section>
+              {{ item.label }}
+            </q-item-section>
           </q-item>
+          </div>
         </q-expansion-item>
-        <q-separator v-if="si < visibleSections.length - 1" class="q-my-sm" />
       </template>
+
+      <q-separator
+        v-if="si < visibleSections.length - 1"
+        class="q-my-sm"
+      />
     </template>
   </q-list>
 </template>
@@ -100,21 +129,23 @@ const sections = [
     ]
   },
   {
-    header: 'Store Management',
+    // PHP admin "Layout" menu. Component items (Media, Features, Testimonials …) are spliced in
+    // between CTAs and Widgets from the active components — see layoutItems().
+    header: 'Layout',
+    dynamic: 'layout',
+    icon: 'o_dashboard_customize',
     items: [
-      { label: 'Stores', icon: 'o_store', to: '/stores', permissions: [Permissions.StoresRead] },
-      { label: 'Inventory', icon: 'o_warehouse', to: '/catalog/inventory', permissions: [Permissions.CatalogRead] },
-      { label: 'Shipping', icon: 'o_local_shipping', to: '/shipping', permissions: [Permissions.StoresRead] },
-      { label: 'FFL Dealers', icon: 'o_verified_user', to: '/shipping/ffl-dealers', permissions: [Permissions.StoresRead] },
-      { label: 'Tax', icon: 'o_receipt', to: '/tax', permissions: [Permissions.SettingsRead] },
-      { label: 'Orders', icon: 'o_receipt_long', to: '/orders', permissions: [Permissions.OrdersRead] },
-      { label: 'Returns', icon: 'o_assignment_return', to: '/returns', permissions: [Permissions.OrdersRead] },
-      { label: 'Inquiries', icon: 'o_contact_support', to: '/inquiries', permissions: [Permissions.InquiriesRead] },
-      { label: 'Subscriptions', icon: 'o_autorenew', to: '/subscriptions', permissions: [Permissions.OrdersRead] },
+      { label: 'Blocks', icon: 'o_grid_view', to: '/layout/blocks', permissions: [Permissions.CmsRead] },
+      { label: 'Marketing Panels', icon: 'o_crop_free', to: '/layout/marketing-panels', permissions: [Permissions.CmsRead] },
+      { label: 'CTAs', icon: 'o_mouse', to: '/layout/ctas', permissions: [Permissions.CmsRead] },
+      { label: 'Widgets', icon: 'o_speed', to: '/layout/widgets', permissions: [Permissions.CmsRead] },
+      { label: 'Overlay Manager', icon: 'o_web_asset', to: '/layout/overlays', permissions: [Permissions.CmsRead] },
+      { label: 'Manage Components', icon: 'o_build', to: '/layout/components', permissions: [Permissions.CmsWrite] }
     ]
   },
   {
     header: 'Catalog',
+    icon: 'o_inventory_2',
     items: [
       { label: 'Brands', icon: 'o_factory', to: '/catalog/manufacturers', permissions: [Permissions.CatalogRead] },
       { label: 'Categories', icon: 'o_account_tree', to: '/catalog/categories', permissions: [Permissions.CatalogRead] },
@@ -132,8 +163,69 @@ const sections = [
       { label: 'Loyalty Points', icon: 'o_loyalty', to: '/loyalty', permissions: [Permissions.CatalogRead] }
     ]
   },
+    {
+    header: null,
+    items: [
+      { label: 'Orders', icon: 'o_receipt_long', to: '/orders', permissions: [Permissions.OrdersRead] },
+    ]
+  },
+    {
+    header: 'Customer Management',
+    icon: 'o_groups',
+    items: [
+      { label: 'Active Customers', icon: 'o_people', to: '/customers', permissions: [Permissions.UsersRead] },
+      { label: 'Customer Groups', icon: 'o_sell', to: '/customer-groups', permissions: [Permissions.UsersRead] },
+      { label: 'Guest Customers', icon: 'o_person_outline', to: '/guest-customers', permissions: [Permissions.UsersRead] },
+      { label: 'Blocklisted Customers', icon: 'o_block', to: '/customer-blacklist', permissions: [Permissions.UsersRead] },
+      { label: 'Tax Exemptions', icon: 'o_verified', to: '/tax-exemption-requests', permissions: [Permissions.UsersRead] },
+      { label: 'Contact Us Enquiries', icon: 'o_verified', to: '/contact-us-enquiries', permissions: [Permissions.UsersRead] }
+    ]
+  },
+    {
+    header: 'Communication',
+    icon: 'o_mail',
+    items: [
+      { label: 'Email Templates', icon: 'o_mail', to: '/email-templates', permissions: [Permissions.EmailTemplatesRead] },
+      { label: 'Email Log', icon: 'o_history', to: '/email-log', permissions: [Permissions.EmailLogRead] }
+    ]
+  },
+  {
+    // PHP admin "Referral" menu (edreamz/referral).
+    header: 'Referral',
+    icon: 'o_rocket_launch',
+    items: [
+      { label: 'Programs', icon: 'o_rocket_launch', to: '/referral/programs', permissions: [Permissions.ReferralsRead] }
+    ]
+  },
+  {
+    // PHP admin "Tools" menu.
+    header: 'Tools',
+    icon: 'o_build',
+    items: [
+      { label: 'System Information', icon: 'o_info', to: '/tools/system-info', permissions: [Permissions.SettingsRead] },
+      { label: 'Spam Filter', icon: 'o_gpp_maybe', to: '/tools/spam-filter', permissions: [Permissions.SettingsRead] },
+      { label: 'Data Pump', icon: 'o_local_fire_department', to: '/tools/data-pump', permissions: [Permissions.CatalogRead] },
+      { label: 'Manage Cache', icon: 'o_bolt', to: '/tools/cache', permissions: [Permissions.SettingsRead] }
+    ]
+  },
+  {
+    header: 'Store Management',
+    icon: 'o_store',
+    items: [
+      { label: 'Stores', icon: 'o_store', to: '/stores', permissions: [Permissions.StoresRead] },
+      { label: 'Inventory', icon: 'o_warehouse', to: '/catalog/inventory', permissions: [Permissions.CatalogRead] },
+      { label: 'Shipping', icon: 'o_local_shipping', to: '/shipping', permissions: [Permissions.StoresRead] },
+      { label: 'FFL Dealers', icon: 'o_verified_user', to: '/shipping/ffl-dealers', permissions: [Permissions.StoresRead] },
+      { label: 'Tax', icon: 'o_receipt', to: '/tax', permissions: [Permissions.SettingsRead] },
+      // { label: 'Orders', icon: 'o_receipt_long', to: '/orders', permissions: [Permissions.OrdersRead] },
+      { label: 'Returns', icon: 'o_assignment_return', to: '/returns', permissions: [Permissions.OrdersRead] },
+      { label: 'Inquiries', icon: 'o_contact_support', to: '/inquiries', permissions: [Permissions.InquiriesRead] },
+      { label: 'Subscriptions', icon: 'o_autorenew', to: '/subscriptions', permissions: [Permissions.OrdersRead] },
+    ]
+  },
   {
     header: 'CMS',
+    icon: 'o_web',
     items: [
       { label: 'Pages', icon: 'o_description', to: '/cms/pages', permissions: [Permissions.CmsRead] },
       { label: 'Page Groups', icon: 'o_folder', to: '/cms/page-groups', permissions: [Permissions.CmsRead] },
@@ -151,39 +243,8 @@ const sections = [
     ]
   },
   {
-    // PHP admin "Layout" menu. Component items (Media, Features, Testimonials …) are spliced in
-    // between CTAs and Widgets from the active components — see layoutItems().
-    header: 'Layout',
-    dynamic: 'layout',
-    items: [
-      { label: 'Blocks', icon: 'o_grid_view', to: '/layout/blocks', permissions: [Permissions.CmsRead] },
-      { label: 'Marketing Panels', icon: 'o_crop_free', to: '/layout/marketing-panels', permissions: [Permissions.CmsRead] },
-      { label: 'CTAs', icon: 'o_mouse', to: '/layout/ctas', permissions: [Permissions.CmsRead] },
-      { label: 'Widgets', icon: 'o_speed', to: '/layout/widgets', permissions: [Permissions.CmsRead] },
-      { label: 'Overlay Manager', icon: 'o_web_asset', to: '/layout/overlays', permissions: [Permissions.CmsRead] },
-      { label: 'Manage Components', icon: 'o_build', to: '/layout/components', permissions: [Permissions.CmsWrite] }
-    ]
-  },
-  {
-    // PHP admin "Referral" menu (edreamz/referral).
-    header: 'Referral',
-    items: [
-      { label: 'Programs', icon: 'o_rocket_launch', to: '/referral/programs', permissions: [Permissions.ReferralsRead] }
-    ]
-  },
-  {
-    header: 'Customer Management',
-    items: [
-      { label: 'Active Customers', icon: 'o_people', to: '/customers', permissions: [Permissions.UsersRead] },
-      { label: 'Customer Groups', icon: 'o_sell', to: '/customer-groups', permissions: [Permissions.UsersRead] },
-      { label: 'Guest Customers', icon: 'o_person_outline', to: '/guest-customers', permissions: [Permissions.UsersRead] },
-      { label: 'Blocklisted Customers', icon: 'o_block', to: '/customer-blacklist', permissions: [Permissions.UsersRead] },
-      { label: 'Tax Exemptions', icon: 'o_verified', to: '/tax-exemption-requests', permissions: [Permissions.UsersRead] },
-      { label: 'Contact Us Enquiries', icon: 'o_verified', to: '/contact-us-enquiries', permissions: [Permissions.UsersRead] }
-    ]
-  },
-  {
     header: 'Access Management',
+    icon: 'o_admin_panel_settings',
     items: [
 
       { label: 'Users', icon: 'o_group', to: '/users', permissions: [Permissions.UsersRead] },
@@ -191,14 +252,8 @@ const sections = [
     ]
   },
   {
-    header: 'Communication',
-    items: [
-      { label: 'Email Templates', icon: 'o_mail', to: '/email-templates', permissions: [Permissions.EmailTemplatesRead] },
-      { label: 'Email Log', icon: 'o_history', to: '/email-log', permissions: [Permissions.EmailLogRead] }
-    ]
-  },
-  {
     header: 'Reports & Logs',
+    icon: 'o_analytics',
     items: [
       { label: 'Analytics', icon: 'o_insights', to: '/analytics', permissions: [Permissions.DashboardRead] },
       { label: 'Reports', icon: 'o_bar_chart', to: '/operational-reports', permissions: [Permissions.DashboardRead] },
@@ -209,6 +264,7 @@ const sections = [
   {
     roles: ['SuperAdmin'],
     header: 'Store Setup',
+    icon: 'o_settings',
     items: [
       { label: 'Branding', icon: 'o_palette', to: '/branding', permissions: [Permissions.BrandingRead] },
       { label: 'Integrations', icon: 'o_extension', to: '/integrations', permissions: [Permissions.CredentialsRead] },
@@ -224,16 +280,6 @@ const sections = [
       { label: 'Catalog Config', icon: 'o_menu_book', to: '/settings/catalog', permissions: [Permissions.SettingsRead] },
       { label: 'Update Inventory', icon: 'o_qr_code_scanner', to: '/inventory-scanner', permissions: [Permissions.CatalogRead] },
       { label: 'Customer Attributes', icon: 'o_badge', to: '/customer-attributes', permissions: [Permissions.UsersRead] }
-    ]
-  },
-  {
-    // PHP admin "Tools" menu.
-    header: 'Tools',
-    items: [
-      { label: 'System Information', icon: 'o_info', to: '/tools/system-info', permissions: [Permissions.SettingsRead] },
-      { label: 'Spam Filter', icon: 'o_gpp_maybe', to: '/tools/spam-filter', permissions: [Permissions.SettingsRead] },
-      { label: 'Data Pump', icon: 'o_local_fire_department', to: '/tools/data-pump', permissions: [Permissions.CatalogRead] },
-      { label: 'Manage Cache', icon: 'o_bolt', to: '/tools/cache', permissions: [Permissions.SettingsRead] }
     ]
   },
   // {
@@ -323,5 +369,37 @@ function toggleAll () {
 
 .app-menu :deep(.app-menu__chevron) {
   color: var(--q-grey-6, #9e9e9e);
+}
+
+.app-menu {
+  &__children {
+    position: relative;
+    margin-left: 25px;
+    padding-left: 0px;
+
+    &::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 12px;
+      width: 1px;
+      background: #111111;
+    }
+  }
+
+  &__child {
+    position: relative;
+
+    &::before {
+      content: '';
+      position: absolute;
+      left: -12px;
+      top: 50%;
+      width: 12px;
+      height: 1px;
+      background: var(--q-grey-4);
+    }
+  }
 }
 </style>
