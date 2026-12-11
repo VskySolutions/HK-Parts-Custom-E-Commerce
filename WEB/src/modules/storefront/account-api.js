@@ -105,6 +105,10 @@ export const accountApi = {
   getOrder (id) {
     return customerApi.get(ORDERS + '/' + encodeURIComponent(id)).then(unwrap)
   },
+  // Reorder: put this order's lines back into my cart -> { addedCount, skipped: [{ productName, reason }], cart }.
+  reorder (id) {
+    return customerApi.post(ORDERS + '/' + encodeURIComponent(id) + '/reorder').then(unwrap)
+  },
   // The order's status timeline (oldest transition first) for the current customer.
   orderTimeline (id) {
     return customerApi.get(ORDERS + '/' + encodeURIComponent(id) + '/timeline').then(unwrap)

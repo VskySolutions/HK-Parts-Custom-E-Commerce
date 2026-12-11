@@ -19,6 +19,8 @@
         <q-icon name="o_image" size="48px" />
       </div>
 
+      <div class="sf-card__badges"><ProductBadges :product="product" /></div>
+
       <q-btn
         v-if="showCompare"
         round
@@ -37,14 +39,16 @@
 
     <q-card-section class="col column no-wrap q-pb-sm">
       <div class="text-body2 text-weight-medium product-card__name">{{ product.name }}</div>
-      <div v-if="product.shortDescription" class="text-caption text-grey-7 product-card__desc q-mt-xs">
-        {{ product.shortDescription }}
-      </div>
+      <!-- Short description not shown (client R3: one description, on the product page). -->
       <div class="col" />
       <div class="text-subtitle1 text-weight-bold text-primary q-mt-sm">
         <template v-if="guestMsrp(product)"><div class="sf-msrp"><div class="sf-msrp__was">MSRP: {{ formatPrice(guestMsrp(product)) }}</div><div class="sf-msrp__msg">{{ SEE_YOUR_PRICE_TEXT }}</div></div></template>
-        <template v-else>{{ formatPrice(product.price) }}</template>
+        <template v-else>{{ formatPrice(product.price) }} <span v-if="product.oldPrice" class="sf-card__price-old">{{ formatPrice(product.oldPrice) }}</span></template>
       </div>
+      <button type="button" class="sf-btn sf-btn--outline sf-btn--block q-mt-sm" :aria-label="`Quick view: ${product.name}`" @click.stop="openQuickView(product)">
+        <q-icon name="o_visibility" size="16px" />
+        Quick View
+      </button>
     </q-card-section>
   </q-card>
 </template>
@@ -60,8 +64,10 @@ import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { formatPrice, productImage, productRouteParam } from 'modules/storefront/api'
 import { useMsrpPricing, SEE_YOUR_PRICE_TEXT } from 'modules/storefront/composables/useMsrpPricing'
+import { useQuickView } from 'modules/storefront/composables/useQuickView'
 import { useCompare } from 'modules/storefront/composables/useStorefrontStorage'
 import { useNotify } from 'composables/useNotify'
+import ProductBadges from 'modules/storefront/components/ProductBadges.vue'
 
 const props = defineProps({
   product: { type: Object, required: true },
@@ -70,6 +76,7 @@ const props = defineProps({
 
 const router = useRouter()
 const notify = useNotify()
+const { openQuickView } = useQuickView()
 const { guestMsrp } = useMsrpPricing()
 const { has, toggle, max } = useCompare()
 
@@ -103,6 +110,11 @@ function onToggleCompare () {
 
 .product-card__media {
   position: relative;
+}
+
+// Below the condition badge in the same corner.
+.product-card__compare {
+  top: 30px;
 }
 
 .product-card__placeholder {

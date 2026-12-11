@@ -42,6 +42,15 @@ public class PublicCommerceConfigDto
     public string InquiryButtonLabel { get; set; } = "Request a Quote";
     public string? SubmitNote { get; set; }
 
+    /// <summary>"Enable inventory tracking": off = nothing is ever out of stock.</summary>
+    public bool UseInventory { get; set; } = true;
+
+    /// <summary>"Enable backorders (every product)": sold without stock unless marked out of stock.</summary>
+    public bool AllowBackorders { get; set; }
+
+    /// <summary>Catalog Config "Show You May Also Like": the row on category and product pages.</summary>
+    public bool ShowYouMayAlsoLike { get; set; } = true;
+
     public static PublicCommerceConfigDto From(CommerceModeSettings s) => new()
     {
         Mode = s.Mode.ToString(),

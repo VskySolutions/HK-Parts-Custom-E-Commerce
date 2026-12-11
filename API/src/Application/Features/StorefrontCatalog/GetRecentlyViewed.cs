@@ -38,8 +38,7 @@ public class GetRecentlyViewedQueryHandler : IRequestHandler<GetRecentlyViewedQu
             .AsNoTracking()
             .Published()
             .Where(p => distinctIds.Contains(p.Id))
-            .Include(p => p.InventoryLevels)
-            .WithSummaryImages()
+            .WithSummaryData()
             .ToListAsync(cancellationToken);
 
         var byId = products.ToDictionary(p => p.Id, StorefrontProductSummaryDto.From);

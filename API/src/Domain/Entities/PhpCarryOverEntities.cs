@@ -3,8 +3,7 @@ using HKPartsEcommerce.Domain.Common;
 namespace HKPartsEcommerce.Domain.Entities;
 
 // Data carried over from the PHP site that had no .NET home. Stored so no live data is lost; there is
-// no admin screen or runtime behaviour on these yet (URL redirects, back-in-stock emails and follow-up
-// emails are later features that can read them).
+// no runtime behaviour on the follow-up emails yet. URL redirects and back-in-stock requests are live features.
 
 /// <summary>A URL redirect from the PHP slug table (e.g. an old product URL → its new one).</summary>
 public class UrlRedirect : AuditableEntity
@@ -24,13 +23,28 @@ public class StockNotification : AuditableEntity
 {
     public Guid ProductId { get; set; }
     public Product? Product { get; set; }
+    /// <summary>The chosen variant, for a product sold in variants; null = the product itself.</summary>
+    public Guid? ProductVariantId { get; set; }
     public Guid? CustomerId { get; set; }
     public Customer? Customer { get; set; }
     public DateTime SignedUpOnUtc { get; set; }
     /// <summary>When the back-in-stock email was sent; null while still waiting.</summary>
     public DateTime? SentOnUtc { get; set; }
-    /// <summary>PHP status value (e.g. 1 = sent).</summary>
+    /// <summary>See <see cref="StockNotificationStatus"/>.</summary>
     public string? Status { get; set; }
+    /// <summary>
+    /// The item has been out of stock since the sign-up, so the next time it is in stock the email goes out.
+    /// False on imported requests until the item is seen out of stock: many are for items that were already in
+    /// stock at import, and those customers must not be emailed until it sells out and returns (as on the PHP site,
+    /// which emailed only when the status changed).
+    /// </summary>
+    public bool SeenOutOfStock { get; set; }
+}
+
+public static class StockNotificationStatus
+{
+    public const string Pending = "Pending";
+    public const string Sent = "Sent";
 }
 
 /// <summary>A follow-up email rule (PHP: abandoned-cart reminders).</summary>

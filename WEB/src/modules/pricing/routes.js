@@ -3,7 +3,7 @@ export default [
   {
     path: 'promotions',
     name: 'admin-promotions',
-    meta: { title: 'Promotions', permissions: ['Catalog.Read'] },
+    meta: { title: 'Promotions', permissions: ['Catalog.Read', 'GiftCertificates.Manage'] },
     component: () => import('modules/pricing/pages/index.vue')
   },
   {

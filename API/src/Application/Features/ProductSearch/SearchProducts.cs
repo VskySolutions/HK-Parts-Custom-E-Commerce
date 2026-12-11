@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using HKPartsEcommerce.Application.Common.Extensions;
 using HKPartsEcommerce.Application.Common.Interfaces;
 using HKPartsEcommerce.Application.Common.Models;
+using HKPartsEcommerce.Application.Features.StorefrontCatalog;
 using HKPartsEcommerce.Domain.Entities;
 
 namespace HKPartsEcommerce.Application.Features.ProductSearch;
@@ -108,6 +109,8 @@ public class SearchProductsQueryHandler : IRequestHandler<SearchProductsQuery, S
         var sorted = ApplySort(resultsQuery, request.Sort, request.Query)
             .Include(p => p.Pictures.Where(i => i.ProductVariantId == null)).ThenInclude(pic => pic.Media)
             .Include(p => p.Variants.Where(v => v.IsEnabled))
+            .Include(p => p.InventoryLevels)
+            .WithCondition()
             .AsSplitQuery();
 
         var pageResult = await PaginatedList<Product>.CreateAsync(sorted, page, pageSize, cancellationToken);

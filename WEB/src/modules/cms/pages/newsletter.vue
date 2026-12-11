@@ -51,6 +51,18 @@
         <q-td :props="cell"><span :class="{ 'text-grey-6': !cell.row.source }">{{ cell.row.source || '—' }}</span></q-td>
       </template>
 
+      <template #body-cell-welcomeEmail="cell">
+        <q-td :props="cell">
+          <template v-if="cell.row.welcomeEmailStatus">
+            <q-badge :color="welcomeEmailColor(cell.row.welcomeEmailStatus)" :label="cell.row.welcomeEmailStatus" />
+            <q-icon v-if="cell.row.welcomeEmailError" name="o_info" color="negative" size="16px" class="q-ml-xs cursor-pointer">
+              <q-tooltip max-width="360px">{{ cell.row.welcomeEmailError }}</q-tooltip>
+            </q-icon>
+          </template>
+          <span v-else class="text-grey-6">Not queued</span>
+        </q-td>
+      </template>
+
       <template #body-cell-createdOnUtc="cell">
         <q-td :props="cell">{{ $datetime(cell.row.createdOnUtc) }}</q-td>
       </template>
@@ -78,11 +90,17 @@ const columns = [
   { name: 'email', label: 'Email', field: 'email', align: 'left', sortable: true },
   { name: 'status', label: 'Status', field: 'status', align: 'left', sortable: true },
   { name: 'source', label: 'Source', field: 'source', align: 'left' },
+  { name: 'welcomeEmail', label: 'Welcome email', field: 'welcomeEmailStatus', align: 'left' },
   { name: 'createdOnUtc', label: 'Subscribed on', field: 'createdOnUtc', align: 'left', sortable: true },
   { name: 'confirmedOnUtc', label: 'Confirmed on', field: 'confirmedOnUtc', align: 'left', sortable: true }
 ]
 
-const statusFilterOptions = [{ label: 'All', value: null }, ...newsletterStatusOptions]
+// Welcome email queue status (Pending = waiting for the email worker / an SMTP account).
+function welcomeEmailColor (status) {
+  return { Sent: 'positive', Pending: 'grey-7', Retry: 'warning', Failed: 'negative', Suppressed: 'negative' }[status] || 'grey-7'
+}
+
+const statusFilterOptions =[{ label: 'All', value: null }, ...newsletterStatusOptions]
 
 const rows = ref([])
 const loading = ref(false)

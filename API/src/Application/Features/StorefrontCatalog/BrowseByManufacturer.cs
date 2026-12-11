@@ -44,7 +44,7 @@ public class BrowseByManufacturerQueryHandler : IRequestHandler<BrowseByManufact
             .AsSplitQuery()
             .Published()
             .Where(p => p.ManufacturerId == manufacturer.Id)
-            .WithSummaryImages()
+            .WithSummaryData()
             .ApplyStorefrontSort(request.Sort);
 
         var page = await PaginatedList<Product>.CreateAsync(productsQuery, request.Page, request.PageSize, cancellationToken);

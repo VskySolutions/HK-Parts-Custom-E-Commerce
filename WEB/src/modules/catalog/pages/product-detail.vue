@@ -146,16 +146,10 @@
               placeholder="A brief one- or two-line summary shown on product cards and search results"
               :disable="!canWrite"
             /> -->
-            <AppRichText
-              v-model="form.shortDescription"
-              label="Short description"
-              placeholder="A brief one- or two-line summary shown on product cards and search results"
-              hint="Rich text shown on the product page"
-              :disable="!canWrite"
-            />
+            <!-- One description (client R3, 2026-12-11): the Short description field is hidden; stored values are kept. -->
             <AppRichText
               v-model="form.fullDescription"
-              label="Full description"
+              label="Description"
               placeholder="Describe the product in detail — features, materials, sizing…"
               hint="Rich text shown on the product page"
               :disable="!canWrite"
@@ -326,7 +320,7 @@
                 <AppTextField v-model="form.cost" label="Cost" type="number" step="0.01" min="0" placeholder="0.00" :v="v$.cost" hint="Internal — never shown to buyers" :disable="!canWrite" />
               </div>
               <div class="col-6 col-md-4">
-                <AppTextField v-model="form.msrp" label="MSRP" type="number" step="0.01" min="0" placeholder="0.00" :v="v$.msrp" hint="Suggested retail / “compare at” price" :disable="!canWrite" />
+                <AppTextField v-model="form.msrp" label="MSRP" type="number" step="0.01" min="0" placeholder="0.00" :v="v$.msrp" hint="When set, visitors who are not signed in see this instead of the price" :disable="!canWrite" />
               </div>
             </div>
 

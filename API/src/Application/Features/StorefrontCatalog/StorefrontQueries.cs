@@ -8,15 +8,29 @@ namespace HKPartsEcommerce.Application.Features.StorefrontCatalog;
 /// primary-image eager-loading, and the listing sort used by the category/tag/manufacturer pages.
 /// Soft-deleted rows are already excluded by the entities' global query filters.
 /// </summary>
-internal static class StorefrontQueries
+public static class StorefrontQueries
 {
+    /// <summary>The specification attribute shown as the New / Used badge (PHP custom attribute "condition").</summary>
+    public const string ConditionAttribute = "Condition";
+
+    /// <summary>The product's condition, or null when not set or its specification values were not loaded.</summary>
+    public static string? ConditionName(this Product product) =>
+        product.SpecificationValues
+            .Select(v => v.SpecificationAttributeOption)
+            .FirstOrDefault(o => o?.SpecificationAttribute?.Name == ConditionAttribute)?.Value;
+
+    /// <summary>Eager-loads only the condition out of the product's specification values.</summary>
+    public static IQueryable<Product> WithCondition(this IQueryable<Product> query) =>
+        query.Include(p => p.SpecificationValues.Where(v => v.SpecificationAttributeOption!.SpecificationAttribute!.Name == ConditionAttribute))
+            .ThenInclude(v => v.SpecificationAttributeOption).ThenInclude(o => o!.SpecificationAttribute);
+
     /// <summary>Restricts to published products (soft-deleted rows are already filtered out globally).</summary>
     public static IQueryable<Product> Published(this IQueryable<Product> query) =>
         query.Where(p => p.IsPublished);
 
-    /// <summary>Eager-loads the product-level media required to resolve a summary's primary image.</summary>
-    public static IQueryable<Product> WithSummaryImages(this IQueryable<Product> query) =>
-        query.Include(p => p.Pictures.Where(i => i.ProductVariantId == null)).ThenInclude(pic => pic.Media);
+    /// <summary>Eager-loads what a summary card needs: the product-level media (primary image), the stock levels and the condition.</summary>
+    public static IQueryable<Product> WithSummaryData(this IQueryable<Product> query) =>
+        query.AsSplitQuery().WithCondition().Include(p => p.InventoryLevels).Include(p => p.Pictures.Where(i => i.ProductVariantId == null)).ThenInclude(pic => pic.Media);
 
     /// <summary>
     /// Applies the storefront listing sort. Supported keys: <c>price</c>/<c>price_desc</c>,

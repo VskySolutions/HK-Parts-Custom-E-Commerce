@@ -50,8 +50,7 @@ public class GetCategoryPageQueryHandler : IRequestHandler<GetCategoryPageQuery,
             _settings, cancellationToken);
         var productsQuery = visible
             .AsSplitQuery()
-            .Include(p => p.InventoryLevels)
-            .WithSummaryImages()
+            .WithSummaryData()
             .ApplyStorefrontSort(request.Sort);
 
         var page = await PaginatedList<Product>.CreateAsync(productsQuery, request.Page, request.PageSize, cancellationToken);

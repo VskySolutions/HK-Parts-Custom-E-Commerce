@@ -31,6 +31,14 @@ public class CustomerOrdersController : ApiControllerBase
     public async Task<ActionResult<List<OrderStatusHistoryDto>>> Timeline(Guid id)
         => Ok(await Mediator.Send(new GetMyOrderTimelineQuery(id)));
 
+    /// <summary>
+    /// Reorder: put the lines of one of the current customer's own orders back into their cart (current
+    /// prices). Lines that can no longer be bought are skipped and listed with the reason.
+    /// </summary>
+    [HttpPost("{id:guid}/reorder")]
+    public async Task<ActionResult<ReorderResultDto>> Reorder(Guid id)
+        => Ok(await Mediator.Send(new ReorderMyOrderCommand(id)));
+
     /// <summary>Download the current customer's own order invoice as a PDF.</summary>
     [HttpGet("{id:guid}/invoice")]
     public async Task<IActionResult> Invoice(Guid id)

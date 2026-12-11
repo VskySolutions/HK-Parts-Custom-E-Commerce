@@ -50,6 +50,11 @@ public class GetStorefrontCategoryConfigQueryHandler : IRequestHandler<GetStoref
             .Where(p => p.CategoryPageConfigId == config.Id && p.Product != null && p.Product.IsPublished)
             .OrderBy(p => p.DisplayOrder)
             .Include(p => p.Product)
+                .ThenInclude(prod => prod!.SpecificationValues.Where(sv => sv.SpecificationAttributeOption!.SpecificationAttribute!.Name == StorefrontQueries.ConditionAttribute))
+                    .ThenInclude(sv => sv.SpecificationAttributeOption).ThenInclude(o => o!.SpecificationAttribute)
+            .Include(p => p.Product)
+                .ThenInclude(prod => prod!.InventoryLevels)
+            .Include(p => p.Product)
                 .ThenInclude(prod => prod!.Pictures.Where(pic => pic.ProductVariantId == null))
                     .ThenInclude(pic => pic.Media)
             .ToListAsync(cancellationToken);

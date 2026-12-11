@@ -244,6 +244,7 @@
     </q-header>
 
     <CartDrawer v-model="cartDrawer" />
+    <QuickViewDialog />
     <MobileSearchDialog
       v-if="$q.screen.width <= 769"
       v-model="mobileSearchOpen"
@@ -262,6 +263,14 @@
       <OverlayHost />
       <router-view />
     </q-page-container>
+
+    <!-- ===== Newsletter band (PHP footer: "NEWSLETTER" + email + SUBSCRIBE) ===== -->
+    <div class="sf-footer-newsletter">
+      <div class="sf-container column items-center">
+        <div class="sf-footer-newsletter__title">Newsletter</div>
+        <NewsletterForm variant="band" source="footer" />
+      </div>
+    </div>
 
     <!-- ===== Footer ===== -->
     <div class="sf-footer q-pb-md">
@@ -351,7 +360,6 @@
                 <q-icon :name="s.icon" size="16px" />
               </a>
             </div>
-            <!-- <NewsletterForm compact /> -->
           </div>
         </div>
 
@@ -401,6 +409,7 @@ import { useCart } from 'modules/storefront/composables/useCart'
 import CurrencySelector from 'modules/storefront/components/CurrencySelector.vue'
 import MegaMenu from 'modules/storefront/components/MegaMenu.vue'
 import CartDrawer from 'modules/storefront/components/CartDrawer.vue'
+import QuickViewDialog from 'modules/storefront/components/QuickViewDialog.vue'
 import NewsletterForm from 'modules/storefront/components/NewsletterForm.vue'
 import MobileSearchDialog from 'modules/storefront/components/MobileSearchDialog.vue'
 import MobileCategoryDrawer from 'modules/storefront/components/MobileCategoryDrawer.vue'

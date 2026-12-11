@@ -89,7 +89,7 @@ public class GetProductDetailQueryHandler : IRequestHandler<GetProductDetailQuer
                 .AsNoTracking()
                 .Published()
                 .Where(p => relatedIds.Contains(p.Id))
-                .WithSummaryImages()
+                .WithSummaryData()
                 .ToListAsync(cancellationToken);
 
             var byId = targets.ToDictionary(p => p.Id, StorefrontProductSummaryDto.From);
@@ -126,6 +126,26 @@ public class GetProductDetailQueryHandler : IRequestHandler<GetProductDetailQuer
                 FileSizeBytes = a.Media.FileSizeBytes,
             })
             .ToListAsync(cancellationToken);
+
+        // PHP kept the video embed in a custom field too; it is HTML, not an attribute to list.
+        var fields = await _db.ProductCustomFieldValues.AsNoTracking()
+            .Where(v => v.ProductId == product.Id && v.Value != null && v.Value != ""
+                        && v.ProductCustomField != null && v.ProductCustomField.IsActive && v.ProductCustomField.Code != "product_video")
+            .OrderBy(v => v.ProductCustomField!.DisplayOrder).ThenBy(v => v.ProductCustomField!.Name)
+            .Select(v => new StorefrontSpecDto { Name = v.ProductCustomField!.Name, Value = v.Value! })
+            .ToListAsync(cancellationToken);
+        var specs = await _db.ProductSpecificationValues.AsNoTracking()
+            .Where(v => v.ProductId == product.Id && v.SpecificationAttributeOption!.SpecificationAttribute != null)
+            .OrderBy(v => v.SpecificationAttributeOption!.SpecificationAttribute!.DisplayOrder)
+            .ThenBy(v => v.SpecificationAttributeOption!.SpecificationAttribute!.Name)
+            .ThenBy(v => v.SpecificationAttributeOption!.DisplayOrder)
+            .Select(v => new { v.SpecificationAttributeOption!.SpecificationAttribute!.Name, v.SpecificationAttributeOption.Value })
+            .ToListAsync(cancellationToken);
+        dto.Specifications = fields
+            .Concat(specs.GroupBy(s => s.Name).Select(g => new StorefrontSpecDto { Name = g.Key, Value = string.Join(", ", g.Select(s => s.Value)) }))
+            .ToList();
+
+        dto.Condition = specs.FirstOrDefault(s => s.Name == StorefrontQueries.ConditionAttribute)?.Value;
 
         dto.Seo = await SeoEntities.GetStorefrontSeoAsync(_db, SeoEntityType.Product, product.Id, cancellationToken);
         return dto;

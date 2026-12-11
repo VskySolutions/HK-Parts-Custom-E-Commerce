@@ -23,9 +23,7 @@
       </router-link>
 
       <!-- Badges -->
-      <div v-if="badges.length" class="sf-card__badges">
-        <span v-for="b in badges" :key="b.label" class="sf-badge" :class="`sf-badge--${b.type}`">{{ b.label }}</span>
-      </div>
+      <div class="sf-card__badges"><ProductBadges :product="product" /></div>
 
       <!-- Hover action strip -->
       <div class="sf-card__actions">
@@ -51,17 +49,24 @@
       <div v-if="msrp" class="sf-msrp">
         <div class="sf-msrp__was">MSRP: {{ formatPrice(msrp) }}</div>
         <div class="sf-msrp__msg">{{ SEE_YOUR_PRICE_TEXT }}</div>
-        <q-badge v-if="outOfStock === 0" label="Out of stock" class="q-pb-xs bg-24 text-white q-mt-xs" />
+        <q-badge v-if="outOfStock" label="Out of stock" class="q-pb-xs bg-24 text-white q-mt-xs" />
       </div>
       <div v-else class="sf-card__price flex justify-between">
         <span class="sf-card__price-now">{{ formatPrice(product.price) }}</span>
         <span v-if="oldPrice" class="sf-card__price-old">{{ formatPrice(oldPrice) }}</span>
-        <q-badge v-if="outOfStock === 0" label="Out of stock" class="q-pb-xs bg-24 text-white" />
+        <q-badge v-if="outOfStock" label="Out of stock" class="q-pb-xs bg-24 text-white" />
       </div>
 
       <div v-if="restockNote" class="text-caption text-orange-9">{{ restockNote }}</div>
 
-      <div class="sf-card__cart">
+      <button type="button" class="sf-btn sf-btn--outline sf-btn--block" :aria-label="`Quick view: ${product.name}`" @click="openQuickView(product)">
+        <q-icon name="o_visibility" size="16px" />
+        Quick View
+      </button>
+
+      <!-- Out of stock: no buy buttons; the product page offers "Notify Me". A product with options keeps
+           "Choose Options", since stock depends on the option picked there. -->
+      <div v-if="!outOfStock || isVariation" class="sf-card__cart">
         <button v-if="!isVariation" class="sf-btn sf-btn--primary sf-btn--block" :disabled="adding || buying" @click.prevent="addToCart">
           <q-icon v-if="!adding" name="o_add_shopping_cart" size="16px" />
           <q-spinner v-else size="14px" />
@@ -106,7 +111,7 @@
  * Porto-style product card (WO-111) — used on category, search, home rows and
  * relationship rails. Renders the real summary DTO fields (name, price, image)
  * and DEGRADES GRACEFULLY for data the catalog DTOs don't carry yet (flagged on
- * WO-111): badges, sale/original price, star rating, hover second image, and
+ * WO-111): star rating, hover second image, and
  * stock/backorder only render when the corresponding fields are present.
  */
 import { ref, computed } from 'vue'
@@ -115,10 +120,12 @@ import { useQuasar } from 'quasar'
 import { formatPrice, productImage, productRouteParam } from 'modules/storefront/api'
 import { wishlistApi } from 'modules/storefront/api'
 import { useCart } from 'modules/storefront/composables/useCart'
+import { useQuickView } from 'modules/storefront/composables/useQuickView'
 import { useCommerceMode } from 'modules/storefront/composables/useCommerceMode'
 import { formatDate } from 'src/utils/datetime'
 import { useCompare } from 'modules/storefront/composables/useStorefrontStorage'
 import { useCustomerAuthStore } from 'stores/customerAuth'
+import ProductBadges from 'modules/storefront/components/ProductBadges.vue'
 import StarRating from 'modules/storefront/components/StarRating.vue'
 import { getApiErrorMessage } from 'services/api'
 import { useMsrpPricing, SEE_YOUR_PRICE_TEXT } from 'modules/storefront/composables/useMsrpPricing'
@@ -130,6 +137,7 @@ const props = defineProps({
 const router = useRouter()
 const $q = useQuasar()
 const { addItem } = useCart()
+const { openQuickView } = useQuickView()
 const { guestMsrp } = useMsrpPricing()
 // PHP parity: guests see the struck-through MSRP and "log in or add to cart" instead of the price.
 const msrp = computed(() => guestMsrp(props.product))
@@ -145,8 +153,8 @@ const image = computed(() => productImage(props.product))
 const hoverImage = computed(() => props.product.hoverImageUrl || props.product.secondaryImageUrl || null)
 const brandName = computed(() => props.product.manufacturerName || props.product.brandName || null)
 
-// Defensive: sale/original price not in the summary DTO yet.
-const oldPrice = computed(() => props.product.oldPrice || props.product.originalPrice || props.product.compareAtPrice || null)
+// The normal price, when the shopper pays less (sale, customer group or price rule).
+const oldPrice = computed(() => props.product.oldPrice || null)
 
 // Defensive: rating not in the summary DTO yet.
 const rating = computed(() => {
@@ -164,22 +172,6 @@ const isVariation = computed(() =>
   props.product.productType === 'WithVariants' || props.product.productType === 'Grouped'
 )
 
-// Badges: explicit product.badges[] if present, else derived from flags/sale.
-const badges = computed(() => {
-  if (Array.isArray(props.product.badges) && props.product.badges.length) {
-    return props.product.badges.map((b) => normalizeBadge(b)).filter(Boolean)
-  }
-  const out = []
-  if (props.product.isNew || props.product.markAsNew) out.push({ type: 'new', label: 'New' })
-  if (props.product.isFeatured) out.push({ type: 'featured', label: 'Featured' })
-  if (props.product.isHot || props.product.isBestseller) out.push({ type: 'hot', label: 'Hot' })
-  if (oldPrice.value && props.product.price) {
-    const pct = Math.round((1 - props.product.price / oldPrice.value) * 100)
-    if (pct > 0) out.push({ type: 'sale', label: `-${pct}%` })
-  }
-  return out
-})
-
 // Quote-only product (REQ-INQ-001): the card sells AND takes quote requests — Add to Cart keeps
 // collecting items, the request CTA sends this one straight to checkout.
 const commerce = useCommerceMode()
@@ -196,17 +188,7 @@ const restockNote = computed(() => {
   return null
 })
 
-// Get product stock quantity and show product is out of stock or not.
-const outOfStock = ref(props.product.stockQuantity);
-
-function normalizeBadge (b) {
-  if (typeof b === 'string') {
-    const t = b.toLowerCase()
-    return { type: ['new', 'sale', 'hot', 'featured'].includes(t) ? t : 'featured', label: b }
-  }
-  if (b && b.label) return { type: b.type || 'featured', label: b.label }
-  return null
-}
+const outOfStock = computed(() => commerce.isOutOfStock(props.product))
 
 // Out of stock (409 OUT_OF_STOCK, same rule as checkout): the item is not added — show the server's message
 // ("Sorry, X is out of stock.") and stay on the page instead of the choose-options fallback.

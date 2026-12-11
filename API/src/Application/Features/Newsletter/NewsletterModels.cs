@@ -17,6 +17,13 @@ public class NewsletterSubscriptionDto
     /// <see cref="MarketingSuppression"/>). Read-only here; suppression is written by WO-87.</summary>
     public bool IsSuppressed { get; set; }
 
+    /// <summary>Status of the latest welcome email queued to this address (Pending, Sent, Retry, Failed,
+    /// Suppressed); null when none was queued (e.g. the template is disabled).</summary>
+    public EmailStatus? WelcomeEmailStatus { get; set; }
+
+    /// <summary>The send error of that welcome email, if any (e.g. an SMTP failure).</summary>
+    public string? WelcomeEmailError { get; set; }
+
     public static NewsletterSubscriptionDto From(CMSNewsletterSubscription e, bool isSuppressed) => new()
     {
         Id = e.Id,

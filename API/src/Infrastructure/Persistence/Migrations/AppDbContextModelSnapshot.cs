@@ -9975,6 +9975,12 @@ namespace HKPartsEcommerce.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("ProductId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<Guid?>("ProductVariantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("SeenOutOfStock")
+                        .HasColumnType("bit");
+
                     b.Property<DateTime?>("SentOnUtc")
                         .HasColumnType("datetime2");
 

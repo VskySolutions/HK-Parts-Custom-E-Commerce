@@ -13,7 +13,7 @@
       </div>
     </div>
 
-    <div class="sf-listbar__right">
+    <div v-if="!pagerOnly" class="sf-listbar__right">
       <slot name="extra" />
       <label class="sf-listbar__field">
         <span class="sf-listbar__label">Show</span>
@@ -35,7 +35,7 @@
 /*
  * Product listing toolbar — PHP parity (theme productList header):
  *   "630 Items  ‹ 1 of 27 ›                     Show [24]   Sort By [Relevance]"
- * Used by the category and search pages. Pages also keep the full pagination at the bottom.
+ * Used by the category and search pages, at the top and (with pager-only) again below the products.
  * Native <select>s, as on the PHP site (compact, and the phone's own picker on mobile).
  */
 import { computed } from 'vue'
@@ -49,7 +49,9 @@ const props = defineProps({
   sort: { type: [String, Number, null], default: '' },
   sortOptions: { type: Array, default: () => [] },
   // Optional replacement for "{n} Items" (the search page's configurable count label).
-  countLabel: { type: String, default: '' }
+  countLabel: { type: String, default: '' },
+  // Bottom-of-list copy: item count + pager only (no Show / Sort By).
+  pagerOnly: { type: Boolean, default: false }
 })
 const emit = defineEmits(['update:page', 'update:pageSize', 'update:sort', 'page-change', 'page-size-change', 'sort-change'])
 

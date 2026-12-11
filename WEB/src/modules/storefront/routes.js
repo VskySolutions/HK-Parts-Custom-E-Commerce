@@ -234,8 +234,9 @@ export default [
           {
             path: 'privacy',
             name: 'shop-account-privacy',
-            meta: { title: 'Data & Privacy' },
-            component: () => import('modules/storefront/pages/account/privacy.vue')
+            // Data & Privacy hidden (2026-12-11): the page is not shown; old links go to the profile.
+            // To restore: put back meta { title: 'Data & Privacy' } + component pages/account/privacy.vue and the tab in account.vue.
+            redirect: { name: 'shop-account-profile' }
           }
         ]
       },

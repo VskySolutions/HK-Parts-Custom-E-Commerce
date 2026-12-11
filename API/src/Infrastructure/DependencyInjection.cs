@@ -40,6 +40,9 @@ public static class DependencyInjection
     public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration configuration)
     {
         var connectionString = configuration.GetConnectionString("DefaultConnection");
+        // eBay channel master switch (hidden from the admin 2026-12-11). Off: no listing sync, order import,
+        // category refresh or change-triggered eBay jobs run. Set "Ebay:Enabled": true to turn it back on.
+        var ebayEnabled = configuration.GetValue<bool>("Ebay:Enabled");
 
         // Audit-trail write integration (WO-61): scoped so it can consume ICurrentUserService /
         // IHttpContextAccessor per request; resolved from the scoped provider in the DbContext options below.
@@ -60,8 +63,10 @@ public static class DependencyInjection
             // Writes an AuditTrail row per admin state change, inside the same save transaction (WO-61).
             options.AddInterceptors(
                 sp.GetRequiredService<AuditTrailInterceptor>(),
-                sp.GetRequiredService<PriceRuleTriggerInterceptor>(),
-                sp.GetRequiredService<EbayTriggerInterceptor>());
+                sp.GetRequiredService<PriceRuleTriggerInterceptor>());
+            // eBay switched off (Ebay:Enabled=false): stock / price / tracking saves no longer queue eBay jobs.
+            if (ebayEnabled)
+                options.AddInterceptors(sp.GetRequiredService<EbayTriggerInterceptor>());
         });
 
         services.AddScoped<IApplicationDbContext>(sp => sp.GetRequiredService<AppDbContext>());
@@ -277,6 +282,7 @@ public static class DependencyInjection
         services.AddSingleton<IBackgroundTaskStatusProvider>(sp => sp.GetRequiredService<TaskScheduleRegistry>());
         services.AddSingleton<IScheduledTask, AbandonedCartWorker>();
         services.AddSingleton<IScheduledTask, LowStockAlertWorker>();
+        services.AddSingleton<IScheduledTask, BackInStockWorker>();
         services.AddSingleton<IScheduledTask, TrackingSyncWorker>();
         services.AddSingleton<IScheduledTask, CurrencyRateRefreshWorker>();
         services.AddSingleton<IScheduledTask, ExpiredAuthorizationWorker>();
@@ -287,9 +293,12 @@ public static class DependencyInjection
         services.AddSingleton<IScheduledTask, HKPartsEcommerce.Infrastructure.BackgroundTasks.Workers.EmailDispatchWorker>();
         services.AddSingleton<IScheduledTask, SubscriptionOrderWorker>();
         services.AddSingleton<IScheduledTask, PriceRuleNightlyWorker>();
-        services.AddSingleton<IScheduledTask, EbayInventorySyncWorker>();
-        services.AddSingleton<IScheduledTask, EbayOrderImportWorker>();
-        services.AddSingleton<IScheduledTask, EbayCategoryRefreshWorker>();
+        if (ebayEnabled)
+        {
+            services.AddSingleton<IScheduledTask, EbayInventorySyncWorker>();
+            services.AddSingleton<IScheduledTask, EbayOrderImportWorker>();
+            services.AddSingleton<IScheduledTask, EbayCategoryRefreshWorker>();
+        }
         services.AddSingleton<IScheduledTask, GiftCertificateReconciliationWorker>();
         // Webhooks: domain event bus that enqueues signed deliveries (WO-5).
         services.AddScoped<IDomainEventBus, HKPartsEcommerce.Infrastructure.Webhooks.DomainEventBus>();

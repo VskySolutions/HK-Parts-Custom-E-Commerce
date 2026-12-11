@@ -39,6 +39,15 @@ public class Product : AuditableEntity, ISoftDeletable
     public DateTime? SaleStartDateUtc { get; set; }
     public DateTime? SaleEndDateUtc { get; set; }
 
+    /// <summary>
+    /// The "Sale" badge: a sale price below the normal price whose window includes <paramref name="nowUtc"/>.
+    /// Never for a product sold in variants, since each variant has its own price and the sale price is not charged.
+    /// </summary>
+    public bool IsOnSale(DateTime nowUtc) =>
+        ProductType != ProductType.WithVariants && SalePrice < Price
+        && (SaleStartDateUtc is null || SaleStartDateUtc <= nowUtc)
+        && (SaleEndDateUtc is null || SaleEndDateUtc >= nowUtc);
+
     /// <summary>Tax provider product code (Avalara / TaxJar / Stripe Tax); <see cref="TaxCategoryId"/> stays the internal class.</summary>
     public string? TaxCode { get; set; }
 

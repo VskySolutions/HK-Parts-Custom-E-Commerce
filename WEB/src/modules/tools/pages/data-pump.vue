@@ -18,7 +18,7 @@
       <q-tab-panel name="import" class="q-pa-none">
         <div class="row q-col-gutter-md">
           <div class="col-12 col-md-6">
-            <AppSection title="Import Products" subtitle="CSV with Name, ProductType, TaxCategory (+ Sku, Price …). All rows must pass or nothing is saved.">
+            <AppSection title="Import Products" subtitle="CSV with Name, ProductType, TaxCategory (+ Sku, Price, Msrp …). All rows must pass or nothing is saved.">
               <q-file v-model="files.products" dense outlined accept=".csv" label="Products CSV" clearable :disable="!canWrite" />
               <div class="row justify-end q-mt-sm">
                 <q-btn unelevated color="primary" no-caps icon="o_upload" label="Import products" :disable="!files.products || !canWrite" :loading="busy === 'products'" @click="importProducts" />

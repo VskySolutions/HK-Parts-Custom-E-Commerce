@@ -28,24 +28,27 @@ public class SubscribeCommandValidator : AbstractValidator<SubscribeCommand>
 
 public class SubscribeCommandHandler : IRequestHandler<SubscribeCommand, SubscribeResultDto>
 {
-    // Existing seeded Marketing template (DefaultEmailTemplates); recorded as the origin for auditing/
-    // suppression. The confirmation body is rendered inline here — no template lookup/rendering needed.
+    // Seeded Marketing template (DefaultEmailTemplates), editable under admin → Email Templates. Rendered with the
+    // branded HTML shell + unsubscribe link; a disabled template means the admin turned the welcome email off.
     private const string WelcomeTemplateKey = "newsletter.welcome";
 
     private readonly IApplicationDbContext _db;
     private readonly IRecaptchaVerifier _recaptcha;
     private readonly IEmailEnqueuer _emails;
+    private readonly IEmailTemplateSender _templates;
     private readonly IDateTimeProvider _clock;
 
     public SubscribeCommandHandler(
         IApplicationDbContext db,
         IRecaptchaVerifier recaptcha,
         IEmailEnqueuer emails,
+        IEmailTemplateSender templates,
         IDateTimeProvider clock)
     {
         _db = db;
         _recaptcha = recaptcha;
         _emails = emails;
+        _templates = templates;
         _clock = clock;
     }
 
@@ -93,18 +96,37 @@ public class SubscribeCommandHandler : IRequestHandler<SubscribeCommand, Subscri
             _db.CMSNewsletterSubscriptions.Add(existing);
         }
 
+        // Subscribing is an explicit opt-in: lift an earlier unsubscribe's marketing suppression, or the dispatch
+        // worker marks this welcome email (and every later newsletter) Suppressed and never sends it.
+        var suppressions = await _db.MarketingSuppressions
+            .Where(m => m.RecipientEmail == email)
+            .ToListAsync(cancellationToken);
+        if (suppressions.Count > 0)
+            _db.MarketingSuppressions.RemoveRange(suppressions);
+
         await _db.SaveChangesAsync(cancellationToken);
 
-        // Confirmation email — Marketing category, inline plain-text body.
-        await _emails.EnqueueAsync(
-            WelcomeTemplateKey,
-            email,
-            null,
-            "You're subscribed to our newsletter",
-            "Thanks for subscribing! You'll now receive our latest news, offers and product updates.\n\n" +
-            "If you didn't request this, you can unsubscribe at any time using the link in our emails.",
-            NotificationCategory.Marketing,
-            cancellationToken: cancellationToken);
+        // Welcome email from the "Newsletter Welcome" template. Only when the template row is missing altogether
+        // (an install seeded before it existed) is the plain inline text queued instead.
+        var templateExists = await _db.EmailTemplates.AsNoTracking()
+            .AnyAsync(t => t.TemplateKey == WelcomeTemplateKey, cancellationToken);
+        if (templateExists)
+        {
+            await _templates.SendAsync(WelcomeTemplateKey, email, null,
+                new Dictionary<string, string> { ["customerName"] = "there" }, cancellationToken);
+        }
+        else
+        {
+            await _emails.EnqueueAsync(
+                WelcomeTemplateKey,
+                email,
+                null,
+                "You're subscribed to our newsletter",
+                "Thanks for subscribing! You'll now receive our latest news, offers and product updates.\n\n" +
+                "If you didn't request this, you can unsubscribe at any time using the link in our emails.",
+                NotificationCategory.Marketing,
+                cancellationToken: cancellationToken);
+        }
 
         return new SubscribeResultDto
         {

@@ -1,10 +1,12 @@
-/* Gift Certificates admin routes (top-level menu entry). */
+/*
+ * Gift Certificates admin routes. The list is the "Gift Certificates" tab of Promotions (merged 2026-12-11,
+ * components/GiftCertificatesPanel.vue); /gift-certificates redirects there so existing links keep working.
+ */
 export default [
   {
     path: 'gift-certificates',
     name: 'gift-certificates',
-    meta: { title: 'Gift Certificates', permissions: ['GiftCertificates.Manage'] },
-    component: () => import('modules/gift-certificates/pages/index.vue')
+    redirect: { name: 'admin-promotions', query: { tab: 'gift-certificates' } }
   },
   {
     // Static segment: must precede the :id route.

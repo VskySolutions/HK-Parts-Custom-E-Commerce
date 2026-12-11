@@ -21,12 +21,13 @@
           <div class="text-caption text-grey-6 q-mb-sm">Off: category pages and search hide products a shopper cannot buy.</div>
           <q-toggle v-model="f.lowStockNotify" label="Send low stock notifications" :disable="!canWrite" />
           <AppTextField v-if="f.lowStockNotify" v-model="f.lowStockEmail" label="Low stock notification email" hint="Comma separate several addresses. Sent when a store's stock reaches its threshold." :error="!!errors.LowStockEmail" :error-message="errors.LowStockEmail" :disable="!canWrite" />
+          <q-toggle v-model="f.showYouMayAlsoLike" label='Show "You May Also Like" on category and product pages' :disable="!canWrite" />
           <q-toggle v-model="f.allowBackorders" label="Enable backorders (every product)" :disable="!canWrite" />
           <div class="text-caption text-grey-6 q-mb-sm">On: products may be bought with no stock unless marked Out of stock.</div>
           <AppTextField v-model="f.backorderMessage" label="Global backorder message" type="textarea" autogrow :disable="!canWrite" />
+          <div class="text-caption text-grey-6 q-mt-sm">Back in stock emails ("Notify Me") are switched on or off with the "Back In Stock" template on <router-link to="/email-templates">Email Templates</router-link>.</div>
           <q-separator class="q-my-md" />
           <div class="text-caption text-orange-9 q-mb-xs">Saved now; the storefront does not use these yet:</div>
-          <q-toggle v-model="f.backInStockNotify" label="Enable back in stock email notifications" :disable="!canWrite" />
           <q-toggle v-model="f.brandPages" label="Enable brand landing pages" :disable="!canWrite" />
           <AppTextField v-model="f.cartExpirationMinutes" type="number" label="Cart expiration time (minutes)" :disable="!canWrite" />
           <q-toggle v-model="f.removeCartOnLogout" label="Remove cart on logout" :disable="!canWrite" />

@@ -120,16 +120,17 @@
           </div>
         </div>
 
-        <div v-if="totalPages > 1" class="row justify-center q-mt-lg">
-          <q-pagination
-            v-model="page"
-            :max="totalPages"
-            :max-pages="7"
-            boundary-numbers
-            direction-links
-            @update:model-value="onPageChange"
-          />
-        </div>
+        <!-- Bottom bar: item count + pager, same as the top bar but without Show / Sort By. -->
+        <ListingToolbar
+          v-if="totalCount > 0"
+          v-model:page="page"
+          pager-only
+          class="q-mt-lg"
+          :total-count="totalCount"
+          :total-pages="totalPages"
+          :count-label="content.resultsCountLabel ? resultsCountText : ''"
+          @page-change="onPageChange"
+        />
       </div>
     </div>
   </q-page>

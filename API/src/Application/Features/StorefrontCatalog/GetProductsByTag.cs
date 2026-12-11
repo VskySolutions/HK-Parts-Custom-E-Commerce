@@ -43,7 +43,7 @@ public class GetProductsByTagQueryHandler : IRequestHandler<GetProductsByTagQuer
             .AsSplitQuery()
             .Published()
             .Where(p => p.Tags.Any(tm => tm.ProductTagId == tag.Id))
-            .WithSummaryImages()
+            .WithSummaryData()
             .ApplyStorefrontSort(request.Sort);
 
         var page = await PaginatedList<Product>.CreateAsync(productsQuery, request.Page, request.PageSize, cancellationToken);

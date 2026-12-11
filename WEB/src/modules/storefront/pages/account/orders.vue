@@ -51,6 +51,17 @@
           >
             <q-tooltip>Download invoice</q-tooltip>
           </q-btn>
+          <q-btn
+            flat
+            round
+            dense
+            color="primary"
+            icon="o_replay"
+            :loading="reorderingId === props.row.id"
+            @click="reorder(props.row)"
+          >
+            <q-tooltip>Reorder</q-tooltip>
+          </q-btn>
         </q-td>
       </template>
     </q-table>
@@ -256,6 +267,16 @@
           </div>
           <q-btn flat no-caps label="Close" v-close-popup />
           <q-btn
+            outline
+            color="primary"
+            no-caps
+            icon="o_replay"
+            label="Reorder"
+            :loading="!!detail.data && reorderingId === detail.data.id"
+            :disable="!detail.data"
+            @click="reorder(detail.data)"
+          />
+          <q-btn
             v-if="detail.returnable && detail.returnable.eligible"
             outline
             color="primary"
@@ -285,6 +306,7 @@ import { ref, reactive, onMounted } from 'vue'
 import { useQuasar } from 'quasar'
 import { useRouter } from 'vue-router'
 import { accountApi, returnsApi } from 'modules/storefront/account-api'
+import { useCart } from 'modules/storefront/composables/useCart'
 import { formatPrice } from 'modules/storefront/api'
 import { formatDateTime as formatDate } from 'src/utils/datetime'
 import { getApiErrorMessage } from 'services/api'
@@ -295,6 +317,8 @@ const router = useRouter()
 const rows = ref([])
 const loading = ref(false)
 const downloadingId = ref(null)
+const reorderingId = ref(null)
+const { refresh: refreshCart } = useCart()
 const pagination = ref({ page: 1, rowsPerPage: 20, rowsNumber: 0 })
 const detail = reactive({ open: false, loading: false, data: null, timeline: [], returnable: null })
 
@@ -440,6 +464,39 @@ async function downloadInvoice (row) {
     $q.notify({ type: 'negative', message: getApiErrorMessage(e) })
   } finally {
     downloadingId.value = null
+  }
+}
+
+// Reorder: the order's items go back into the cart (today's prices), then on to the cart page. Items that can
+// no longer be bought are listed there (the same one-time cart message checkout uses); none added = stay here.
+async function reorder (row) {
+  if (!row) return
+  reorderingId.value = row.id
+  try {
+    const result = await accountApi.reorder(row.id)
+    await refreshCart().catch(() => {})
+    const skipped = Array.isArray(result?.skipped) ? result.skipped : []
+    const skippedText = skipped.map((x) => x.productName + ': ' + x.reason).join(' ')
+    if (!result?.addedCount) {
+      $q.notify({
+        type: 'negative',
+        message: 'None of these items could be added to your cart.' + (skippedText ? ' ' + skippedText : ''),
+        timeout: 8000
+      })
+      return
+    }
+    if (skipped.length) {
+      try {
+        sessionStorage.setItem('sf-cart-message', 'Some items from order ' + row.orderNumber + ' could not be added. ' + skippedText)
+      } catch (e) { /* the toast below still reports the reorder */ }
+    }
+    $q.notify({ type: 'positive', message: result.addedCount === 1 ? '1 item added to your cart' : result.addedCount + ' items added to your cart' })
+    detail.open = false
+    router.push({ name: 'shop-cart' })
+  } catch (e) {
+    $q.notify({ type: 'negative', message: getApiErrorMessage(e) })
+  } finally {
+    reorderingId.value = null
   }
 }
 

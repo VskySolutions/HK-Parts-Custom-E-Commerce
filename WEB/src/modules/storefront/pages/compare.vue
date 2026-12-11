@@ -69,7 +69,11 @@
           <td class="text-left text-weight-medium compare-table__label">Price</td>
           <td v-for="p in products" :key="p.id" class="text-center text-primary text-weight-bold">
             <template v-if="guestMsrp(p)"><div class="sf-msrp"><div class="sf-msrp__was">MSRP: {{ formatPrice(guestMsrp(p)) }}</div><div class="sf-msrp__msg">{{ SEE_YOUR_PRICE_TEXT }}</div></div></template>
-            <template v-else>{{ formatPrice(p.price) }}</template>
+            <template v-else>
+              <div v-if="customerMsrp(p)" class="sf-card__price-old">MSRP: {{ formatPrice(customerMsrp(p)) }}</div>
+              <div v-if="p.oldPrice" class="sf-card__price-old">Was: {{ formatPrice(p.oldPrice) }}</div>
+              {{ formatPrice(p.price) }}
+            </template>
           </td>
         </tr>
         <tr v-for="attr in attributes" :key="attr.specificationAttributeId">
@@ -99,7 +103,7 @@ import { useNotify } from 'composables/useNotify'
 import { getApiErrorMessage } from 'services/api'
 
 const notify = useNotify()
-const { guestMsrp } = useMsrpPricing()
+const { guestMsrp, customerMsrp } = useMsrpPricing()
 const { compareIds, remove: removeFromCompare, clear } = useCompare()
 
 const attributes = ref([])

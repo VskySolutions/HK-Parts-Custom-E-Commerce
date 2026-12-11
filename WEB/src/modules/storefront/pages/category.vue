@@ -252,38 +252,42 @@
             <div v-else class="q-gutter-md q-mt-sm">
               <q-card v-for="p in displayItems" :key="p.id" flat bordered class="row no-wrap sf-list-row">
                 <router-link :to="productTo(p)" class="sf-list-row__media">
+                  <div class="sf-card__badges"><ProductBadges :product="p" /></div>
                   <img v-if="productImage(p)" :src="$media(productImage(p))" :alt="p.name">
                   <div v-else class="full-height row items-center justify-center bg-grey-2 text-grey-5"><q-icon name="o_image" size="36px" /></div>
                 </router-link>
                 <q-card-section class="col">
                   <router-link :to="productTo(p)" class="text-subtitle1 text-weight-medium sf-list-row__title">{{ p.name }}</router-link>
-                  <div v-if="p.shortDescription" class="text-body2 text-grey-7 q-mt-xs sf-list-row__desc">{{ p.shortDescription }}</div>
+
                   <div class="row items-center q-mt-md q-gutter-md">
                     <div v-if="guestMsrp(p)" class="sf-msrp"><div class="sf-msrp__was">MSRP: {{ formatPrice(guestMsrp(p)) }}</div><div class="sf-msrp__msg">{{ SEE_YOUR_PRICE_TEXT }}</div></div>
-                    <span v-else class="sf-card__price-now">{{ formatPrice(p.price) }}</span>
-                    <button class="sf-btn sf-btn--primary" @click="quickAdd(p)">Add to Cart</button>
+                    <span v-else class="sf-card__price-now">{{ formatPrice(p.price) }} <span v-if="p.oldPrice" class="sf-card__price-old">{{ formatPrice(p.oldPrice) }}</span></span>
+                    <button v-if="!isOutOfStock(p)" class="sf-btn sf-btn--primary" @click="quickAdd(p)">Add to Cart</button>
+                    <button type="button" class="sf-btn sf-btn--outline" :aria-label="`Quick view: ${p.name}`" @click="openQuickView(p)">
+                      <q-icon name="o_visibility" size="16px" /> Quick View
+                    </button>
                   </div>
-                  <q-badge v-if="p.stockQuantity === 0" label="Out of stock" class="q-pb-xs bg-24 text-white" />
+                  <q-badge v-if="isOutOfStock(p)" label="Out of stock" class="q-pb-xs bg-24 text-white" />
                 </q-card-section>
               </q-card>
             </div>
 
-            <div v-if="totalPages > 1" class="row justify-center q-mt-lg">
-              <q-pagination
-                v-model="page"
-                :max="totalPages"
-                :max-pages="7"
-                boundary-numbers
-                direction-links
-                @update:model-value="onPageChange"
-              />
-            </div>
+            <!-- Bottom bar: item count + pager, same as the top bar but without Show / Sort By. -->
+            <ListingToolbar
+              v-if="!loading && displayItems.length"
+              v-model:page="page"
+              pager-only
+              class="q-mt-lg"
+              :total-count="totalCount"
+              :total-pages="totalPages"
+              @page-change="onPageChange"
+            />
           </div>
         </div>
 
         <!-- YMAL rail (REQ-CNT-012.5) — configured YMAL collection (WO-101) when present,
              otherwise the recently-viewed fallback -->
-        <div v-if="ymalDisplay.length" class="sf-section">
+        <div v-if="commerce.commerce.value.showYouMayAlsoLike !== false && ymalDisplay.length" class="sf-section">
           <div class="sf-section__head"><h2 class="sf-section__title">You May Also Like</h2></div>
           <ProductCarousel :products="ymalDisplay" />
         </div>
@@ -329,6 +333,9 @@ import CategoryBanners from 'modules/storefront/components/layout/CategoryBanner
 import CmsCtas from 'modules/storefront/components/layout/CmsCtas.vue'
 import ListingToolbar from 'modules/storefront/components/ListingToolbar.vue'
 import TemplateWidget from 'modules/storefront/components/layout/TemplateWidget.vue'
+import { useQuickView } from 'modules/storefront/composables/useQuickView'
+import { useCommerceMode } from 'modules/storefront/composables/useCommerceMode'
+import ProductBadges from 'modules/storefront/components/ProductBadges.vue'
 import StorefrontProductCard from 'modules/storefront/components/StorefrontProductCard.vue'
 import ProductCarousel from 'modules/storefront/components/ProductCarousel.vue'
 
@@ -562,6 +569,10 @@ function onPageChange () {
   if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' })
 }
 
+const { openQuickView } = useQuickView()
+const commerce = useCommerceMode()
+const isOutOfStock = (p) => commerce.isOutOfStock(p)
+
 async function quickAdd (p) {
   try {
     await addItem({ productId: p.id, quantity: 1 })
@@ -609,6 +620,7 @@ onMounted(() => {
 <style scoped lang="scss">
 .sf-list-row { overflow: hidden; }
 .sf-list-row__media {
+  position: relative;
   width: 200px;
   min-height: 160px;
   flex: 0 0 200px;

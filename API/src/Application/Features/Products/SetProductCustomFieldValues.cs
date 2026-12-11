@@ -48,7 +48,11 @@ public class SetProductCustomFieldValuesCommandHandler : IRequestHandler<SetProd
         if (failures.Count > 0)
             throw new ValidationException(failures);
 
-        foreach (var row in product.CustomFieldValues.Where(v => !desired.ContainsKey(v.ProductCustomFieldId)).ToList())
+        // The admin form only sends the ACTIVE fields, so only those are cleared when left out. A switched-off
+        // field (Catalog → Custom fields) keeps its stored values, ready if the field is switched back on.
+        var activeIds = fields.Where(f => f.IsActive).Select(f => f.Id).ToHashSet();
+        foreach (var row in product.CustomFieldValues
+                     .Where(v => !desired.ContainsKey(v.ProductCustomFieldId) && activeIds.Contains(v.ProductCustomFieldId)).ToList())
             product.CustomFieldValues.Remove(row);
 
         foreach (var (fieldId, value) in desired)

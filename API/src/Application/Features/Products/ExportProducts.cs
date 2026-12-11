@@ -46,6 +46,7 @@ public class ExportProductsQueryHandler : IRequestHandler<ExportProductsQuery, F
                 p.Sku,
                 p.ProductType,
                 p.Price,
+                p.Msrp,
                 // Stock is per store; export the rolled-up on-hand total across all stores/variants.
                 StockQuantity = p.InventoryLevels.Sum(l => (int?)l.StockQuantity) ?? 0,
                 p.IsPublished,
@@ -57,13 +58,14 @@ public class ExportProductsQueryHandler : IRequestHandler<ExportProductsQuery, F
         var taxNames = await _db.TaxCategories.AsNoTracking()
             .ToDictionaryAsync(t => t.Id, t => t.Name, cancellationToken);
 
-        var header = new[] { "Name", "Sku", "ProductType", "Price", "StockQuantity", "IsPublished", "Slug", "TaxCategory" };
+        var header = new[] { "Name", "Sku", "ProductType", "Price", "Msrp", "StockQuantity", "IsPublished", "Slug", "TaxCategory" };
         var rows = products.Select(p => new string?[]
         {
             p.Name,
             p.Sku,
             p.ProductType.ToString(),
             p.Price?.ToString(CultureInfo.InvariantCulture),
+            p.Msrp?.ToString(CultureInfo.InvariantCulture),
             p.StockQuantity.ToString(CultureInfo.InvariantCulture),
             p.IsPublished ? "true" : "false",
             p.Slug,

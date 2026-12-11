@@ -17,7 +17,20 @@ public class StorefrontProductSummaryDto
     public decimal? Price { get; set; }
     /// <summary>List price (PHP msrp). Guests see "MSRP: $x" struck through instead of the price (PHP parity).</summary>
     public decimal? Msrp { get; set; }
+    /// <summary>The normal price, before the sale / customer group / price rule lowers <see cref="Price"/>.</summary>
+    public decimal? ListPrice { get; set; }
+    /// <summary>The normal price to strike through, when the shopper pays less; otherwise null.</summary>
+    public decimal? OldPrice => ListPrice > Price ? ListPrice : null;
+    /// <summary>Shows the "Sale" badge (see <see cref="Product.IsOnSale"/>).</summary>
+    public bool OnSale { get; set; }
+    /// <summary>The "Condition" attribute (New, Used…), shown as a badge as on the PHP site; null when not set.</summary>
+    public string? Condition { get; set; }
+    /// <summary>Total stock over all stores; <see cref="From"/> needs <c>InventoryLevels</c> loaded.</summary>
     public int StockQuantity { get; set; }
+    /// <summary>Set to "Out of stock" by staff: not for sale whatever the quantity says.</summary>
+    public bool MarkedOutOfStock { get; set; }
+    /// <summary>May be bought with no stock (backorders allowed, or marked Backordered).</summary>
+    public bool AllowBackorder { get; set; }
     public Guid? ManufacturerId { get; set; }
 
     /// <summary>Product type (Simple/Grouped/WithVariants/…); lets the storefront card route variation products to the detail page for option selection.</summary>
@@ -44,7 +57,12 @@ public class StorefrontProductSummaryDto
         ShortDescription = p.ShortDescription,
         Price = p.Price,
         Msrp = p.Msrp > 0 ? p.Msrp : null,
+        ListPrice = p.Price,
+        OnSale = p.IsOnSale(DateTime.UtcNow),
+        Condition = p.ConditionName(),
         StockQuantity = p.StockQuantity,
+        MarkedOutOfStock = p.StockStatusOverride == StockStatus.OutOfStock,
+        AllowBackorder = p.AllowBackorder || p.StockStatusOverride == StockStatus.Backordered,
         ManufacturerId = p.ManufacturerId,
         ProductType = p.ProductType,
         IsInquiryOnly = p.IsInquiryOnly,
@@ -171,7 +189,17 @@ public class StorefrontProductDetailDto
     public decimal? Price { get; set; }
     /// <summary>List price (PHP msrp). Guests see "MSRP: $x" struck through instead of the price (PHP parity).</summary>
     public decimal? Msrp { get; set; }
+    /// <summary>The normal price, before the sale / customer group / price rule lowers <see cref="Price"/>.</summary>
+    public decimal? ListPrice { get; set; }
+    /// <summary>The normal price to strike through, when the shopper pays less; otherwise null.</summary>
+    public decimal? OldPrice => ListPrice > Price ? ListPrice : null;
+    /// <summary>Shows the "Sale" badge (see <see cref="Product.IsOnSale"/>).</summary>
+    public bool OnSale { get; set; }
+    /// <summary>The "Condition" attribute (New, Used…), shown as a badge as on the PHP site; null when not set.</summary>
+    public string? Condition { get; set; }
     public int StockQuantity { get; set; }
+    /// <summary>Set to "Out of stock" by staff: not for sale whatever the quantity says.</summary>
+    public bool MarkedOutOfStock { get; set; }
     public bool AllowBackorder { get; set; }
     public DateTime? EstimatedRestockDate { get; set; }
     public Guid? ManufacturerId { get; set; }
@@ -210,6 +238,8 @@ public class StorefrontProductDetailDto
     public List<StorefrontProductSummaryDto> UpSells { get; set; } = new();
     /// <summary>Public files attached to the product (manuals, spec sheets…), in display order.</summary>
     public List<StorefrontAttachmentDto> Attachments { get; set; } = new();
+    /// <summary>The product's filled-in attributes by name (custom fields, then specifications), as in the PHP quick view.</summary>
+    public List<StorefrontSpecDto> Specifications { get; set; } = new();
 
     /// <summary>Central SEO metadata for the product (null fields fall back to Name / ShortDescription).</summary>
     public StorefrontSeoDto Seo { get; set; } = new();
@@ -230,8 +260,12 @@ public class StorefrontProductDetailDto
         Sku = p.Sku,
         Price = p.Price,
         Msrp = p.Msrp > 0 ? p.Msrp : null,
+        ListPrice = p.Price,
+        OnSale = p.IsOnSale(DateTime.UtcNow),
+        Condition = p.ConditionName(),
         StockQuantity = p.StockQuantity,
-        AllowBackorder = p.AllowBackorder,
+        MarkedOutOfStock = p.StockStatusOverride == StockStatus.OutOfStock,
+        AllowBackorder = p.AllowBackorder || p.StockStatusOverride == StockStatus.Backordered,
         EstimatedRestockDate = p.EstimatedRestockDate,
         ManufacturerId = p.ManufacturerId,
         MinOrderQuantity = p.MinOrderQuantity,
@@ -408,6 +442,10 @@ public class ComparisonProductDto
     public decimal? Price { get; set; }
     /// <summary>List price (PHP msrp). Guests see "MSRP: $x" struck through instead of the price (PHP parity).</summary>
     public decimal? Msrp { get; set; }
+    /// <summary>The normal price, before the sale / customer group / price rule lowers <see cref="Price"/>.</summary>
+    public decimal? ListPrice { get; set; }
+    /// <summary>The normal price to strike through, when the shopper pays less; otherwise null.</summary>
+    public decimal? OldPrice => ListPrice > Price ? ListPrice : null;
     public Guid? ManufacturerId { get; set; }
     public string? PrimaryImageUrl { get; set; }
     public List<ComparisonSpecValueDto> SpecificationValues { get; set; } = new();
@@ -422,6 +460,12 @@ public class ComparisonSpecValueDto
 }
 
 /// <summary>A public file attached to a product, as listed on the storefront product page.</summary>
+public class StorefrontSpecDto
+{
+    public string Name { get; set; } = string.Empty;
+    public string Value { get; set; } = string.Empty;
+}
+
 public class StorefrontAttachmentDto
 {
     public string Title { get; set; } = string.Empty;

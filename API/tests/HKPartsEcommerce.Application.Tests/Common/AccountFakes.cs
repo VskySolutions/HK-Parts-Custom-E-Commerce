@@ -75,6 +75,7 @@ internal sealed class FakeUrlBuilder : IStorefrontUrlBuilder
     public string AdminPasswordResetUrl(string token) => "https://app.test/auth/reset-password?token=" + token;
     public string GuestOrderUrl(string token) => "https://app.test/shop/order/view?token=" + token;
     public string GuestOrderLookupUrl() => "https://app.test/shop/order/lookup";
+    public string ProductUrl(string idOrSlug) => "https://app.test/shop/product/" + idOrSlug;
 }
 
 internal sealed class FakeCurrentUser : ICurrentUserService

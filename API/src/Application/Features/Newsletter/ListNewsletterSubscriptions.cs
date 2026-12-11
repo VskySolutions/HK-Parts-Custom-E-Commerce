@@ -61,8 +61,25 @@ public class ListNewsletterSubscriptionsQueryHandler
             .ToListAsync(cancellationToken);
         var suppressedSet = new HashSet<string>(suppressedEmails, StringComparer.OrdinalIgnoreCase);
 
+        // Latest welcome email per address on this page, so admins can see whether it went out and why not.
+        var welcome = (await _db.EmailQueue.AsNoTracking()
+                .Where(q => q.TemplateKey == "newsletter.welcome" && emails.Contains(q.RecipientEmail))
+                .Select(q => new { q.RecipientEmail, q.Status, q.ErrorMessage, q.CreatedOnUtc })
+                .ToListAsync(cancellationToken))
+            .GroupBy(q => q.RecipientEmail, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(g => g.Key, g => g.OrderByDescending(q => q.CreatedOnUtc).First(), StringComparer.OrdinalIgnoreCase);
+
         var items = page.Items
-            .Select(s => NewsletterSubscriptionDto.From(s, suppressedSet.Contains(s.Email)))
+            .Select(s =>
+            {
+                var dto = NewsletterSubscriptionDto.From(s, suppressedSet.Contains(s.Email));
+                if (welcome.TryGetValue(s.Email, out var w))
+                {
+                    dto.WelcomeEmailStatus = w.Status;
+                    dto.WelcomeEmailError = w.ErrorMessage;
+                }
+                return dto;
+            })
             .ToList();
 
         return new PaginatedList<NewsletterSubscriptionDto>(items, page.TotalCount, page.PageNumber, page.PageSize);

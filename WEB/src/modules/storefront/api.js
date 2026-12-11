@@ -159,6 +159,13 @@ export const wishlistApi = {
   }
 }
 
+// "Notify Me" on an out-of-stock product: one email when it is back (signed-in customers only).
+export const stockNotificationApi = {
+  request ({ productId, productVariantId = null }) {
+    return customerApi.post('/api/customer/stock-notifications', { productId, productVariantId }).then(unwrap)
+  }
+}
+
 // ---- checkout resource group (WO-30) ----------------------------------------
 const CHECKOUT = '/api/checkout'
 
@@ -317,8 +324,12 @@ export const currencyApi = {
 // POST /api/newsletter/subscribe (StorefrontNewsletterController, WO-56): idempotent single opt-in.
 // `source` records where the sign-up came from (footer, home) in admin → Newsletter.
 export const newsletterApi = {
-  subscribe (email, source) {
-    return anonApi.post('/api/newsletter/subscribe', { email, source: source || undefined }).then(unwrap)
+  subscribe (email, source, recaptchaToken) {
+    return anonApi.post('/api/newsletter/subscribe', {
+      email,
+      source: source || undefined,
+      recaptchaToken: recaptchaToken || undefined
+    }).then(unwrap)
   }
 }
 

@@ -22,6 +22,7 @@ public static class CatalogSettingKeys
     public const string BackorderMessage = "Catalog.BackorderMessage";
     public const string CartExpirationMinutes = "Catalog.CartExpirationMinutes";
     public const string RemoveCartOnLogout = "Catalog.RemoveCartOnLogout";
+    public const string ShowYouMayAlsoLike = "Catalog.ShowYouMayAlsoLike"; // storefront "You May Also Like" rows
 
     public const string ReviewRequireApproval = "Reviews.RequireApproval";
     public const string ReviewNotify = "Reviews.Notify";
@@ -57,6 +58,8 @@ public class CatalogSettingsDto
     public string? BackorderMessage { get; set; }
     public int? CartExpirationMinutes { get; set; }
     public bool RemoveCartOnLogout { get; set; }
+    /// <summary>Show the "You May Also Like" row on category and product pages.</summary>
+    public bool ShowYouMayAlsoLike { get; set; } = true;
 
     // Reviews
     public bool ReviewRequireApproval { get; set; } = true;
@@ -114,6 +117,7 @@ public static class CatalogSettingsReader
             BackorderMessage = await V(CatalogSettingKeys.BackorderMessage),
             CartExpirationMinutes = await I(CatalogSettingKeys.CartExpirationMinutes),
             RemoveCartOnLogout = await B(CatalogSettingKeys.RemoveCartOnLogout, false),
+            ShowYouMayAlsoLike = await B(CatalogSettingKeys.ShowYouMayAlsoLike, true),
             ReviewRequireApproval = await B(CatalogSettingKeys.ReviewRequireApproval, true),
             ReviewNotify = await B(CatalogSettingKeys.ReviewNotify, false),
             ReviewNotifyEmail = await V(CatalogSettingKeys.ReviewNotifyEmail),
@@ -181,7 +185,8 @@ public record UpdateCatalogSettingsCommand(
     int? SearchMaxResults,
     string AdminDefaultSort,
     string AdminDefaultSortDir,
-    List<string>? AdminGridFields) : IRequest<CatalogSettingsDto>;
+    List<string>? AdminGridFields,
+    bool ShowYouMayAlsoLike = true) : IRequest<CatalogSettingsDto>;
 
 public class UpdateCatalogSettingsCommandValidator : AbstractValidator<UpdateCatalogSettingsCommand>
 {
@@ -235,6 +240,7 @@ public class UpdateCatalogSettingsCommandHandler : IRequestHandler<UpdateCatalog
         await S(CatalogSettingKeys.BackorderMessage, r.BackorderMessage);
         await I(CatalogSettingKeys.CartExpirationMinutes, r.CartExpirationMinutes);
         await B(CatalogSettingKeys.RemoveCartOnLogout, r.RemoveCartOnLogout);
+        await B(CatalogSettingKeys.ShowYouMayAlsoLike, r.ShowYouMayAlsoLike);
         await B(CatalogSettingKeys.ReviewRequireApproval, r.ReviewRequireApproval);
         await B(CatalogSettingKeys.ReviewNotify, r.ReviewNotify);
         await S(CatalogSettingKeys.ReviewNotifyEmail, r.ReviewNotifyEmail);

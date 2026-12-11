@@ -58,6 +58,7 @@ public class ImportProductsCommandHandler : IRequestHandler<ImportProductsComman
 
         var iSku = Col("sku");
         var iPrice = Col("price");
+        var iMsrp = Col("msrp");
         var iStock = Col("stockquantity", "stock");
         var iSlug = Col("slug");
         var iPublished = Col("ispublished", "published");
@@ -100,6 +101,13 @@ public class ImportProductsCommandHandler : IRequestHandler<ImportProductsComman
                 else result.Errors.Add(new ImportRowError(rowNumber, "Price", $"'{Get(iPrice)}' is not a valid price."));
             }
 
+            decimal? msrp = null;
+            if (iMsrp >= 0 && !string.IsNullOrWhiteSpace(Get(iMsrp)))
+            {
+                if (decimal.TryParse(Get(iMsrp), NumberStyles.Any, CultureInfo.InvariantCulture, out var m) && m >= 0) msrp = m;
+                else result.Errors.Add(new ImportRowError(rowNumber, "Msrp", $"'{Get(iMsrp)}' is not a valid MSRP."));
+            }
+
             // Stock is now held per store in InventoryLevels, so an imported StockQuantity has no store
             // to apply to and is ignored (set stock on the Inventory page). Still validate the format.
             if (iStock >= 0 && !string.IsNullOrWhiteSpace(Get(iStock))
@@ -120,6 +128,8 @@ public class ImportProductsCommandHandler : IRequestHandler<ImportProductsComman
                 product.Slug = string.IsNullOrWhiteSpace(slug) ? product.Slug : slug;
                 product.ShortDescription = string.IsNullOrWhiteSpace(shortDesc) ? product.ShortDescription : shortDesc;
                 product.Price = price;
+                // An empty cell clears the MSRP; a file without the column leaves it as it is.
+                if (iMsrp >= 0) product.Msrp = msrp;
                 product.IsPublished = published;
             }));
         }

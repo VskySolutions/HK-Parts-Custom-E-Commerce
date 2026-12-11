@@ -68,12 +68,11 @@
 
     <!-- Empty state / fetch failure — never blank (WO-100 AC-CNT-008.6).
          Falls back to an empty hero + featured categories over the static trust
-         bar and newsletter, each degrading gracefully on its own. -->
+         bar, each degrading gracefully on its own. -->
     <template v-else>
       <HeroCarousel v-if="!panelCount" />
       <FeatureBar />
       <CategoryGrid :limit="8" />
-      <NewsletterStrip />
     </template>
 
     <!-- Layout → Widgets on the home-page system page (PHP page 33 → layouts/home widgets include) -->
@@ -85,7 +84,6 @@
 
     <!-- Recently viewed (client-side history) — a personalisation strip appended
          below the CMS content, independent of the configured sections. -->
-    <NewsletterStrip />
     <div v-if="!loading && showRecent" class="sf-section">
       <div class="sf-container">
         <RecentlyViewed />
@@ -121,7 +119,6 @@ import FeatureBar from 'modules/storefront/components/home/FeatureBar.vue'
 import CategoryGrid from 'modules/storefront/components/home/CategoryGrid.vue'
 import BlogPostsRow from 'modules/storefront/components/home/BlogPostsRow.vue'
 import CustomHtmlBlock from 'modules/storefront/components/home/CustomHtmlBlock.vue'
-import NewsletterStrip from 'modules/storefront/components/home/NewsletterStrip.vue'
 import ProductCarousel from 'modules/storefront/components/ProductCarousel.vue'
 import RecentlyViewed from 'modules/storefront/components/RecentlyViewed.vue'
 import MarketingSlider from 'modules/storefront/components/layout/MarketingSlider.vue'

@@ -34,8 +34,10 @@ import inventoryScannerRoutes from 'modules/inventory-scanner/routes'
 import ordersRoutes, { ordersStandaloneRoutes } from 'modules/orders/routes'
 import inquiriesRoutes from 'modules/inquiries/routes'
 import pricingRoutes from 'modules/pricing/routes'
-import priceRuleRoutes from 'modules/price-rules/routes'
-import ebayRoutes from 'modules/ebay/routes'
+// Price Rules hidden (2026-12-11): routes not registered; uncomment here and in app_menu.vue to restore.
+// import priceRuleRoutes from 'modules/price-rules/routes'
+// eBay hidden (2026-12-11): routes not registered; uncomment here and in app_menu.vue to restore.
+// import ebayRoutes from 'modules/ebay/routes'
 import giftCertificateRoutes from 'modules/gift-certificates/routes'
 import shippingRoutes from 'modules/shipping/routes'
 import reportsRoutes from 'modules/reports/routes'
@@ -84,8 +86,8 @@ const moduleChildren = [
   ...ordersRoutes,
   ...inquiriesRoutes,
   ...pricingRoutes,
-  ...priceRuleRoutes,
-  ...ebayRoutes,
+  // ...priceRuleRoutes,
+  // ...ebayRoutes,
   ...giftCertificateRoutes,
   ...shippingRoutes,
   ...reportsRoutes,

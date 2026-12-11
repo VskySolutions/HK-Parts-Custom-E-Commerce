@@ -17,4 +17,7 @@ public interface IStorefrontUrlBuilder
 
     /// <summary>Guest checkout U-60: the order lookup form (order number + email or ZIP).</summary>
     string GuestOrderLookupUrl();
+
+    /// <summary>The public product page, by slug (or id when the product has no slug).</summary>
+    string ProductUrl(string idOrSlug);
 }

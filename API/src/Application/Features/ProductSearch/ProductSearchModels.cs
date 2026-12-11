@@ -1,3 +1,4 @@
+using HKPartsEcommerce.Application.Features.StorefrontCatalog;
 using HKPartsEcommerce.Domain.Entities;
 using HKPartsEcommerce.Domain.Enums;
 
@@ -15,6 +16,23 @@ public class SearchResultItemDto
     public decimal? Price { get; set; }
     /// <summary>List price (PHP msrp); guests see it struck through instead of the price.</summary>
     public decimal? Msrp { get; set; }
+    /// <summary>The normal price, before the sale / customer group / price rule lowers <see cref="Price"/>.</summary>
+    public decimal? ListPrice { get; set; }
+    /// <summary>The normal price to strike through, when the shopper pays less; otherwise null.</summary>
+    public decimal? OldPrice => ListPrice > Price ? ListPrice : null;
+    /// <summary>Shows the "Sale" badge (see <see cref="Product.IsOnSale"/>).</summary>
+    public bool OnSale { get; set; }
+    /// <summary>The "Condition" attribute (New, Used…), shown as a badge as on the PHP site; null when not set.</summary>
+    public string? Condition { get; set; }
+    /// <summary>Total stock over all stores.</summary>
+    public int StockQuantity { get; set; }
+    /// <summary>Set to "Out of stock" by staff: not for sale whatever the quantity says.</summary>
+    public bool MarkedOutOfStock { get; set; }
+    /// <summary>May be bought with no stock (backorders allowed, or marked Backordered).</summary>
+    public bool AllowBackorder { get; set; }
+    /// <summary>Quote-only product: never sold from stock.</summary>
+    public bool IsInquiryOnly { get; set; }
+    public string? InquiryButtonLabel { get; set; }
     public Guid? ManufacturerId { get; set; }
 
     /// <summary>Product type (Simple/Grouped/WithVariants/…); lets the storefront card route variation products to the detail page for option selection.</summary>
@@ -23,7 +41,7 @@ public class SearchResultItemDto
     /// <summary>URL of the primary product-level image, or null when none is available.</summary>
     public string? ImageUrl { get; set; }
 
-    /// <summary>Projects a product (with its <c>Pictures</c> and <c>Variants</c> loaded) into a search row.</summary>
+    /// <summary>Projects a product (with its <c>Pictures</c>, <c>Variants</c> and <c>InventoryLevels</c> loaded) into a search row.</summary>
     public static SearchResultItemDto From(Product p) => new()
     {
         Id = p.Id,
@@ -34,6 +52,14 @@ public class SearchResultItemDto
             .Where(v => v.IsEnabled && v.Price.HasValue)
             .Min(v => v.Price),
         Msrp = p.Msrp > 0 ? p.Msrp : null,
+        ListPrice = p.Price,
+        OnSale = p.IsOnSale(DateTime.UtcNow),
+        Condition = p.ConditionName(),
+        StockQuantity = p.StockQuantity,
+        MarkedOutOfStock = p.StockStatusOverride == StockStatus.OutOfStock,
+        AllowBackorder = p.AllowBackorder || p.StockStatusOverride == StockStatus.Backordered,
+        IsInquiryOnly = p.IsInquiryOnly,
+        InquiryButtonLabel = p.InquiryButtonLabel,
         ManufacturerId = p.ManufacturerId,
         ProductType = p.ProductType,
         ImageUrl = p.Pictures

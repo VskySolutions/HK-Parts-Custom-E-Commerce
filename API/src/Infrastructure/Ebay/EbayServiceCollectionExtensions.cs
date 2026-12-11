@@ -41,7 +41,9 @@ public static class EbayServiceCollectionExtensions
 
         services.AddSingleton<EbayJobQueue>();
         services.AddSingleton<IEbayJobQueue>(sp => sp.GetRequiredService<EbayJobQueue>());
-        services.AddHostedService<EbayJobService>();
+        // The job runner only starts while the eBay channel is switched on (Ebay:Enabled).
+        if (configuration.GetValue<bool>("Ebay:Enabled"))
+            services.AddHostedService<EbayJobService>();
         return services;
     }
 

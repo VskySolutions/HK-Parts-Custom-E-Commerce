@@ -1,5 +1,6 @@
 using MediatR;
 using HKPartsEcommerce.Application.Common.Interfaces;
+using HKPartsEcommerce.Application.Features.Settings;
 
 namespace HKPartsEcommerce.Application.Features.Commerce;
 
@@ -13,10 +14,21 @@ public class GetPublicCommerceConfigQueryHandler
     : IRequestHandler<GetPublicCommerceConfigQuery, PublicCommerceConfigDto>
 {
     private readonly ICommerceModeService _commerce;
+    private readonly ISettingsService _settings;
 
-    public GetPublicCommerceConfigQueryHandler(ICommerceModeService commerce) => _commerce = commerce;
+    public GetPublicCommerceConfigQueryHandler(ICommerceModeService commerce, ISettingsService settings)
+    {
+        _commerce = commerce;
+        _settings = settings;
+    }
 
     public async Task<PublicCommerceConfigDto> Handle(
         GetPublicCommerceConfigQuery request, CancellationToken cancellationToken)
-        => PublicCommerceConfigDto.From(await _commerce.GetAsync(cancellationToken));
+    {
+        var dto = PublicCommerceConfigDto.From(await _commerce.GetAsync(cancellationToken));
+        dto.UseInventory = await CatalogSettingsReader.GetBoolAsync(_settings, CatalogSettingKeys.UseInventory, true, cancellationToken);
+        dto.AllowBackorders = await CatalogSettingsReader.GetBoolAsync(_settings, CatalogSettingKeys.AllowBackorders, false, cancellationToken);
+        dto.ShowYouMayAlsoLike = await CatalogSettingsReader.GetBoolAsync(_settings, CatalogSettingKeys.ShowYouMayAlsoLike, true, cancellationToken);
+        return dto;
+    }
 }

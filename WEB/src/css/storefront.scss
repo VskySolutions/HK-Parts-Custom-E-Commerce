@@ -707,11 +707,23 @@
 .sf-card__img-alt { opacity: 0; }
 .sf-card:hover .sf-card__img-alt { opacity: 1; }
 
-.sf-card__badges { position: absolute; top: 10px; left: 10px; display: flex; flex-direction: column; gap: 5px; z-index: 3; }
+// "Sale" in the left corner, the condition ("New") in the right one; clicks go through to the image link.
+.sf-card__badges {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  right: 10px;
+  display: flex;
+  align-items: flex-start;
+  gap: 5px;
+  z-index: 3;
+  pointer-events: none;
+}
+.sf-card__badges .sf-badge--condition { margin-left: auto; }
 
 .sf-card__actions {
   position: absolute;
-  top: 10px;
+  top: 38px; // below the condition badge
   right: 10px;
   display: flex;
   flex-direction: column;
@@ -911,6 +923,37 @@
   }
 }
 
+// Newsletter band above the footer (PHP: "NEWSLETTER" title, white email box, red SUBSCRIBE + button).
+.sf-footer-newsletter {
+  background: #0b0b0b;
+  color: #fff;
+  padding: 24px 0 26px;
+
+  .sf-footer-newsletter__title {
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 14px;
+  }
+  .sf-newsletter-form { width: 100%; max-width: 360px; }
+}
+.sf-newsletter-form--band {
+  .sf-newsletter-form__row { gap: 4px; }
+  .sf-newsletter-form__input .q-field__control { height: 36px; min-height: 36px; padding: 0 10px; }
+  .sf-newsletter-form__input .q-field__native { font-size: 13px; color: #333; }
+  .sf-newsletter-form__btn {
+    height: 36px;
+    background: var(--sf-accent);
+    color: #fff;
+    border: 1px solid #fff;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    &:hover { background: var(--sf-accent-hover); }
+  }
+}
+
 // ============================================================================
 // Utility
 // ============================================================================
@@ -954,3 +997,6 @@
 .q-placeholder{
       text-overflow: ellipsis !important;
 }
+// Product page Specifications tab (PHP "pc-atr" rows: bold name, value).
+.sf-specs { font-size: 14px; line-height: 1.8; }
+.sf-specs__row b { font-weight: 700; color: var(--sf-heading); }

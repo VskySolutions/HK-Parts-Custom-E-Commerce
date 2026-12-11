@@ -25,7 +25,8 @@
       <q-route-tab v-if="!isInquiryOnly" name="tax-exemption" label="Tax exemption" icon="o_receipt_long" :to="{ name: 'shop-account-tax-exemption' }" />
       <q-route-tab v-if="!isInquiryOnly" name="subscriptions" label="Subscriptions" icon="o_autorenew" :to="{ name: 'shop-account-subscriptions' }" />
       <q-route-tab v-if="!isInquiryOnly" name="rewards" label="Rewards" icon="o_loyalty" :to="{ name: 'shop-account-rewards' }" />
-      <q-route-tab name="privacy" label="Data & Privacy" icon="o_privacy_tip" :to="{ name: 'shop-account-privacy' }" />
+      <!-- Data & Privacy hidden (2026-12-11, user request); page kept in pages/account/privacy.vue. -->
+      <!-- <q-route-tab name="privacy" label="Data & Privacy" icon="o_privacy_tip" :to="{ name: 'shop-account-privacy' }" /> -->
     </q-tabs>
 
     <router-view />

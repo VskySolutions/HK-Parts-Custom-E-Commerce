@@ -48,13 +48,16 @@
               <a v-else class="text-caption text-primary cursor-pointer" @click="tab = 'reviews'">Be the first to review</a>
             </div>
 
+            <div class="row q-gutter-xs q-mb-sm"><ProductBadges :product="product" sale-label="On Sale" /></div>
+
             <!-- Price block -->
             <!-- PHP parity: guests see the struck-through MSRP and "log in or add to cart" instead of the price. -->
             <div v-if="msrp" class="sf-msrp sf-msrp--lg q-mb-md">
               <div class="sf-msrp__was">MSRP: {{ formatPrice(msrp) }}</div>
               <div class="sf-msrp__msg">{{ SEE_YOUR_PRICE_TEXT }}</div>
             </div>
-            <div v-else class="row items-baseline q-gutter-sm">
+            <div v-if="strikeMsrp" class="sf-card__price-old">MSRP: {{ formatPrice(strikeMsrp) }}</div>
+            <div v-if="!msrp" class="row items-baseline q-gutter-sm">
               <span class="text-h4 text-weight-bold" style="color: var(--sf-price)">{{ formatPrice(displayPrice) }}</span>
               <span v-if="oldPrice" class="text-h6 sf-card__price-old">{{ formatPrice(oldPrice) }}</span>
               <q-badge v-if="savings" color="red" :label="`Save ${formatPrice(savings)}`" class="q-py-xs q-px-sm" />
@@ -72,7 +75,7 @@
             <div v-if="restockNote" class="text-caption text-orange-9 q-mb-sm">{{ restockNote }}</div>
 
             <!-- <div v-if="product.shortDescription" class="text-body1 text-grey-8 q-mb-md">{{ product.shortDescription }}</div> -->
-              <div v-if="product.shortDescription" class="storefront-rich-text" v-html="absolutizeMedia(product.shortDescription)" />
+            <!-- One description (client R3): the Short description is no longer edited in admin, so it is not shown. -->
 
             <q-separator class="q-my-md" />
 
@@ -92,6 +95,24 @@
             <!-- Online gift certificate: who it is from / for (emailed on purchase) -->
             <GiftCertificateDetailsForm v-if="isOnlineGiftCertificate" ref="gcDetailsRef" />
 
+            <!-- Out of stock: "Notify Me" takes the place of the buy buttons (PHP parity). -->
+            <div v-if="isOutOfStock" class="sf-notify q-mb-md">
+              <div class="text-weight-bold q-mb-xs">Product is currently out of stock :(</div>
+              <div v-if="notifyRequested" class="text-positive" role="status">
+                <q-icon name="o_check_circle" size="18px" class="q-mr-xs" />You will be notified once this item is back in stock
+              </div>
+              <template v-else>
+                <div>Click below to be notified when this item is back in stock.</div>
+                <div v-if="!authStore.isAuthenticated">You must be logged into your account to receive notifications.</div>
+                <button class="sf-btn sf-btn--dark q-mt-md" :disabled="requestingNotify" @click="onNotifyMe">
+                  <q-icon v-if="!requestingNotify" name="o_mail" size="18px" />
+                  <q-spinner v-else size="16px" />
+                  Notify Me
+                </button>
+              </template>
+            </div>
+
+            <template v-else>
             <!-- Quantity + actions -->
             <div class="row items-center q-gutter-md q-mb-sm">
               <div class="sf-qty row items-center no-wrap">
@@ -142,6 +163,7 @@
               <q-spinner v-else size="16px" />
               {{ needsSelection ? 'Select options' : 'Buy Now' }}
             </button>
+            </template>
 
             <div class="row q-gutter-sm q-mb-lg">
               <!-- Wishlist hidden -->
@@ -165,13 +187,10 @@
               </div>
             </q-list>
 
-            <!-- Share -->
-            <div class="row items-center q-gutter-sm q-mt-md">
+            <!-- Share: ShareThis buttons + share count (PHP parity) -->
+            <div class="row items-center no-wrap q-gutter-sm q-mt-md">
               <span class="text-caption text-grey-7">Share:</span>
-              <q-btn round dense flat size="sm" icon="fab fa-facebook-f" type="a" :href="shareUrl('facebook')" target="_blank" />
-              <q-btn round dense flat size="sm" icon="fab fa-x-twitter" type="a" :href="shareUrl('twitter')" target="_blank" />
-              <q-btn round dense flat size="sm" icon="fab fa-pinterest-p" type="a" :href="shareUrl('pinterest')" target="_blank" />
-              <q-btn round dense flat size="sm" icon="o_link" @click="copyLink" />
+              <ShareThisButtons v-if="product" :url="shareLink" :title="shareTitle" />
             </div>
           </div>
         </div>
@@ -179,10 +198,10 @@
         <!-- ===== Tabs ===== -->
         <div class="q-mt-xl">
           <q-tabs v-model="tab" dense no-caps align="left" active-color="primary" indicator-color="primary" class="text-grey-7 sf-tabs">
-            <q-tab name="description" label="Description" />
+            <q-tab name="description" label="Details" />
+            <q-tab v-if="product.specifications && product.specifications.length" name="specifications" label="Specifications" />
             <q-tab v-if="product.attachments && product.attachments.length" name="attachments" :label="'Attachments (' + product.attachments.length + ')'" />
             <q-tab name="reviews" :label="`Reviews${reviewCount != null ? ' (' + reviewCount + ')' : ''}`" />
-            <q-tab name="qa" label="Q&A" />
           </q-tabs>
           <q-separator />
           <q-tab-panels v-model="tab" animated class="bg-transparent q-mt-md">
@@ -191,6 +210,13 @@
               <!-- eslint-disable-next-line vue/no-v-html -->
               <div v-if="product.fullDescription" class="storefront-rich-text" v-html="absolutizeMedia(product.fullDescription)" />
               <div v-else class="text-grey-6">No description available.</div>
+            </q-tab-panel>
+
+            <!-- Specifications (PHP parity: "Name: value" per spec attribute / custom field with a value) -->
+            <q-tab-panel v-if="product.specifications && product.specifications.length" name="specifications" class="q-px-none">
+              <div class="sf-specs">
+                <div v-for="spec in product.specifications" :key="spec.name" class="sf-specs__row"><b>{{ spec.name }}:</b> {{ spec.value }}</div>
+              </div>
             </q-tab-panel>
 
             <!-- Attachments: public files (manuals, spec sheets…) set on the admin Media tab -->
@@ -212,10 +238,6 @@
               <ReviewsSection :product-id="product.id" @summary="onReviewSummary" />
             </q-tab-panel>
 
-            <!-- Q&A (WO-58) -->
-            <q-tab-panel name="qa" class="q-px-none">
-              <QASection :product-id="product.id" />
-            </q-tab-panel>
           </q-tab-panels>
         </div>
 
@@ -241,17 +263,18 @@
  * add-to-cart / wishlist / compare, meta, share), a Description / Reviews / Q&A
  * tab set, and Related / Cross-sell / Up-sell rails.
  *
- * Reviews (WO-14) and Q&A (WO-58) are self-contained sections (ReviewsSection /
- * QASection) that load their own data from the storefront engagement API; the
+ * Tabs: Details, Specifications (PHP parity), Attachments, Reviews. Q&A was removed from the page
+ * (2026-12-11); Reviews (WO-14) is a self-contained section (ReviewsSection)
+ * that loads its own data from the storefront engagement API; the
  * header rating bar reflects the review summary once that section has loaded.
  * The DTO carries no category (so no category breadcrumb) and only a
  * manufacturerId (no name), and variant option labels are ids only
  * (VariantSelector labels by SKU + price).
  */
-import { ref, computed, watch, onMounted } from 'vue'
+import { ref, computed, watch, nextTick, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useQuasar } from 'quasar'
-import { storefrontApi, wishlistApi, formatPrice } from 'modules/storefront/api'
+import { storefrontApi, wishlistApi, stockNotificationApi, formatPrice } from 'modules/storefront/api'
 import { useCommerceMode } from 'modules/storefront/composables/useCommerceMode'
 import { useRecentlyViewed, useCompare } from 'modules/storefront/composables/useStorefrontStorage'
 import { useCart } from 'modules/storefront/composables/useCart'
@@ -262,15 +285,17 @@ import { absolutizeMedia } from 'modules/storefront/layout-api'
 import { useAuthStore } from 'stores/auth'
 import { usePermissions } from 'composables/usePermissions'
 import { useStorefrontSeo } from 'composables/useStorefrontSeo'
+import { useStorefront } from 'modules/storefront/composables/useStorefront'
+import ShareThisButtons from 'modules/storefront/components/ShareThisButtons.vue'
 import { formatDate } from 'src/utils/datetime'
 import ProductGalleryView from 'modules/catalog/components/ProductGalleryView.vue'
 import VariantSelector from 'modules/storefront/components/VariantSelector.vue'
 import GiftCertificateDetailsForm from 'modules/storefront/components/GiftCertificateDetailsForm.vue'
 import ProductCarousel from 'modules/storefront/components/ProductCarousel.vue'
 import RecentlyViewed from 'modules/storefront/components/RecentlyViewed.vue'
+import ProductBadges from 'modules/storefront/components/ProductBadges.vue'
 import StarRating from 'modules/storefront/components/StarRating.vue'
 import ReviewsSection from 'modules/storefront/components/ReviewsSection.vue'
-import QASection from 'modules/storefront/components/QASection.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -322,16 +347,17 @@ const selectedVariant = computed(
   () => (product.value?.variants || []).find((v) => v.id === variantId.value) || null
 )
 
-const { guestMsrp } = useMsrpPricing()
+const { guestMsrp, customerMsrp } = useMsrpPricing()
 // Guest + MSRP: show the MSRP and the "log in or add to cart" message instead of the price (PHP parity).
 const msrp = computed(() => guestMsrp(product.value, selectedVariant.value))
+const strikeMsrp = computed(() => customerMsrp(product.value, selectedVariant.value))
 const displayPrice = computed(() => {
   if (selectedVariant.value && selectedVariant.value.price != null) return selectedVariant.value.price
   return product.value?.price
 })
 
-// Defensive (no sale/rating fields in the DTO yet).
-const oldPrice = computed(() => product.value?.oldPrice || product.value?.originalPrice || null)
+// The normal price, when the shopper pays less. A variant has its own price, so the product's does not apply to it.
+const oldPrice = computed(() => (selectedVariant.value?.price != null ? null : product.value?.oldPrice || null))
 
 // Quote-only product (REQ-INQ-001): the CTA requests a quote instead of buying. True either because
 // the product carries the flag, or because the whole tenant sells by inquiry.
@@ -355,9 +381,11 @@ const reviewCount = computed(() => {
 const hasVariants = computed(() => (product.value?.variants || []).length > 0)
 const hasOptions = computed(() => hasVariants.value || (product.value?.attributes || []).length > 0)
 
-const stock = computed(() =>
-  selectedVariant.value ? selectedVariant.value.stockQuantity : (product.value?.stockQuantity ?? 0)
-)
+// Marked "Out of stock" by staff counts as no stock whatever the quantity (the cart refuses it too).
+const stock = computed(() => {
+  if (product.value?.markedOutOfStock) return 0
+  return selectedVariant.value ? selectedVariant.value.stockQuantity : (product.value?.stockQuantity ?? 0)
+})
 
 // "Min qty allowed" / "Max qty allowed" from the product's Inventory tab. The API enforces them on the
 // product's total in the cart; the picker just keeps the buyer inside the range up front.
@@ -387,10 +415,13 @@ const needsSelection = computed(() => hasVariants.value && !selectedVariant.valu
 const availability = computed(() => {
   if (needsSelection.value) return { label: 'Select options', color: 'grey-6' }
   if (isInquiryProduct.value) return { label: 'Available to order', color: 'primary' }
+  if (commerce.isOutOfStock(product.value, stock.value)) return { label: 'Out of stock', color: 'grey' }
   if (stock.value > 0) return { label: 'In stock', color: 'positive' }
-  if (product.value?.allowBackorder) return { label: 'Available on backorder', color: 'warning' }
-  return { label: 'Out of stock', color: 'grey' }
+  if (product.value?.allowBackorder || commerce.commerce.value.allowBackorders) return { label: 'Available on backorder', color: 'warning' }
+  return { label: 'Available', color: 'positive' }
 })
+
+const isOutOfStock = computed(() => availability.value.color === 'grey')
 
 // The available-quantity hint shown next to the badge (once a variant is picked, or for simple products).
 const stockNote = computed(() => {
@@ -411,29 +442,16 @@ const sections = computed(() =>
   [
     { title: 'Related Products', products: product.value?.relatedProducts || [] },
     { title: 'Customers Also Bought', products: product.value?.crossSells || [] },
-    { title: 'You May Also Like', products: product.value?.upSells || [] }
+    // Hidden by Catalog Config "Show You May Also Like" = off.
+    { title: 'You May Also Like', products: commerce.commerce.value.showYouMayAlsoLike === false ? [] : (product.value?.upSells || []) }
   ].filter((s) => s.products.length)
 )
 
-function shareUrl (network) {
-  const url = typeof window !== 'undefined' ? encodeURIComponent(window.location.href) : ''
-  const text = encodeURIComponent(product.value?.name || '')
-  switch (network) {
-    case 'facebook': return `https://www.facebook.com/sharer/sharer.php?u=${url}`
-    case 'twitter': return `https://twitter.com/intent/tweet?url=${url}&text=${text}`
-    case 'pinterest': return `https://pinterest.com/pin/create/button/?url=${url}&description=${text}`
-    default: return '#'
-  }
-}
+const { branding } = useStorefront()
 
-async function copyLink () {
-  try {
-    await navigator.clipboard.writeText(window.location.href)
-    notify.success('Link copied')
-  } catch (e) {
-    notify.info(window.location.href)
-  }
-}
+// Shared page = this product's address without query/hash; title = "Product | Store" (as the PHP site).
+const shareLink = computed(() => (typeof window !== 'undefined' && product.value ? window.location.origin + window.location.pathname : ''))
+const shareTitle = computed(() => [product.value?.name, branding.value?.brandName].filter(Boolean).join(' | '))
 
 // schema.org JSON-LD is best-effort: a failure only drops the structured data, never the page.
 async function loadSchema (productId) {
@@ -471,6 +489,7 @@ async function load () {
   quantity.value = 1
   tab.value = 'description'
   reviewSummary.value = null
+  notifyRequested.value = false
   try {
     product.value = await fetchProduct(route.params.idOrSlug)
     quantity.value = minQty.value
@@ -484,6 +503,8 @@ async function load () {
   } finally {
     loading.value = false
   }
+  await nextTick()
+  await resumeNotify()
 }
 
 // Mandatory custom-input attributes must be filled in first; the selector surfaces the errors.
@@ -549,6 +570,45 @@ async function onBuyNow () {
   }
 }
 
+// "Notify Me" (PHP parity): a guest signs in first and is signed up on the way back, via ?notify=<variant id or 1>.
+const requestingNotify = ref(false)
+const notifyRequested = ref(false)
+watch(variantId, () => { notifyRequested.value = false })
+
+async function onNotifyMe () {
+  if (!product.value || requestingNotify.value) return
+  if (!authStore.isAuthenticated) return goToLoginForNotify()
+  requestingNotify.value = true
+  try {
+    await stockNotificationApi.request({ productId: product.value.id, productVariantId: variantId.value || null })
+    notifyRequested.value = true
+    notify.success('You will be notified once this item is back in stock')
+  } catch (err) {
+    if (err?.response?.status === 401) goToLoginForNotify()
+    else notify.error(getApiErrorMessage(err))
+  } finally {
+    requestingNotify.value = false
+  }
+}
+
+function goToLoginForNotify () {
+  const back = router.resolve({ path: route.path, query: { ...route.query, notify: variantId.value || '1' } })
+  router.push({ name: 'shop-login', query: { redirect: back.fullPath } })
+}
+
+async function resumeNotify () {
+  const wanted = route.query.notify
+  if (!wanted || !product.value) return
+  const { notify: _done, ...query } = route.query
+  await router.replace({ path: route.path, query })
+  if (!authStore.isAuthenticated) return
+  if (wanted !== '1') {
+    variantId.value = wanted
+    await nextTick()
+  }
+  if (isOutOfStock.value) await onNotifyMe()
+}
+
 async function onAddToWishlist () {
   if (!product.value) return
   addingToWishlist.value = true
@@ -578,6 +638,12 @@ onMounted(load)
 <style scoped lang="scss">
 .storefront-rich-text {
   :deep(img) { max-width: 100%; height: auto; }
+}
+.sf-notify {
+  border: 1px solid var(--sf-border);
+  border-radius: var(--sf-radius);
+  padding: 20px;
+  line-height: 1.7;
 }
 .sf-qty {
   border: 1px solid var(--sf-border);

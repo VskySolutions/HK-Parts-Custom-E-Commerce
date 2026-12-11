@@ -4,6 +4,7 @@
       :title="gc ? gc.code : 'Gift Certificate'"
       :breadcrumbs="[
         { label: 'Home', icon: 'o_home', to: '/dashboard' },
+        { label: 'Promotions', to: { name: 'admin-promotions' } },
         { label: 'Gift Certificates', to: { name: 'gift-certificates' } },
         { label: gc ? gc.code : 'Certificate' }
       ]"

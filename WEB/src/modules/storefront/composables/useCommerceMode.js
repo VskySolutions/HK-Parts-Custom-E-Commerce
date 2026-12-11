@@ -18,7 +18,10 @@ const DEFAULTS = Object.freeze({
   showPrices: true,
   collectAddress: true,
   inquiryButtonLabel: 'Request a Quote',
-  submitNote: null
+  submitNote: null,
+  useInventory: true,
+  allowBackorders: false,
+  showYouMayAlsoLike: true
 })
 
 const config = ref({ ...DEFAULTS })
@@ -70,6 +73,18 @@ export function useCommerceMode () {
     // Whether this product checks out as an inquiry: tenant-wide, or flagged on the product itself.
     isInquiryProduct (product) {
       return config.value.isInquiryOnly === true || !!(product && product.isInquiryOnly)
+    },
+
+    // Whether the cart would refuse this product for stock (same rule as the API's CartStockGuard), so the
+    // buy buttons are hidden. `stock` defaults to the product's total; pass a variant's own figure.
+    // A product whose stock isn't known is never treated as out of stock.
+    isOutOfStock (product, stock = product?.stockQuantity) {
+      if (!product || config.value.useInventory === false) return false
+      if (product.productType === 'GiftCard' || this.isInquiryProduct(product)) return false
+      if (product.allowBackorder) return false
+      if (product.markedOutOfStock) return true
+      if (config.value.allowBackorders === true) return false
+      return typeof stock === 'number' && stock <= 0
     }
   }
 }
