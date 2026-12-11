@@ -6,7 +6,7 @@
         <div class="cms-media-card__day">{{ date.day }}</div>
       </div>
       <img v-if="thumb" :src="thumb" :alt="entry.imageAlt || entry.name">
-      <div v-else class="cms-media-card__icon"><q-icon :name="entry.documentUrl && !entry.url ? 'o_cloud_download' : 'o_article'" size="48px" /></div>
+      <div v-else class="cms-media-card__icon"><q-icon :name="entry.documentUrl && !entry.url ? 'o_cloud_download' : 'o_article'" size="320px" /></div>
     </component>
     <q-card-section class="col">
       <h4 class="cms-media-card__title">

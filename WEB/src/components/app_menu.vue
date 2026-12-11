@@ -100,17 +100,17 @@ const sections = [
     ]
   },
   {
-    header: 'Store Management',
+    // PHP admin "Layout" menu. Component items (Media, Features, Testimonials …) are spliced in
+    // between CTAs and Widgets from the active components — see layoutItems().
+    header: 'Layout',
+    dynamic: 'layout',
     items: [
-      { label: 'Stores', icon: 'o_store', to: '/stores', permissions: [Permissions.StoresRead] },
-      { label: 'Inventory', icon: 'o_warehouse', to: '/catalog/inventory', permissions: [Permissions.CatalogRead] },
-      { label: 'Shipping', icon: 'o_local_shipping', to: '/shipping', permissions: [Permissions.StoresRead] },
-      { label: 'FFL Dealers', icon: 'o_verified_user', to: '/shipping/ffl-dealers', permissions: [Permissions.StoresRead] },
-      { label: 'Tax', icon: 'o_receipt', to: '/tax', permissions: [Permissions.SettingsRead] },
-      { label: 'Orders', icon: 'o_receipt_long', to: '/orders', permissions: [Permissions.OrdersRead] },
-      { label: 'Returns', icon: 'o_assignment_return', to: '/returns', permissions: [Permissions.OrdersRead] },
-      { label: 'Inquiries', icon: 'o_contact_support', to: '/inquiries', permissions: [Permissions.InquiriesRead] },
-      { label: 'Subscriptions', icon: 'o_autorenew', to: '/subscriptions', permissions: [Permissions.OrdersRead] },
+      { label: 'Blocks', icon: 'o_grid_view', to: '/layout/blocks', permissions: [Permissions.CmsRead] },
+      { label: 'Marketing Panels', icon: 'o_crop_free', to: '/layout/marketing-panels', permissions: [Permissions.CmsRead] },
+      { label: 'CTAs', icon: 'o_mouse', to: '/layout/ctas', permissions: [Permissions.CmsRead] },
+      { label: 'Widgets', icon: 'o_speed', to: '/layout/widgets', permissions: [Permissions.CmsRead] },
+      { label: 'Overlay Manager', icon: 'o_web_asset', to: '/layout/overlays', permissions: [Permissions.CmsRead] },
+      { label: 'Manage Components', icon: 'o_build', to: '/layout/components', permissions: [Permissions.CmsWrite] }
     ]
   },
   {
@@ -128,6 +128,55 @@ const sections = [
       { label: 'Promotions', icon: 'o_local_offer', to: '/promotions', permissions: [Permissions.CatalogRead] },
       { label: 'Reviews', icon: 'o_reviews', to: '/catalog/reviews', permissions: [Permissions.CatalogRead] },
       { label: 'Loyalty Points', icon: 'o_loyalty', to: '/loyalty', permissions: [Permissions.CatalogRead] }
+    ]
+  },
+    {
+    header: 'Customer Management',
+    items: [
+      { label: 'Active Customers', icon: 'o_people', to: '/customers', permissions: [Permissions.UsersRead] },
+      { label: 'Customer Groups', icon: 'o_sell', to: '/customer-groups', permissions: [Permissions.UsersRead] },
+      { label: 'Guest Customers', icon: 'o_person_outline', to: '/guest-customers', permissions: [Permissions.UsersRead] },
+      { label: 'Blocklisted Customers', icon: 'o_block', to: '/customer-blacklist', permissions: [Permissions.UsersRead] },
+      { label: 'Tax Exemptions', icon: 'o_verified', to: '/tax-exemption-requests', permissions: [Permissions.UsersRead] },
+      { label: 'Contact Us Enquiries', icon: 'o_verified', to: '/contact-us-enquiries', permissions: [Permissions.UsersRead] }
+    ]
+  },
+    {
+    header: 'Communication',
+    items: [
+      { label: 'Email Templates', icon: 'o_mail', to: '/email-templates', permissions: [Permissions.EmailTemplatesRead] },
+      { label: 'Email Log', icon: 'o_history', to: '/email-log', permissions: [Permissions.EmailLogRead] }
+    ]
+  },
+  {
+    // PHP admin "Referral" menu (edreamz/referral).
+    header: 'Referral',
+    items: [
+      { label: 'Programs', icon: 'o_rocket_launch', to: '/referral/programs', permissions: [Permissions.ReferralsRead] }
+    ]
+  },
+  {
+    // PHP admin "Tools" menu.
+    header: 'Tools',
+    items: [
+      { label: 'System Information', icon: 'o_info', to: '/tools/system-info', permissions: [Permissions.SettingsRead] },
+      { label: 'Spam Filter', icon: 'o_gpp_maybe', to: '/tools/spam-filter', permissions: [Permissions.SettingsRead] },
+      { label: 'Data Pump', icon: 'o_local_fire_department', to: '/tools/data-pump', permissions: [Permissions.CatalogRead] },
+      { label: 'Manage Cache', icon: 'o_bolt', to: '/tools/cache', permissions: [Permissions.SettingsRead] }
+    ]
+  },
+  {
+    header: 'Store Management',
+    items: [
+      { label: 'Stores', icon: 'o_store', to: '/stores', permissions: [Permissions.StoresRead] },
+      { label: 'Inventory', icon: 'o_warehouse', to: '/catalog/inventory', permissions: [Permissions.CatalogRead] },
+      { label: 'Shipping', icon: 'o_local_shipping', to: '/shipping', permissions: [Permissions.StoresRead] },
+      { label: 'FFL Dealers', icon: 'o_verified_user', to: '/shipping/ffl-dealers', permissions: [Permissions.StoresRead] },
+      { label: 'Tax', icon: 'o_receipt', to: '/tax', permissions: [Permissions.SettingsRead] },
+      { label: 'Orders', icon: 'o_receipt_long', to: '/orders', permissions: [Permissions.OrdersRead] },
+      { label: 'Returns', icon: 'o_assignment_return', to: '/returns', permissions: [Permissions.OrdersRead] },
+      { label: 'Inquiries', icon: 'o_contact_support', to: '/inquiries', permissions: [Permissions.InquiriesRead] },
+      { label: 'Subscriptions', icon: 'o_autorenew', to: '/subscriptions', permissions: [Permissions.OrdersRead] },
     ]
   },
   {
@@ -149,50 +198,11 @@ const sections = [
     ]
   },
   {
-    // PHP admin "Layout" menu. Component items (Media, Features, Testimonials …) are spliced in
-    // between CTAs and Widgets from the active components — see layoutItems().
-    header: 'Layout',
-    dynamic: 'layout',
-    items: [
-      { label: 'Blocks', icon: 'o_grid_view', to: '/layout/blocks', permissions: [Permissions.CmsRead] },
-      { label: 'Marketing Panels', icon: 'o_crop_free', to: '/layout/marketing-panels', permissions: [Permissions.CmsRead] },
-      { label: 'CTAs', icon: 'o_mouse', to: '/layout/ctas', permissions: [Permissions.CmsRead] },
-      { label: 'Widgets', icon: 'o_speed', to: '/layout/widgets', permissions: [Permissions.CmsRead] },
-      { label: 'Overlay Manager', icon: 'o_web_asset', to: '/layout/overlays', permissions: [Permissions.CmsRead] },
-      { label: 'Manage Components', icon: 'o_build', to: '/layout/components', permissions: [Permissions.CmsWrite] }
-    ]
-  },
-  {
-    // PHP admin "Referral" menu (edreamz/referral).
-    header: 'Referral',
-    items: [
-      { label: 'Programs', icon: 'o_rocket_launch', to: '/referral/programs', permissions: [Permissions.ReferralsRead] }
-    ]
-  },
-  {
-    header: 'Customer Management',
-    items: [
-      { label: 'Active Customers', icon: 'o_people', to: '/customers', permissions: [Permissions.UsersRead] },
-      { label: 'Customer Groups', icon: 'o_sell', to: '/customer-groups', permissions: [Permissions.UsersRead] },
-      { label: 'Guest Customers', icon: 'o_person_outline', to: '/guest-customers', permissions: [Permissions.UsersRead] },
-      { label: 'Blocklisted Customers', icon: 'o_block', to: '/customer-blacklist', permissions: [Permissions.UsersRead] },
-      { label: 'Tax Exemptions', icon: 'o_verified', to: '/tax-exemption-requests', permissions: [Permissions.UsersRead] },
-      { label: 'Contact Us Enquiries', icon: 'o_verified', to: '/contact-us-enquiries', permissions: [Permissions.UsersRead] }
-    ]
-  },
-  {
     header: 'Access Management',
     items: [
 
       { label: 'Users', icon: 'o_group', to: '/users', permissions: [Permissions.UsersRead] },
       { label: 'Roles', icon: 'o_admin_panel_settings', to: '/roles', permissions: [Permissions.RolesRead] }
-    ]
-  },
-  {
-    header: 'Communication',
-    items: [
-      { label: 'Email Templates', icon: 'o_mail', to: '/email-templates', permissions: [Permissions.EmailTemplatesRead] },
-      { label: 'Email Log', icon: 'o_history', to: '/email-log', permissions: [Permissions.EmailLogRead] }
     ]
   },
   {
@@ -222,16 +232,6 @@ const sections = [
       { label: 'Catalog Config', icon: 'o_menu_book', to: '/settings/catalog', permissions: [Permissions.SettingsRead] },
       { label: 'Update Inventory', icon: 'o_qr_code_scanner', to: '/inventory-scanner', permissions: [Permissions.CatalogRead] },
       { label: 'Customer Attributes', icon: 'o_badge', to: '/customer-attributes', permissions: [Permissions.UsersRead] }
-    ]
-  },
-  {
-    // PHP admin "Tools" menu.
-    header: 'Tools',
-    items: [
-      { label: 'System Information', icon: 'o_info', to: '/tools/system-info', permissions: [Permissions.SettingsRead] },
-      { label: 'Spam Filter', icon: 'o_gpp_maybe', to: '/tools/spam-filter', permissions: [Permissions.SettingsRead] },
-      { label: 'Data Pump', icon: 'o_local_fire_department', to: '/tools/data-pump', permissions: [Permissions.CatalogRead] },
-      { label: 'Manage Cache', icon: 'o_bolt', to: '/tools/cache', permissions: [Permissions.SettingsRead] }
     ]
   },
   // {

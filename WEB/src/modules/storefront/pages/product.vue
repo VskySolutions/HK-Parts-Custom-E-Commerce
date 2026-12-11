@@ -64,7 +64,7 @@
             </div>
 
             <div class="row items-center q-gutter-sm q-mb-md">
-              <q-badge :color="availability.color" :label="availability.label" class="q-py-xs q-px-sm" />
+              <q-badge :color="availability.color" :label="availability.label" class="q-pb-xs q-px-sm" />
               <span v-if="stockNote" class="text-caption row items-center" :class="stockNote.cls">
                 <q-icon name="o_inventory_2" size="14px" class="q-mr-xs" />{{ stockNote.text }}
               </span>
@@ -170,8 +170,9 @@
               <span class="text-caption text-grey-7">Share:</span>
               <q-btn round dense flat size="sm" icon="fab fa-facebook-f" type="a" :href="shareUrl('facebook')" target="_blank" />
               <q-btn round dense flat size="sm" icon="fab fa-x-twitter" type="a" :href="shareUrl('twitter')" target="_blank" />
-              <q-btn round dense flat size="sm" icon="fab fa-pinterest-p" type="a" :href="shareUrl('pinterest')" target="_blank" />
-              <q-btn round dense flat size="sm" icon="o_link" @click="copyLink" />
+              <q-btn round dense flat size="sm" icon="fa-brands fa-linkedin-in" type="a" :href="shareUrl('linkedin')" target="_blank" />
+              <q-btn round dense flat size="sm"  icon="fa-brands fa-reddit-alien" type="a" :href="shareUrl('reddit')" target="_blank" />
+              <!-- <q-btn round dense flat size="sm" icon="o_link" @click="copyLink" /> -->
             </div>
           </div>
         </div>
@@ -421,7 +422,8 @@ function shareUrl (network) {
   switch (network) {
     case 'facebook': return `https://www.facebook.com/sharer/sharer.php?u=${url}`
     case 'twitter': return `https://twitter.com/intent/tweet?url=${url}&text=${text}`
-    case 'pinterest': return `https://pinterest.com/pin/create/button/?url=${url}&description=${text}`
+    case 'linkedin': return `https://www.linkedin.com/sharing/share-offsite/?url=${url}`
+    case 'reddit': return `https://www.reddit.com/submit?url=${url}&title=${text}`
     default: return '#'
   }
 }
