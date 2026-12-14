@@ -249,7 +249,7 @@
             </div>
 
             <!-- List view -->
-            <div v-else class="q-gutter-md q-mt-sm">
+            <!-- <div v-else class="q-gutter-md q-mt-sm">
               <q-card v-for="p in displayItems" :key="p.id" flat bordered class="row no-wrap sf-list-row">
                 <router-link :to="productTo(p)" class="sf-list-row__media">
                   <div class="sf-card__badges"><ProductBadges :product="p" /></div>
@@ -270,6 +270,15 @@
                   <q-badge v-if="isOutOfStock(p)" label="Out of stock" class="q-pb-xs bg-24 text-white" />
                 </q-card-section>
               </q-card>
+            </div> -->
+            <!-- List view -->
+            <div v-else class="sf-list q-mt-sm">
+              <StorefrontProductCard
+                v-for="p in displayItems"
+                :key="p.id"
+                :product="p"
+                class="sf-card--list"
+              />
             </div>
 
             <!-- Bottom bar: item count + pager, same as the top bar but without Show / Sort By. -->

@@ -659,6 +659,7 @@
   padding: 3px 8px;
   border-radius: var(--sf-radius);
   line-height: 1.2;
+  border-radius: 999px;
 }
 .sf-badge--new { background: var(--sf-badge-new); }
 .sf-badge--sale { background: var(--sf-badge-sale); }
@@ -673,27 +674,147 @@
 .sf-stars .q-icon { font-size: 15px; }
 .sf-stars__count { color: var(--sf-muted); font-size: 12px; margin-left: 6px; }
 
+// // ============================================================================
+// // Product card (base — used by StorefrontProductCard)
+// // ============================================================================
+// .sf-card {
+//   position: relative;
+//   background: var(--sf-surface);
+//   border: 1px solid var(--sf-border);
+//   border-radius: var(--sf-radius);
+//   overflow: hidden;
+//   transition: box-shadow var(--sf-transition), border-color var(--sf-transition);
+//   display: flex;
+//   flex-direction: column;
+//   height: 100%;
+// }
+// .sf-card:hover { box-shadow: var(--sf-shadow-hover); border-color: transparent; z-index: 2; }
+
+// .sf-card__media {
+//   position: relative;
+//   aspect-ratio: 1 / 1;
+//   background: #fafafa;
+//   overflow: hidden;
+// }
+// .sf-card__img,
+// .sf-card__img-alt {
+//   position: absolute;
+//   inset: 0;
+//   width: 100%;
+//   height: 100%;
+//   object-fit: contain;
+//   transition: opacity var(--sf-transition);
+// }
+// .sf-card__img-alt { opacity: 0; }
+// .sf-card:hover .sf-card__img-alt { opacity: 1; }
+
+// // "Sale" in the left corner, the condition ("New") in the right one; clicks go through to the image link.
+// .sf-card__badges {
+//   position: absolute;
+//   top: 10px;
+//   left: 10px;
+//   right: 10px;
+//   display: flex;
+//   align-items: flex-start;
+//   gap: 5px;
+//   z-index: 3;
+//   pointer-events: none;
+// }
+// .sf-card__badges .sf-badge--condition { margin-left: auto; }
+
+// .sf-card__actions {
+//   position: absolute;
+//   top: 38px; // below the condition badge
+//   right: 10px;
+//   display: flex;
+//   flex-direction: column;
+//   gap: 6px;
+//   opacity: 0;
+//   transform: translateX(8px);
+//   transition: opacity var(--sf-transition), transform var(--sf-transition);
+//   z-index: 3;
+// }
+// .sf-card:hover .sf-card__actions { opacity: 1; transform: translateX(0); }
+// .sf-card__action-btn {
+//   width: 36px; height: 36px;
+//   background: #fff;
+//   border: 1px solid var(--sf-border);
+//   border-radius: 50%;
+//   display: flex; align-items: center; justify-content: center;
+//   color: var(--sf-heading);
+//   transition: background var(--sf-transition), color var(--sf-transition);
+// }
+// .sf-card__action-btn:hover { background: var(--sf-accent); color: #fff; border-color: var(--sf-accent); }
+
+// .sf-card__body { padding: 14px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
+// .sf-card__brand { font-size: 11px; text-transform: uppercase; letter-spacing: 0.4px; color: var(--sf-muted); }
+// .sf-card__title {
+//   font-size: 13.5px;
+//   font-weight: 500;
+//   color: var(--sf-heading);
+//   line-height: 1.35;
+//   text-decoration: none;
+//   display: -webkit-box;
+//   -webkit-line-clamp: 2;
+//   -webkit-box-orient: vertical;
+//   overflow: hidden;
+//   min-height: 2.7em;
+// }
+// .sf-card__title:hover { color: var(--sf-accent); }
+// .sf-card__price { display: flex; align-items: baseline; gap: 8px; margin-top: auto; }
+// .sf-card__price-now { font-size: 16px; font-weight: 700; color: var(--sf-price); }
+// .sf-card__price-old { font-size: 13px; color: var(--sf-price-old); text-decoration: line-through; }
+
+// /* MSRP + "log in or add to cart to see your price" for guests (PHP parity: .price.old.msrp + .login-msg). */
+// .sf-msrp { margin: 4px 0 2px; line-height: 1.25; }
+// .sf-msrp__was { font-size: 13px; font-weight: 600; color: var(--sf-price-old); text-decoration: line-through; }
+// .sf-msrp__msg { margin-top: 2px; font-size: 12px; font-weight: 700; color: #b0001d; text-transform: uppercase; letter-spacing: .02em; }
+// .sf-msrp--lg .sf-msrp__was { font-size: 18px; }
+// .sf-msrp--lg .sf-msrp__msg { font-size: 14px; }
+
+// .sf-card__cart {
+//   margin-top: 10px;
+//   opacity: 1;
+//   display: flex;
+//   flex-direction: column;
+//   gap: 8px;
+// }
+// @media (min-width: 1024px) {
+//   // Porto pattern: Add-to-Cart reveals on hover on desktop, always visible on mobile.
+//   .sf-card__cart { opacity: 0; transform: translateY(6px); transition: opacity var(--sf-transition), transform var(--sf-transition); }
+//   .sf-card:hover .sf-card__cart { opacity: 1; transform: translateY(0); }
+// }
+
+// ##################################################################################################################################
 // ============================================================================
 // Product card (base — used by StorefrontProductCard)
 // ============================================================================
 .sf-card {
   position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto 1fr auto; // media / body / buy actions
+  height: 100%;
   background: var(--sf-surface);
   border: 1px solid var(--sf-border);
-  border-radius: var(--sf-radius);
+  border-radius: 14px;
   overflow: hidden;
   transition: box-shadow var(--sf-transition), border-color var(--sf-transition);
-  display: flex;
-  flex-direction: column;
-  height: 100%;
 }
-.sf-card:hover { box-shadow: var(--sf-shadow-hover); border-color: transparent; z-index: 2; }
+.sf-card:hover {
+  z-index: 2;
+  border-color: color-mix(in srgb, var(--sf-heading) 22%, transparent);
+  box-shadow: 0 10px 28px rgba(15, 23, 42, .10);
+}
 
+// ---- Media ----------------------------------------------------------------
 .sf-card__media {
+  grid-area: 1 / 1;
   position: relative;
   aspect-ratio: 1 / 1;
-  background: #fafafa;
   overflow: hidden;
+  background: #fff; // one background, so white and transparent photos match
+  border-bottom: 1px solid var(--sf-border);
 }
 .sf-card__img,
 .sf-card__img-alt {
@@ -701,68 +822,97 @@
   inset: 0;
   width: 100%;
   height: 100%;
+  padding: 20px;
   object-fit: contain;
   transition: opacity var(--sf-transition);
 }
 .sf-card__img-alt { opacity: 0; }
 .sf-card:hover .sf-card__img-alt { opacity: 1; }
+.sf-card:hover .sf-card__img:has(~ .sf-card__img-alt) { opacity: 0; } // stops the two photos overlapping
+// .sf-card--oos .sf-card__media a { display: block; position: absolute; inset: 0; filter: grayscale(1); opacity: .55; }
 
-// "Sale" in the left corner, the condition ("New") in the right one; clicks go through to the image link.
+// ---- Badges ---------------------------------------------------------------
 .sf-card__badges {
   position: absolute;
-  top: 10px;
-  left: 10px;
-  right: 10px;
+  top: 12px;
+  left: 12px;
+  right: 56px; // keeps clear of the icon rail
   display: flex;
-  align-items: flex-start;
-  gap: 5px;
+  flex-wrap: wrap;
+  gap: 6px;
   z-index: 3;
   pointer-events: none;
 }
-.sf-card__badges .sf-badge--condition { margin-left: auto; }
+.sf-card__badges .sf-badge {
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+}
 
+// ---- Icon rail ------------------------------------------------------------
 .sf-card__actions {
   position: absolute;
-  top: 38px; // below the condition badge
+  top: 10px;
   right: 10px;
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  opacity: 0;
-  transform: translateX(8px);
-  transition: opacity var(--sf-transition), transform var(--sf-transition);
+  gap: 8px;
   z-index: 3;
+  transition: opacity var(--sf-transition), transform var(--sf-transition);
 }
-.sf-card:hover .sf-card__actions { opacity: 1; transform: translateX(0); }
 .sf-card__action-btn {
-  width: 36px; height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  color: var(--sf-heading);
   background: #fff;
   border: 1px solid var(--sf-border);
-  border-radius: 50%;
-  display: flex; align-items: center; justify-content: center;
-  color: var(--sf-heading);
+  border-radius: 10px;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, .08);
+  cursor: pointer;
   transition: background var(--sf-transition), color var(--sf-transition);
 }
-.sf-card__action-btn:hover { background: var(--sf-accent); color: #fff; border-color: var(--sf-accent); }
+.sf-card__action-btn:hover,
+.sf-card__action-btn.is-active { color: #fff; background: var(--sf-heading); border-color: var(--sf-heading); }
 
-.sf-card__body { padding: 14px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
-.sf-card__brand { font-size: 11px; text-transform: uppercase; letter-spacing: 0.4px; color: var(--sf-muted); }
+// ---- Body -----------------------------------------------------------------
+.sf-card__body { grid-area: 2 / 1; display: flex; flex-direction: column; gap: 6px; padding: 14px 16px 16px; }
+.sf-card__brand { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--sf-muted); }
 .sf-card__title {
-  font-size: 13.5px;
-  font-weight: 500;
-  color: var(--sf-heading);
-  line-height: 1.35;
-  text-decoration: none;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
-  min-height: 2.7em;
+  min-height: 2.8em;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--sf-heading);
+  text-decoration: none;
 }
 .sf-card__title:hover { color: var(--sf-accent); }
-.sf-card__price { display: flex; align-items: baseline; gap: 8px; margin-top: auto; }
-.sf-card__price-now { font-size: 16px; font-weight: 700; color: var(--sf-price); }
+.sf-card__price { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px; row-gap: 4px; }
+.sf-card__price-now { font-size: 19px; font-weight: 700; letter-spacing: -.01em; color: var(--sf-price); }
 .sf-card__price-old { font-size: 13px; color: var(--sf-price-old); text-decoration: line-through; }
+.sf-card__save {
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #05603a;
+  background: #e7f8ef;
+}
+.sf-card__stock { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; color: #05603a; }
+.sf-card__stock::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: #12b76a; }
+.sf-card--oos .sf-card__stock { color: #b42318; }
+.sf-card--oos .sf-card__stock::before { background: #f04438; }
+.sf-card__restock { font-size: 12px; color: #b54708; }
 
 /* MSRP + "log in or add to cart to see your price" for guests (PHP parity: .price.old.msrp + .login-msg). */
 .sf-msrp { margin: 4px 0 2px; line-height: 1.25; }
@@ -771,18 +921,59 @@
 .sf-msrp--lg .sf-msrp__was { font-size: 18px; }
 .sf-msrp--lg .sf-msrp__msg { font-size: 14px; }
 
-.sf-card__cart {
-  margin-top: 10px;
-  opacity: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+// ---- Buy actions ----------------------------------------------------------
+// Default (touch and small screens): in the flow, always visible.
+.sf-card__cart { grid-area: 3 / 1; display: flex; flex-wrap: wrap; gap: 8px; padding: 0 16px 16px; }
+.sf-card__cart .sf-btn {
+  flex: 1 1 120px; // side by side when there is room, stacked when not
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 10px;
+  border-radius: 9px;
+  font-size: 12px;
+  font-weight: 600;
 }
-@media (min-width: 1024px) {
-  // Porto pattern: Add-to-Cart reveals on hover on desktop, always visible on mobile.
-  .sf-card__cart { opacity: 0; transform: translateY(6px); transition: opacity var(--sf-transition), transform var(--sf-transition); }
-  .sf-card:hover .sf-card__cart { opacity: 1; transform: translateY(0); }
+// .sf-card__cart .sf-btn--dark { color: var(--sf-heading); background: #fff; border: 1px solid var(--sf-heading); }
+// .sf-card__cart .sf-btn--dark:hover { color: #fff; background: var(--sf-heading); }
+.sf-card__cart--empty {
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  font-size: 12px;
+  color: var(--sf-muted);
 }
+
+// Desktop with a mouse: buttons share the image cell, so no blank space is reserved.
+@media (hover: hover) and (min-width: 1024px) {
+  .sf-card__cart {
+    grid-area: 1 / 1;
+    align-self: end;
+    position: relative;
+    z-index: 3;
+    padding: 12px;
+    background: rgba(255, 255, 255, .94);
+    border-top: 1px solid var(--sf-border);
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(8px);
+    transition: opacity var(--sf-transition), transform var(--sf-transition);
+  }
+  .sf-card__cart--empty { display: none; }
+  .sf-card__actions { opacity: 0; pointer-events: none; transform: translateX(8px); }
+
+  // :focus-visible keeps everything reachable by keyboard
+  .sf-card:hover,
+  .sf-card:has(:focus-visible) {
+    .sf-card__cart,
+    .sf-card__actions { opacity: 1; pointer-events: auto; transform: none; }
+  }
+  .sf-card__actions:has(.is-active) { opacity: 1; pointer-events: auto; transform: none; }
+}
+//#############################################################################################################
+
 
 // ============================================================================
 // Breadcrumb (doubles as the page heading on listing/detail pages)
@@ -1000,3 +1191,221 @@
 // Product page Specifications tab (PHP "pc-atr" rows: bold name, value).
 .sf-specs { font-size: 14px; line-height: 1.8; }
 .sf-specs__row b { font-weight: 700; color: var(--sf-heading); }
+
+// View Product Card Details.
+.sf-quick-view.q-card { // two classes, to beat Quasar's overflow: auto on dialog content
+  display: flex;
+  flex-direction: column;
+  flex-wrap: nowrap;
+  width: 900px;
+  max-width: 95vw;
+  max-height: 90vh;
+  max-height: 90dvh; // allows for mobile browser bars
+  overflow: hidden;
+}
+.sf-quick-view__header,
+.sf-quick-view__footer { flex: 0 0 auto; background: #fff; }
+.sf-quick-view__header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 12px 12px 24px;
+  border-bottom: 1px solid rgba(0, 0, 0, .1);
+}
+.sf-quick-view__title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.35;
+  letter-spacing: normal;
+  overflow-wrap: anywhere;
+}
+.sf-quick-view__body {
+  flex: 1 1 auto;
+  min-height: 0; // lets this area shrink and scroll
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: #f5f5f5;
+}
+.sf-quick-view__footer { padding: 12px 24px; border-top: 1px solid rgba(0, 0, 0, .1); }
+.sf-quick-view__media {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  min-height: 220px;
+  background: #fff;
+  img { max-width: 100%; max-height: 420px; object-fit: contain; }
+}
+// Side by side: the photo stays in view while the details scroll.
+@media (min-width: 600px) {
+  .sf-quick-view__media { position: sticky; top: 0; align-self: flex-start; }
+  .sf-quick-view__body { background: linear-gradient(to right, #fff 50%, #f5f5f5 50%); } // white photo column, full height
+}
+.sf-quick-view__info { background: #f5f5f5; overflow-wrap: anywhere; }
+.sf-quick-view__html :deep(img) { max-width: 100%; height: auto; }
+
+// ============================================================================
+// List view: the same card laid out sideways. Paste below the product card styles.
+// ============================================================================
+.sf-list { display: flex; flex-direction: column; gap: 16px; }
+
+.sf-card.sf-card--list {
+  grid-template-columns: 220px minmax(0, 1fr) 210px; // photo / details / buttons
+  grid-template-rows: auto;
+  height: auto;
+
+  .sf-card__media {
+    grid-area: 1 / 1;
+    align-self: center;
+    border-bottom: 0;
+  }
+  .sf-card__body {
+    grid-area: 1 / 2;
+    justify-content: center;
+    gap: 8px;
+    padding: 20px 24px;
+    border-left: 1px solid var(--sf-border);
+  }
+  .sf-card__title { min-height: 0; font-size: 16px; }
+  .sf-card__price { column-gap: 10px; }
+
+  // Always visible here, since the buttons cover nothing
+  .sf-card__cart {
+    grid-area: 1 / 3;
+    align-self: stretch;
+    position: static;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    justify-content: center;
+    padding: 16px;
+    background: transparent;
+    border-top: 0;
+    border-left: 1px solid var(--sf-border);
+    opacity: 1;
+    pointer-events: auto;
+    transform: none;
+
+    .sf-btn { flex: 0 0 auto; width: 100%; }
+  }
+  .sf-card__cart--empty { display: flex; } // keeps the third column for sold-out items
+}
+
+// Narrow screens: buttons drop below the photo and details
+@media (max-width: 699px) {
+  .sf-card.sf-card--list {
+    grid-template-columns: 130px minmax(0, 1fr);
+    grid-template-rows: auto auto;
+
+    .sf-card__body { padding: 12px; }
+    // Small photo: badges on top, icons in a row underneath
+    .sf-card__media { align-self: stretch; aspect-ratio: auto; min-height: 150px; }
+    .sf-card__badges { top: 8px; left: 8px; right: 8px; }
+    .sf-card__actions { top: auto; bottom: 8px; right: 8px; flex-direction: row; gap: 6px; }
+    .sf-card__action-btn { width: 32px; height: 32px; }
+    .sf-card__img,
+    .sf-card__img-alt,
+    .sf-card__media div.sf-card__img { padding: 36px 8px 44px; }
+    .sf-card__cart {
+      grid-area: 2 / 1 / 3 / 3;
+      flex-direction: row;
+      flex-wrap: wrap;
+      padding: 12px;
+      border-left: 0;
+      border-top: 1px solid var(--sf-border);
+
+      .sf-btn { flex: 1 1 120px; width: auto; }
+    }
+  }
+}
+
+// ============================================================================
+// Product Tool Bar SCSS - 
+// ============================================================================
+.sf-listbar {
+  container-type: inline-size; // responds to its own width, so a filter sidebar is handled too
+  width: 100%;
+  margin-bottom: 20px;
+  background: var(--sf-surface, #fff);
+  border: 1px solid var(--sf-border, #e5e7eb);
+  border-radius: 14px;
+}
+.sf-listbar__inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  padding: 12px 16px;
+}
+.sf-listbar__left,
+.sf-listbar__right,
+.sf-listbar__pager,
+.sf-listbar__field { display: flex; align-items: center; }
+.sf-listbar__left { gap: 16px; }
+.sf-listbar__right { gap: 16px; }
+.sf-listbar__pager { gap: 8px; }
+.sf-listbar__field { gap: 8px; }
+
+.sf-listbar__count { font-size: 14px; font-weight: 600; color: var(--sf-heading, #111827); }
+.sf-listbar__pageof { min-width: 48px; text-align: center; font-size: 13px; font-weight: 600; color: var(--sf-heading, #111827); }
+.sf-listbar__muted,
+.sf-listbar__label { font-weight: 500; color: var(--sf-muted, #6b7280); }
+.sf-listbar__label { font-size: 13px; white-space: nowrap; }
+
+.sf-listbar__arrow {
+  width: 36px;
+  height: 36px;
+  min-height: 36px;
+  color: var(--sf-heading, #111827);
+  background: #fff;
+  border: 1px solid var(--sf-border, #e5e7eb);
+  border-radius: 10px;
+}
+
+// View switcher passed in through the "extra" slot
+.sf-listbar__extra {
+  display: flex;
+  padding: 3px;
+  border: 1px solid var(--sf-border, #e5e7eb);
+  border-radius: 10px;
+
+  :deep(.q-btn-group) { box-shadow: none; }
+  :deep(.q-btn) {
+    min-width: 32px;
+    min-height: 32px;
+    padding: 0 6px;
+    border-radius: 8px;
+  }
+}
+
+.sf-listbar__select {
+  width: 84px;
+
+  :deep(.q-field__control) { background: #fff; border-radius: 10px; }
+  :deep(.q-field__control::before) { border-color: var(--sf-border, #e5e7eb); }
+  :deep(.q-field__native) { flex-wrap: nowrap; white-space: nowrap; overflow: hidden; font-size: 13px; font-weight: 500; }
+}
+.sf-listbar__select--sort { width: 190px; }
+
+.sf-listbar--pager .sf-listbar__inner { justify-content: center; }
+
+// Tablet: controls move to their own row
+@container (max-width: 800px) {
+  .sf-listbar__left { width: 100%; justify-content: space-between; }
+  .sf-listbar__right { width: 100%; justify-content: flex-end; }
+  .sf-listbar__extra { margin-right: auto; }
+  .sf-listbar--pager .sf-listbar__left { width: auto; }
+}
+
+// Phone: one compact control row, sort takes the remaining space
+@container (max-width: 520px) {
+  .sf-listbar__inner { padding: 10px; }
+  .sf-listbar__right { gap: 8px; }
+  .sf-listbar__label { display: none; }
+  .sf-listbar__select { width: 72px; }
+  .sf-listbar__field--sort { flex: 1; min-width: 0; }
+  .sf-listbar__select--sort { width: 100%; }
+}
