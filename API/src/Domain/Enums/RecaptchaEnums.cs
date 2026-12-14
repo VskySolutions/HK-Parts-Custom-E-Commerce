@@ -28,5 +28,8 @@ public enum RecaptchaFormType
     QaSubmit = 7,
 
     /// <summary>The storefront inquiry (quote-request) form — a guest-facing lead form, so spam-prone.</summary>
-    Inquiry = 8
+    Inquiry = 8,
+
+    /// <summary>Visitor comments on Layout component entries (Media Center articles; PHP NoCaptcha on the comment form).</summary>
+    Comment = 9
 }

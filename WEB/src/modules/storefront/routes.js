@@ -76,6 +76,19 @@ export default [
         meta: { title: 'Cart' },
         component: () => import('modules/storefront/pages/cart.vue')
       },
+      // Followup Emails links (signed tokens): the abandoned-cart email's cart link and the review-request page.
+      {
+        path: 'shop/cart/restore',
+        name: 'shop-cart-restore',
+        meta: { title: 'Your cart' },
+        component: () => import('modules/storefront/pages/cart-restore.vue')
+      },
+      {
+        path: 'shop/review-order',
+        name: 'shop-review-order',
+        meta: { title: 'Review your purchase' },
+        component: () => import('modules/storefront/pages/review-order.vue')
+      },
       {
         path: 'shop/wishlist',
         name: 'shop-wishlist',

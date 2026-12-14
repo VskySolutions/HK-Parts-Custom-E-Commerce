@@ -186,6 +186,7 @@ const sections = [
     icon: 'o_mail',
     items: [
       { label: 'Email Templates', icon: 'o_mail', to: '/email-templates', permissions: [Permissions.EmailTemplatesRead] },
+      { label: 'Followup Emails', icon: 'o_schedule_send', to: '/followup-emails', permissions: [Permissions.EmailTemplatesRead] },
       { label: 'Email Log', icon: 'o_history', to: '/email-log', permissions: [Permissions.EmailLogRead] }
     ]
   },
@@ -271,6 +272,7 @@ const sections = [
       { label: 'Currencies', icon: 'o_payments', to: '/currencies', permissions: [Permissions.CurrenciesRead] },
       { label: 'Commerce Mode', icon: 'o_storefront', to: '/settings/commerce', permissions: [Permissions.SettingsRead] },
       { label: 'Checkout Settings', icon: 'o_shopping_cart_checkout', to: '/settings/checkout', permissions: [Permissions.SettingsRead] },
+      { label: 'Global Settings', icon: 'o_public', to: '/settings/global', permissions: [Permissions.SettingsRead] },
       { label: 'System Settings', icon: 'o_settings_suggest', to: '/settings/system', permissions: [Permissions.SettingsRead] },
       { label: 'Security', icon: 'o_shield', to: '/settings/security', permissions: [Permissions.SettingsRead] },
       { label: 'Country Settings', icon: 'o_public', to: '/orders/country-settings', permissions: [Permissions.OrdersRead] },

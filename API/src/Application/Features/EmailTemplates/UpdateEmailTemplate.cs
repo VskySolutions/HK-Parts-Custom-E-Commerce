@@ -13,7 +13,9 @@ public record UpdateEmailTemplateCommand(
     string SubjectLine,
     string HtmlBody,
     string? PlainTextBody,
-    string? Description) : IRequest<EmailTemplateDto>;
+    string? Description,
+    string? FromName = null,
+    string? FromEmail = null) : IRequest<EmailTemplateDto>;
 
 public class UpdateEmailTemplateCommandValidator : AbstractValidator<UpdateEmailTemplateCommand>
 {
@@ -31,6 +33,8 @@ public class UpdateEmailTemplateCommandValidator : AbstractValidator<UpdateEmail
         RuleFor(x => x.PlainTextBody)
             .Must(v => FindMalformedToken(v) is null)
             .WithMessage((_, v) => $"Malformed placeholder: '{FindMalformedToken(v)}'");
+        RuleFor(x => x.FromName).MaximumLength(200);
+        RuleFor(x => x.FromEmail).MaximumLength(255).EmailAddress().When(x => !string.IsNullOrWhiteSpace(x.FromEmail));
     }
 
     /// <summary>
@@ -100,6 +104,9 @@ public class UpdateEmailTemplateCommandHandler : IRequestHandler<UpdateEmailTemp
         template.HtmlBody = request.HtmlBody;
         template.PlainTextBody = request.PlainTextBody;
         template.Description = request.Description;
+        // PHP Manage Email sender: display name + reply-to address (the From address stays the SMTP account's).
+        template.FromName = string.IsNullOrWhiteSpace(request.FromName) ? null : request.FromName.Trim();
+        template.FromEmail = string.IsNullOrWhiteSpace(request.FromEmail) ? null : request.FromEmail.Trim();
 
         await _db.SaveChangesAsync(cancellationToken);
         return EmailTemplateDto.From(template);

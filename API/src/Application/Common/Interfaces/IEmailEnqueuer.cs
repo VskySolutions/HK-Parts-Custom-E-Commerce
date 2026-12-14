@@ -24,8 +24,8 @@ public interface IEmailEnqueuer
         CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Queues an email with optional CC / Reply-To and a related entity id. The From address is always the
-    /// configured SMTP account. Implementations that predate CC support fall back to the plain overload.
+    /// Queues an email with optional CC / BCC / Reply-To, a sender display name and a related entity id. The From
+    /// address is always the configured SMTP account. Implementations that predate CC support fall back to the plain overload.
     /// </summary>
     Task EnqueueAsync(EmailEnvelope envelope, CancellationToken cancellationToken = default) =>
         EnqueueAsync(envelope.TemplateKey, envelope.RecipientEmail, envelope.RecipientName, envelope.Subject,
@@ -43,4 +43,6 @@ public sealed record EmailEnvelope(
     bool IsHtml = true,
     string? CcEmail = null,
     string? ReplyToEmail = null,
-    Guid? RelatedEntityId = null);
+    Guid? RelatedEntityId = null,
+    string? FromName = null,
+    string? BccEmail = null);

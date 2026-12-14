@@ -119,11 +119,12 @@ const formFlags = [
   { key: 'newsletter', label: 'Newsletter signup', planned: true },
   { key: 'reviewSubmit', label: 'Product review', planned: true },
   { key: 'qaSubmit', label: 'Q&A submission', planned: true },
-  { key: 'inquiry', label: 'Inquiry form' }
+  { key: 'inquiry', label: 'Inquiry form' },
+  { key: 'comment', label: 'Media Center comments' }
 ]
 
 function emptyForms () {
-  return { register: false, login: false, passwordReset: false, guestCheckout: false, contact: false, newsletter: false, reviewSubmit: false, qaSubmit: false, inquiry: false }
+  return { register: false, login: false, passwordReset: false, guestCheckout: false, contact: false, newsletter: false, reviewSubmit: false, qaSubmit: false, inquiry: false, comment: false }
 }
 
 const form = reactive({ siteKey: '', secretKey: '', version: 'V3', scoreThreshold: 0.5, failBehaviour: 'FailOpen', perFormSettings: emptyForms() })

@@ -71,6 +71,15 @@ export function useCart () {
   // load fired from layout/drawer mounts without a catch, so a failure (e.g. API unreachable) is logged
   // and leaves the cart empty instead of surfacing as an unhandled rejection; loaded stays false so the
   // next call retries. Pages that need the error use refresh() directly.
+  // Followup Emails cart link: continue with the guest cart the email was about (its session id) on this browser.
+  async function adoptSession (id) {
+    if (!id) return
+    try { localStorage.setItem(SESSION_KEY, id) } catch (e) { /* in-memory only */ }
+    sessionId.value = id
+    loaded.value = false
+    await refresh()
+  }
+
   async function ensureLoaded () {
     if (!loaded.value && !loading.value) {
       try {
@@ -142,6 +151,7 @@ export function useCart () {
     applyGiftCertificate,
     removeGiftCertificate,
     ensureLoaded,
+    adoptSession,
     addItem,
     updateItem,
     removeItem,

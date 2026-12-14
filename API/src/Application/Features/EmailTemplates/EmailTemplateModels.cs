@@ -40,6 +40,8 @@ public class EmailTemplateDto
     public bool Enabled { get; set; }
     public bool IsCritical { get; set; }
     public string? Description { get; set; }
+    public string? FromName { get; set; }
+    public string? FromEmail { get; set; }
 
     public static EmailTemplateDto From(EmailTemplate t) => new()
     {
@@ -52,6 +54,8 @@ public class EmailTemplateDto
         Enabled = t.Enabled,
         IsCritical = t.IsCritical,
         Description = t.Description,
+        FromName = t.FromName,
+        FromEmail = t.FromEmail,
     };
 }
 

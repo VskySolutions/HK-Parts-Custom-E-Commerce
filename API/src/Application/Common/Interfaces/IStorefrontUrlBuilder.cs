@@ -20,4 +20,7 @@ public interface IStorefrontUrlBuilder
 
     /// <summary>The public product page, by slug (or id when the product has no slug).</summary>
     string ProductUrl(string idOrSlug);
+
+    /// <summary>Any storefront page by its path (e.g. "/shop/cart/restore?token=…"). Fakes may return the path as is.</summary>
+    string PageUrl(string path) => path;
 }

@@ -121,6 +121,11 @@ public class CMSComponentCategoryConfiguration : IEntityTypeConfiguration<CMSCom
         b.HasKey(x => x.Id);
         b.Property(x => x.Name).HasMaxLength(200).IsRequired();
         b.Property(x => x.Slug).HasMaxLength(200);
+        b.Property(x => x.CssClass).HasMaxLength(200);
+        b.Property(x => x.ImageAlt).HasMaxLength(300);
+        b.Property(x => x.Image2Alt).HasMaxLength(300);
+        LayoutConfig.MediaRef(b, x => x.ImageMedia, x => x.ImageMediaId);
+        LayoutConfig.MediaRef(b, x => x.Image2Media, x => x.Image2MediaId);
         b.HasOne(x => x.Component).WithMany(c => c.Categories).HasForeignKey(x => x.ComponentId).OnDelete(DeleteBehavior.Cascade);
         b.HasIndex(x => new { x.ComponentId, x.DisplayOrder });
         b.HasQueryFilter(x => !x.Deleted);

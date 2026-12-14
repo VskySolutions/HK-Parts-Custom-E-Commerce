@@ -27,6 +27,14 @@ export default [
     component: () => import('modules/settings/pages/system-settings.vue')
   },
   {
+    // Global Settings (PHP Settings -> Global): default SEO, contact emails, scripts, GA, image size, robots, social.
+    path: 'settings/global',
+    name: 'settings-global',
+    meta: { title: 'Global Settings', permissions: ['Settings.Read'] },
+    props: { scope: 'global' },
+    component: () => import('modules/settings/pages/system-settings.vue')
+  },
+  {
     // Security (PHP /echo/firewall): admin two factor authentication + trusted IPs.
     path: 'settings/security',
     name: 'settings-security',

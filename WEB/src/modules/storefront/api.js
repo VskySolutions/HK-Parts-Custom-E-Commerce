@@ -413,3 +413,17 @@ export default {
   productImage,
   productRouteParam
 }
+
+// Followup Emails links (signed tokens, no sign-in): restore an abandoned cart, review the items of an order.
+export const followupLinkApi = {
+  restoreCart (token) {
+    return anonApi.post('/api/storefront/followup/cart-restore', { token }).then(unwrap)
+  },
+  reviewOrder (token) {
+    return anonApi.get('/api/storefront/followup/review', { params: { token } }).then(unwrap)
+  },
+  // payload: { token, displayName, reviews: [{ productId, rating, title, body }] }
+  submitReviews (payload) {
+    return anonApi.post('/api/storefront/followup/review', payload).then(unwrap)
+  }
+}

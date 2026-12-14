@@ -13,6 +13,7 @@
  */
 import axios from 'axios'
 import { getStoredToken } from 'src/services/storage'
+import { createImageMaxWidthInterceptor } from 'src/services/imageMaxWidth'
 
 const API_BASE_URL = process.env.API_BASE_URL || ''
 
@@ -69,6 +70,8 @@ function applyAuthContext (config) {
 
 // ---- Request interceptors (auth + customer instances) -----------------------
 http.interceptors.request.use(applyAuthContext)
+// Settings → Global → Max Image Width: scale images in the browser before admin uploads.
+http.interceptors.request.use(createImageMaxWidthInterceptor(http))
 http3.interceptors.request.use(applyAuthContext)
 
 export default ({ app }) => {

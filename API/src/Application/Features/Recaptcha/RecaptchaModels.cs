@@ -15,6 +15,7 @@ public class RecaptchaFormSettings
     public bool ReviewSubmit { get; set; }
     public bool QaSubmit { get; set; }
     public bool Inquiry { get; set; }
+    public bool Comment { get; set; }
 
     public static RecaptchaFormSettings From(RecaptchaConfig c) => new()
     {
@@ -27,6 +28,7 @@ public class RecaptchaFormSettings
         ReviewSubmit = c.ProtectReviewSubmit,
         QaSubmit = c.ProtectQaSubmit,
         Inquiry = c.ProtectInquiry,
+        Comment = c.ProtectComment,
     };
 }
 

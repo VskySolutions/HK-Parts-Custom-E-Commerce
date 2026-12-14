@@ -53,4 +53,14 @@ public class StorefrontConfigController : ApiControllerBase
     [HttpGet("authorizenet")]
     public async Task<ActionResult<PublicAuthorizeNetConfigDto>> AuthorizeNet()
         => Ok(await Mediator.Send(new GetPublicAuthorizeNetConfigQuery()));
+
+    /// <summary>Settings → Global for every page: title suffix, default meta, og:site_name, GA and head/footer scripts.</summary>
+    [HttpGet("global")]
+    public async Task<ActionResult<Application.Features.SystemSettings.PublicGlobalConfigDto>> Global(CancellationToken ct)
+        => Ok(await Mediator.Send(new Application.Features.SystemSettings.GetPublicGlobalConfigQuery(), ct));
+
+    /// <summary>Order confirmation tracking: "Order Confirmation Scripts" filled in + GA purchase data (orders placed in the last day).</summary>
+    [HttpGet("global/order-tracking/{orderId:guid}")]
+    public async Task<ActionResult<Application.Features.SystemSettings.OrderConfirmationTrackingDto>> OrderTracking(Guid orderId, CancellationToken ct)
+        => Ok(await Mediator.Send(new Application.Features.SystemSettings.GetOrderConfirmationTrackingQuery(orderId), ct));
 }

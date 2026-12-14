@@ -63,6 +63,7 @@ public class UpdateRecaptchaConfigCommandHandler : IRequestHandler<UpdateRecaptc
         config.ProtectReviewSubmit = forms.ReviewSubmit;
         config.ProtectQaSubmit = forms.QaSubmit;
         config.ProtectInquiry = forms.Inquiry;
+        config.ProtectComment = forms.Comment;
 
         // Only replace the secret when a new value is supplied; blank keeps the stored ciphertext.
         if (!string.IsNullOrWhiteSpace(request.SecretKey))

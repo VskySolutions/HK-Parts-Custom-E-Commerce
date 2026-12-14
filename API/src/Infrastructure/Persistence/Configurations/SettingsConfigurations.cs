@@ -46,6 +46,8 @@ public class SystemSettingConfiguration : IEntityTypeConfiguration<SystemSetting
         b.Property(x => x.Helper).HasMaxLength(500);
         b.Property(x => x.Type).HasMaxLength(20).IsRequired();
         b.Property(x => x.Size).HasMaxLength(10).IsRequired();
+        b.Property(x => x.Scope).HasMaxLength(20).IsRequired().HasDefaultValue(SystemSettingScopes.System);
+        b.HasIndex(x => x.Scope);
 
         b.HasOne<Store>().WithMany().HasForeignKey(x => x.StoreId).OnDelete(DeleteBehavior.Cascade);
 

@@ -128,13 +128,15 @@ public class DatabaseInitializer
     {
         var existing = await _db.SystemSettings.Where(s => s.StoreId == null).Select(s => s.Code).ToListAsync(ct);
         var have = new HashSet<string>(existing, StringComparer.OrdinalIgnoreCase);
-        var toAdd = SystemSettingCatalog.Build().Where(s => !have.Contains(s.Code)).ToList();
+        // Settings → System (PHP settings_system) and Settings → Global (PHP settings_global) definitions.
+        var toAdd = SystemSettingCatalog.Build().Concat(GlobalSettingCatalog.Build())
+            .Where(s => !have.Contains(s.Code)).ToList();
 
         if (toAdd.Count > 0)
         {
             await _db.SystemSettings.AddRangeAsync(toAdd, ct);
             await _db.SaveChangesAsync(ct);
-            _logger.LogInformation("Seeded {Count} built-in system settings.", toAdd.Count);
+            _logger.LogInformation("Seeded {Count} built-in system/global settings.", toAdd.Count);
         }
     }
 

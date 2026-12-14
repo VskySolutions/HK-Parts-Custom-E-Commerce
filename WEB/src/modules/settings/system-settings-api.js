@@ -8,35 +8,43 @@
  *   PUT    /api/admin/system-settings/:id               definition -> SystemSettingDto   (SuperAdmin)
  *   DELETE /api/admin/system-settings/:id                                                (SuperAdmin)
  *   POST   /api/admin/system-settings/copy-to-store/:storeId -> { added }               (SuperAdmin)
+ *
+ * Global Settings (PHP Settings -> Global) has the same endpoints under /api/admin/global-settings (no copy-to-store).
+ * Its rows may be `restricted` (read-only unless SuperAdmin) or `linkedTo` another page (social links, robots.txt).
  */
 import { api, unwrap } from 'services/api'
 
-const BASE = '/api/admin/system-settings'
 const scope = (storeId) => (storeId ? { params: { storeId } } : {})
 
-export const systemSettingsApi = {
-  list (storeId) {
-    return api.get(BASE, scope(storeId)).then(unwrap)
-  },
-  saveValues (storeId, values) {
-    return api.put(`${BASE}/values`, { values }, scope(storeId)).then(unwrap)
-  },
-  resetValue (storeId, code) {
-    return api.delete(`${BASE}/values/${encodeURIComponent(code)}`, { params: { storeId } }).then(unwrap)
-  },
-  create (payload) {
-    return api.post(BASE, payload).then(unwrap)
-  },
-  update (id, payload) {
-    return api.put(`${BASE}/${id}`, payload).then(unwrap)
-  },
-  remove (id) {
-    return api.delete(`${BASE}/${id}`).then(unwrap)
-  },
-  copyToStore (storeId) {
-    return api.post(`${BASE}/copy-to-store/${storeId}`).then(unwrap)
+// Settings → System (PHP settings_system) and Settings → Global (PHP settings_global) share one engine and API shape.
+export function createSettingsApi (BASE) {
+  return {
+    list (storeId) {
+      return api.get(BASE, scope(storeId)).then(unwrap)
+    },
+    saveValues (storeId, values) {
+      return api.put(`${BASE}/values`, { values }, scope(storeId)).then(unwrap)
+    },
+    resetValue (storeId, code) {
+      return api.delete(`${BASE}/values/${encodeURIComponent(code)}`, { params: { storeId } }).then(unwrap)
+    },
+    create (payload) {
+      return api.post(BASE, payload).then(unwrap)
+    },
+    update (id, payload) {
+      return api.put(`${BASE}/${id}`, payload).then(unwrap)
+    },
+    remove (id) {
+      return api.delete(`${BASE}/${id}`).then(unwrap)
+    },
+    copyToStore (storeId) {
+      return api.post(`${BASE}/copy-to-store/${storeId}`).then(unwrap)
+    }
   }
 }
+
+export const systemSettingsApi = createSettingsApi('/api/admin/system-settings')
+export const globalSettingsApi = createSettingsApi('/api/admin/global-settings')
 
 export const systemSettingTypeOptions = [
   { label: 'Text Field', value: 'field' },

@@ -143,6 +143,7 @@ public static class DependencyInjection
         services.AddSingleton<IUnsubscribeTokenService, UnsubscribeTokenService>();
         // Guest order links (guest checkout U-61): DataProtection-backed, time-limited.
         services.AddSingleton<IGuestOrderTokenService, Storefront.GuestOrderTokenService>();
+        services.AddSingleton<IFollowupLinkTokenService, Storefront.FollowupLinkTokenService>();
         // Guest checkout U-11: MX check of the guest email domain (no package: a raw DNS query + address fallback).
         services.AddSingleton<IEmailDomainChecker, Storefront.EmailDomainChecker>();
 
@@ -280,7 +281,8 @@ public static class DependencyInjection
         // Background task scheduler (WO-4).
         services.AddSingleton<TaskScheduleRegistry>();
         services.AddSingleton<IBackgroundTaskStatusProvider>(sp => sp.GetRequiredService<TaskScheduleRegistry>());
-        services.AddSingleton<IScheduledTask, AbandonedCartWorker>();
+        // Followup Emails replaces the fixed abandoned-cart email (it is now a followup rule).
+        services.AddSingleton<IScheduledTask, FollowupEmailWorker>();
         services.AddSingleton<IScheduledTask, LowStockAlertWorker>();
         services.AddSingleton<IScheduledTask, BackInStockWorker>();
         services.AddSingleton<IScheduledTask, TrackingSyncWorker>();

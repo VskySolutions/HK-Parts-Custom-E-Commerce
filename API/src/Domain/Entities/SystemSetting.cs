@@ -13,6 +13,16 @@ public class SystemSetting : AuditableEntity
 {
     public Guid? StoreId { get; set; }
 
+    /// <summary>
+    /// Which settings page the row belongs to: <see cref="SystemSettingScopes.System"/> (PHP <c>settings_system</c>,
+    /// Settings → System) or <see cref="SystemSettingScopes.Global"/> (PHP <c>settings_global</c>, Settings → Global).
+    /// Codes are unique across both, so code reads them the same way.
+    /// </summary>
+    public string Scope { get; set; } = SystemSettingScopes.System;
+
+    /// <summary>PHP "Restricted": only a SuperAdmin may change the value (others see it read-only).</summary>
+    public bool Restricted { get; set; }
+
     /// <summary>Tab the setting is shown on.</summary>
     public string Tab { get; set; } = string.Empty;
 
@@ -43,6 +53,13 @@ public class SystemSetting : AuditableEntity
     public string Size { get; set; } = SystemSettingSizes.Half;
 
     public int Sort { get; set; }
+}
+
+public static class SystemSettingScopes
+{
+    public const string System = "system";
+    public const string Global = "global";
+    public static readonly string[] All = { System, Global };
 }
 
 public static class SystemSettingTypes

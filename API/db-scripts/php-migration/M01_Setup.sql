@@ -88,7 +88,9 @@ DECLARE @tpl TABLE (php_type nvarchar(100), net_key nvarchar(100));
 INSERT @tpl VALUES (N'New Customer', N'account.registration'), (N'New Order', N'order.confirmation'),
                    (N'Back in Stock', N'back-in-stock'), (N'Change Password', N'account.password-reset'),
                    (N'Order Shipped', N'order.shipped'), (N'Order Cancellation', N'order.cancelled'),
-                   (N'Order Credit', N'order.refunded');
+                   (N'Order Credit', N'order.refunded'), (N'Low Stock Notification', N'inventory.low-stock'),
+                   (N'Review Notification', N'review.new-notification');
+-- 'Order Comment' has no .NET counterpart yet (no order comments feature); its body is kept as php.order-comment.
 
 UPDATE t SET SubjectLine = e.subject, FromName = php_archive.nz(e.from_name), FromEmail = php_archive.nz(e.from_email),
              Enabled = CASE WHEN e.status = 1 THEN 1 ELSE 0 END, UpdatedOnUtc = @now
@@ -179,6 +181,49 @@ FROM @vals v WHERE NOT EXISTS (SELECT 1 FROM dbo.PlatformSettings p WHERE p.[Key
 UPDATE ss SET Value = s.value, UpdatedOnUtc = @now
 FROM dbo.SystemSettings ss JOIN php_archive.settings_system s ON s.code = ss.Code
 WHERE ss.StoreId IS NULL AND ISNULL(ss.Value, N'') <> ISNULL(s.value, N'');
+
+-- Global settings (Settings → Global, PHP settings_global of the first store). The definitions are seeded by
+-- the API / db-script 68 with the PHP codes; a PHP row the seed does not know is added as it was. Then the
+-- live values are copied. Social URLs are read from Branding (above) and robots.txt from seo.robots-txt
+-- (below), so those rows keep no value. meta_image pointed at a PHP theme file (skins/…) that does not exist
+-- in .NET, so such a path is not copied.
+DECLARE @gs TABLE (code nvarchar(100) PRIMARY KEY, [group] nvarchar(100), group_color nvarchar(20) NULL, sort int, name nvarchar(100),
+                   [type] nvarchar(10), size nvarchar(10), restricted bit, helper nvarchar(500) NULL, options nvarchar(max) NULL, value nvarchar(max) NULL);
+INSERT @gs
+SELECT g.code, LEFT(g.[group], 100), LEFT(php_archive.nz(g.group_color), 20), ISNULL(g.sort, 0), LEFT(g.name, 100),
+       CASE WHEN g.[type] IN (N'field', N'area', N'select') THEN g.[type] ELSE N'field' END,
+       CASE WHEN g.size = N'full' THEN N'full' ELSE N'half' END, CASE WHEN g.restricted = 1 THEN 1 ELSE 0 END,
+       LEFT(php_archive.nz(g.helper), 500), php_archive.nz(g.options_select), g.value
+FROM php_archive.settings_global g
+WHERE g.store_id = (SELECT MIN(store_id) FROM php_archive.settings_global) AND php_archive.nz(g.code) IS NOT NULL;
+
+INSERT dbo.SystemSettings (Id, StoreId, Scope, Restricted, Tab, [Group], GroupColor, Name, Code, Value, Helper, [Type], OptionsSelect, Size, Sort, CreatedOnUtc, UpdatedOnUtc)
+SELECT php_archive.gs('settings_global', g.code), NULL, N'global', g.restricted, N'Global', g.[group], g.group_color, g.name, g.code, NULL,
+       g.helper, g.[type], g.options, g.size, g.sort, @now, @now
+FROM @gs g
+WHERE NOT EXISTS (SELECT 1 FROM dbo.SystemSettings s WHERE s.StoreId IS NULL AND s.Code = g.code);
+
+UPDATE ss SET Value = v.val, UpdatedOnUtc = @now
+FROM dbo.SystemSettings ss
+CROSS APPLY (SELECT CASE WHEN g.code = N'meta_image' AND g.value LIKE N'skins/%' THEN NULL
+                         -- PHP saved the contact list without spaces.
+                         WHEN g.code = N'contact_to_email' THEN REPLACE(php_archive.nz(g.value), N' ', N'')
+                         ELSE php_archive.nz(g.value) END AS val
+             FROM @gs g WHERE g.code = ss.Code) v
+WHERE ss.StoreId IS NULL AND ss.Scope = N'global'
+  AND ss.Code NOT LIKE N'soc%' AND ss.Code <> N'robots'
+  AND ISNULL(ss.Value, N'') <> ISNULL(v.val, N'');
+
+-- PHP Robots.txt -> the SEO robots.txt body (served at /robots.txt).
+DECLARE @robots nvarchar(max) = (SELECT php_archive.nz(value) FROM @gs WHERE code = N'robots');
+IF @robots IS NOT NULL
+BEGIN
+    UPDATE dbo.PlatformSettings SET Value = @robots, UpdatedOnUtc = @now
+    WHERE [Key] = N'seo.robots-txt' AND ISNULL(Value, N'') <> @robots;
+    IF NOT EXISTS (SELECT 1 FROM dbo.PlatformSettings WHERE [Key] = N'seo.robots-txt')
+        INSERT dbo.PlatformSettings (Id, [Key], Value, ValueType, Category, Description, IsSensitive, CreatedOnUtc, UpdatedOnUtc)
+        VALUES (php_archive.gs('setting', N'seo.robots-txt'), N'seo.robots-txt', @robots, N'string', NULL, NULL, 0, @now, @now);
+END
 
 -- First-run setup: a migrated site already has its brand, base currency (USD, seeded) and staff (M02 brings
 -- the PHP admins in as SuperAdmin / TenantAdmin), so the setup wizard must not lock the API (423).

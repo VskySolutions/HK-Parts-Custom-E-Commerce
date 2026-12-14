@@ -24,6 +24,7 @@ import widgetRoutes from 'modules/widget/routes'
 import storesRoutes from 'modules/stores/routes'
 import currenciesRoutes from 'modules/currencies/routes'
 import emailTemplatesRoutes from 'modules/email-templates/routes'
+import followupEmailRoutes from 'modules/followup-emails/routes'
 import brandingRoutes from 'modules/branding/routes'
 import settingsRoutes from 'modules/settings/routes'
 import integrationCredentialsRoutes from 'modules/integration-credentials/routes'
@@ -77,6 +78,7 @@ const moduleChildren = [
   ...storesRoutes,
   ...currenciesRoutes,
   ...emailTemplatesRoutes,
+  ...followupEmailRoutes,
   ...brandingRoutes,
   ...settingsRoutes,
   ...integrationCredentialsRoutes,

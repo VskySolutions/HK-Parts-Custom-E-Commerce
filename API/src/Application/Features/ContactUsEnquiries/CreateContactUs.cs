@@ -8,7 +8,7 @@ using HKPartsEcommerce.Domain.Enums;
 
 namespace HKPartsEcommerce.Application.Features.ContactUsEnquiries;
 
-/// <summary>Creates a product custom field. The code must be unique.</summary>
+/// <summary>Stores a storefront Contact Us submission and emails staff (Settings → Global → Contact To Email Address).</summary>
 public record CreateContactUsCommand(
     string FirstName,
     string LastName,
@@ -20,11 +20,15 @@ public class CreateContactUsCommandHandler : IRequestHandler<CreateContactUsComm
 {
     private readonly IApplicationDbContext _db;
     private readonly ISpamFilter _spam;
+    private readonly ISystemSettingsService _systemSettings;
+    private readonly IEmailEnqueuer _emails;
 
-    public CreateContactUsCommandHandler(IApplicationDbContext db, ISpamFilter spam)
+    public CreateContactUsCommandHandler(IApplicationDbContext db, ISpamFilter spam, ISystemSettingsService systemSettings, IEmailEnqueuer emails)
     {
         _db = db;
         _spam = spam;
+        _systemSettings = systemSettings;
+        _emails = emails;
     }
 
     public async Task<ContactUsDto> Handle(CreateContactUsCommand request, CancellationToken cancellationToken)
@@ -52,6 +56,26 @@ public class CreateContactUsCommandHandler : IRequestHandler<CreateContactUsComm
 
         _db.ContactUsEnquiries.Add(entity);
         await _db.SaveChangesAsync(cancellationToken);
+        await NotifyStaffAsync(entity, cancellationToken);
         return ContactUsDto.From(entity);
+    }
+
+    // PHP contactPost: "New Contact Form Submitted" to Settings → Global → Contact To Email Address.
+    private async Task NotifyStaffAsync(ContactUs c, CancellationToken ct)
+    {
+        var staff = await SystemSettings.GlobalContact.StaffRecipientsAsync(_systemSettings, _db, ct);
+        if (staff.Emails.Count == 0) return;
+
+        static string enc(string? s) => System.Net.WebUtility.HtmlEncode(s ?? string.Empty);
+        var body =
+            "<p>A new contact form was submitted on the website.</p>" +
+            $"<p><strong>Name:</strong> {enc($"{c.FirstName} {c.LastName}".Trim())}<br>" +
+            $"<strong>Email:</strong> {enc(c.Email)}<br>" +
+            $"<strong>Phone:</strong> {enc(c.PhoneNumber)}</p>" +
+            $"<p><strong>Comments:</strong><br>{enc(c.Comments).Replace("\n", "<br>")}</p>";
+        foreach (var to in staff.Emails)
+            await _emails.EnqueueAsync(new EmailEnvelope("contact-us.submitted", to, staff.Name,
+                "New Contact Form Submitted", body, NotificationCategory.Transactional, IsHtml: true,
+                ReplyToEmail: c.Email, RelatedEntityId: c.Id), ct);
     }
 }

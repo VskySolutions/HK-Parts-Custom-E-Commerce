@@ -60,7 +60,7 @@ public class EmailDispatchWorker : IScheduledTask
         }
 
         // WO-87 (AC-ENT-006.4): batch-load the marketing-suppressed recipients in this batch (mirrors
-        // AbandonedCartWorker). SQL Server's IN uses the case-insensitive collation, matching the set below.
+        // FollowupEmailWorker). SQL Server's IN uses the case-insensitive collation, matching the set below.
         var marketingRecipients = due
             .Where(e => e.Category == NotificationCategory.Marketing)
             .Select(e => e.RecipientEmail)
@@ -179,12 +179,17 @@ public class EmailDispatchWorker : IScheduledTask
     private static async Task SendAsync(EmailQueue email, SmtpAccount account, string? password, string? unsubscribeUrl, CancellationToken cancellationToken)
     {
         var message = new MimeMessage();
-        message.From.Add(new MailboxAddress(account.FromName, account.FromEmail));
+        // The address is always the SMTP account's (deliverability); a template or followup rule may set the display name.
+        message.From.Add(new MailboxAddress(string.IsNullOrWhiteSpace(email.FromName) ? account.FromName : email.FromName, account.FromEmail));
         message.To.Add(string.IsNullOrWhiteSpace(email.RecipientName)
             ? MailboxAddress.Parse(email.RecipientEmail)
             : new MailboxAddress(email.RecipientName, email.RecipientEmail));
         if (!string.IsNullOrWhiteSpace(email.CcEmail) && MailboxAddress.TryParse(email.CcEmail, out var cc))
             message.Cc.Add(cc);
+        if (!string.IsNullOrWhiteSpace(email.BccEmail))
+            foreach (var addr in email.BccEmail.Split(new[] { ',', ';' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+                if (MailboxAddress.TryParse(addr, out var bcc))
+                    message.Bcc.Add(bcc);
         if (!string.IsNullOrWhiteSpace(email.ReplyToEmail) && MailboxAddress.TryParse(email.ReplyToEmail, out var replyTo))
             message.ReplyTo.Add(replyTo);
         message.Subject = email.RenderedSubject;

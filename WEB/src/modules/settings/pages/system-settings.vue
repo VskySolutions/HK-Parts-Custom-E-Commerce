@@ -1,9 +1,9 @@
 <template>
   <q-page class="app-page">
     <AppListHeader
-      title="System Settings"
-      subtitle="Field labels, helper text and hide switches for the Pages (Content tab), Marketing Panels and CTAs (Marketing tab) editors, plus any custom settings."
-      :breadcrumbs="[{ label: 'Home', icon: 'o_home', to: '/dashboard' }, { label: 'System Settings' }]"
+      :title="pageTitle"
+      :subtitle="pageSubtitle"
+      :breadcrumbs="[{ label: 'Home', icon: 'o_home', to: '/dashboard' }, { label: pageTitle }]"
     >
       <template #actions>
         <div class="row items-center q-gutter-sm">
@@ -32,7 +32,7 @@
     <template v-if="!loading">
       <AppSection v-if="!settings.length">
         <div class="text-body2 text-muted q-pa-md text-center">
-          No system settings yet.<span v-if="isSuperAdmin"> Use "Add new setting" to create one.</span>
+          No {{ isGlobal ? 'global' : 'system' }} settings yet.<span v-if="isSuperAdmin"> Use "Add new setting" to create one.</span>
         </div>
       </AppSection>
 
@@ -41,7 +41,7 @@
           Values marked <b>Default</b> come from "All stores". Changing one and saving creates this store's own value;
           <b>Reset</b> returns it to the default.
         </q-banner>
-        <q-tabs v-model="activeTab" dense align="left" no-caps active-color="primary" indicator-color="primary" class="q-mb-md">
+        <q-tabs v-if="tabs.length > 1" v-model="activeTab" dense align="left" no-caps active-color="primary" indicator-color="primary" class="q-mb-md">
           <q-tab v-for="t in tabs" :key="t" :name="t" :label="t" />
         </q-tabs>
 
@@ -53,11 +53,15 @@
               <div class="row items-center no-wrap">
                 <div class="col text-body2 text-weight-medium">
                   {{ s.name }}
-                  <q-badge v-if="storeId && s.inherited" outline color="grey-7" label="Default" class="q-ml-xs" />
+                  <q-icon v-if="s.restricted" name="o_lock" size="16px" color="grey-7" class="q-ml-xs">
+                    <q-tooltip>Restricted: only a SuperAdmin can change this value</q-tooltip>
+                  </q-icon>
+                  <q-badge v-if="s.linkedTo" outline color="teal-7" :label="'Same as ' + s.linkedTo" class="q-ml-xs" />
+                  <q-badge v-else-if="storeId && s.inherited" outline color="grey-7" label="Default" class="q-ml-xs" />
                   <q-badge v-else-if="storeId && s.overridesDefault" color="primary" label="This store" class="q-ml-xs" />
                 </div>
                 <q-btn
-                  v-if="storeId && s.overridesDefault && canWrite"
+                  v-if="storeId && s.overridesDefault && canWrite && !s.readOnly"
                   flat dense no-caps size="sm" color="primary" icon="o_restart_alt" label="Reset"
                   :disable="saving"
                   @click="resetToDefault(s)"
@@ -73,7 +77,7 @@
                 :options="s.options.map((o) => ({ label: o.label, value: o.value }))"
                 clearable
                 :hint="s.helper || undefined"
-                :disable="!canWrite"
+                :disable="!canWrite || s.readOnly"
               />
               <AppTextField
                 v-else
@@ -81,7 +85,7 @@
                 :type="s.type === 'area' ? 'textarea' : 'text'"
                 :autogrow="s.type === 'area'"
                 :hint="s.helper || undefined"
-                :disable="!canWrite"
+                :disable="!canWrite || s.readOnly"
               />
               <div v-if="editMode" class="text-caption text-muted">Code: {{ s.code }} · Sort {{ s.sort }}</div>
             </div>
@@ -124,11 +128,13 @@
           :v="v$.optionsSelect"
           hint="Format options: VALUE, LABEL | VALUE, LABEL"
         />
-        <div class="row q-col-gutter-sm">
-          <div class="col-6"><AppSelect v-model="form.tab" label="Add to tab" :options="tabOptions" clearable /></div>
-          <div class="col-6"><AppTextField v-model="form.newTab" label="Create new tab" maxlength="100" hint="Overrides the selected tab" /></div>
-        </div>
-        <div v-if="v$.tabName.$error" class="text-negative text-caption">Choose a tab or create a new one.</div>
+        <template v-if="!isGlobal">
+          <div class="row q-col-gutter-sm">
+            <div class="col-6"><AppSelect v-model="form.tab" label="Add to tab" :options="tabOptions" clearable /></div>
+            <div class="col-6"><AppTextField v-model="form.newTab" label="Create new tab" maxlength="100" hint="Overrides the selected tab" /></div>
+          </div>
+          <div v-if="v$.tabName.$error" class="text-negative text-caption">Choose a tab or create a new one.</div>
+        </template>
         <div class="row q-col-gutter-sm">
           <div class="col-6"><AppSelect v-model="form.group" label="Add to group" :options="groupOptions" clearable /></div>
           <div class="col-6"><AppTextField v-model="form.newGroup" label="Create new group" maxlength="100" hint="Overrides the selected group" /></div>
@@ -147,6 +153,11 @@
           <div class="col-6 col-sm-4"><AppTextField v-model="form.sort" label="Sort number" type="number" /></div>
         </div>
         <AppTextField v-model="form.helper" label="Helper text" maxlength="500" />
+        <q-toggle
+          v-model="form.restricted"
+          label="Restricted (only a SuperAdmin can change the value)"
+          color="primary"
+        />
         <AppTextField
           v-if="!editing"
           v-model="form.value"
@@ -161,16 +172,20 @@
 
 <script setup>
 /*
- * System Settings (PHP Settings -> System, table settings_system). Every setting is defined in the UI:
+ * System Settings (PHP Settings -> System, table settings_system) and, with the route prop scope="global",
+ * Global Settings (PHP Settings -> Global, settings_global: default SEO, contact emails, scripts, GA, image
+ * size, robots.txt, social URLs). Every setting is defined in the UI:
  * label, code, type (text / text area / dropdown), tab, group + colour, helper, half/full width and sort.
  * Values save per scope: "All stores" (defaults) or one store, whose rows override the defaults.
  * Anyone with Settings access can change values; adding, editing and deleting definitions is SuperAdmin
- * only, as on the old site.
+ * only, as on the old site. Restricted values are read-only for everyone but a SuperAdmin; global rows
+ * "linked" to another page (social links → Branding, robots.txt → SEO) save through to it.
  */
 import { ref, reactive, computed, watch, onMounted } from 'vue'
 import useVuelidate from '@vuelidate/core'
 import {
   systemSettingsApi,
+  globalSettingsApi,
   systemSettingTypeOptions,
   systemSettingSizeOptions,
   systemSettingGroupColors
@@ -183,6 +198,18 @@ import { getApiErrorMessage } from 'services/api'
 import { deleteConfirmation } from 'dialogs/delete_confirmation'
 import { confirmation } from 'dialogs/confirmation'
 import { required, maxLength, helpers } from 'validators'
+
+const props = defineProps({
+  // 'system' = Settings → System, 'global' = Settings → Global (same engine, different rows).
+  scope: { type: String, default: 'system' }
+})
+const isGlobal = computed(() => props.scope === 'global')
+const settingsApi = computed(() => (isGlobal.value ? globalSettingsApi : systemSettingsApi))
+const pageTitle = computed(() => (isGlobal.value ? 'Global Settings' : 'System Settings'))
+const pageSubtitle = computed(() => (isGlobal.value
+  ? 'Default SEO, contact emails, global scripts, Google Analytics, image size, robots.txt and social links for the website.'
+  : 'Field labels, helper text and hide switches for the Pages (Content tab), Marketing Panels and CTAs (Marketing tab) editors, plus any custom settings.'))
+const noun = computed(() => (isGlobal.value ? 'Global' : 'System'))
 
 const { has } = usePermissions()
 const notify = useNotify()
@@ -248,7 +275,7 @@ function reset () {
 async function load () {
   loading.value = true
   try {
-    apply(await systemSettingsApi.list(storeId.value))
+    apply(await settingsApi.value.list(storeId.value))
   } catch (err) {
     notify.error(getApiErrorMessage(err))
   } finally {
@@ -270,8 +297,8 @@ async function save () {
   try {
     const changed = {}
     for (const code of changedCodes.value) changed[code] = values.value[code] ?? ''
-    apply(await systemSettingsApi.saveValues(storeId.value, changed))
-    notify.success('System settings updated successfully.')
+    apply(await settingsApi.value.saveValues(storeId.value, changed))
+    notify.success(`${noun.value} settings updated successfully.`)
   } catch (err) {
     notify.error(getApiErrorMessage(err))
   } finally {
@@ -286,7 +313,7 @@ async function resetToDefault (s) {
   }))) return
   saving.value = true
   try {
-    apply(await systemSettingsApi.resetValue(storeId.value, s.code))
+    apply(await settingsApi.value.resetValue(storeId.value, s.code))
     notify.success(`“${s.name}” now uses the All stores value.`)
   } catch (err) {
     notify.error(getApiErrorMessage(err))
@@ -301,7 +328,7 @@ const drawerSaving = ref(false)
 const editing = ref(null)
 const EMPTY = {
   name: '', code: '', type: 'field', optionsSelect: '', tab: null, newTab: '', group: null, newGroup: '',
-  groupColor: '', helper: '', size: 'half', sort: 0, value: ''
+  groupColor: '', helper: '', size: 'half', sort: 0, value: '', restricted: false
 }
 const form = reactive({ ...EMPTY })
 const tabOptions = computed(() => tabs.value.map((t) => ({ label: t, value: t })))
@@ -309,7 +336,7 @@ const groupOptions = computed(() => [...new Set(settings.value.map((s) => s.grou
 
 const formState = computed(() => ({
   ...form,
-  tabName: (form.newTab || '').trim() || form.tab || '',
+  tabName: isGlobal.value ? 'Global' : ((form.newTab || '').trim() || form.tab || ''),
   groupName: (form.newGroup || '').trim() || form.group || ''
 }))
 const rules = {
@@ -358,7 +385,8 @@ function onEdit (s) {
     groupColor: s.groupColor || '',
     helper: s.helper || '',
     size: s.size,
-    sort: s.sort ?? 0
+    sort: s.sort ?? 0,
+    restricted: !!s.restricted
   })
   v$.value.$reset()
   drawerOpen.value = true
@@ -379,16 +407,17 @@ async function onSubmit () {
     groupColor: form.groupColor || null,
     helper: form.helper || null,
     size: form.size,
-    sort: parseInt(form.sort, 10) || 0
+    sort: parseInt(form.sort, 10) || 0,
+    restricted: !!form.restricted
   }
   drawerSaving.value = true
   try {
     if (editing.value) {
-      await systemSettingsApi.update(editing.value.id, payload)
-      notify.success('System setting updated successfully.')
+      await settingsApi.value.update(editing.value.id, payload)
+      notify.success(`${noun.value} setting updated successfully.`)
     } else {
-      await systemSettingsApi.create({ ...payload, storeId: storeId.value, value: form.value || null })
-      notify.success('System setting added successfully.')
+      await settingsApi.value.create({ ...payload, storeId: storeId.value, value: form.value || null })
+      notify.success(`${noun.value} setting added successfully.`)
     }
     drawerOpen.value = false
     activeTab.value = payload.tab
@@ -403,8 +432,8 @@ async function onSubmit () {
 async function onDelete (s) {
   if (!(await deleteConfirmation(`the "${s.name}" setting`))) return
   try {
-    await systemSettingsApi.remove(s.id)
-    notify.success('System setting deleted successfully.')
+    await settingsApi.value.remove(s.id)
+    notify.success(`${noun.value} setting deleted successfully.`)
     await load()
   } catch (err) {
     notify.error(getApiErrorMessage(err))
@@ -413,6 +442,13 @@ async function onDelete (s) {
 
 onMounted(() => {
   loadStores()
+  load()
+})
+
+// System and Global share this component: switching between them reuses the instance, so reload.
+watch(() => props.scope, () => {
+  editMode.value = false
+  activeTab.value = null
   load()
 })
 </script>

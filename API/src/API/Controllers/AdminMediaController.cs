@@ -26,6 +26,11 @@ public class AdminMediaController : ApiControllerBase
     public async Task<ActionResult<MediaDto>> Get(Guid id)
         => Ok(await Mediator.Send(new GetMediaQuery(id)));
 
+    /// <summary>Settings → Global → Max Image Width; the admin app scales images to it before uploading.</summary>
+    [HttpGet("upload-settings")]
+    public async Task<ActionResult<Application.Features.SystemSettings.ImageUploadSettingsDto>> UploadSettings(CancellationToken ct)
+        => Ok(await Mediator.Send(new Application.Features.SystemSettings.GetImageUploadSettingsQuery(), ct));
+
     /// <summary>Step 1 — process the upload in memory and return a draft with suggested SEO metadata (no DB write).</summary>
     [HttpPost("prepare")]
     [RequestSizeLimit(52_428_800)]

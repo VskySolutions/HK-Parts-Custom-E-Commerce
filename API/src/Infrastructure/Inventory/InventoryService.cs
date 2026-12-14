@@ -22,15 +22,17 @@ public class InventoryService : IInventoryService
     private readonly IPublisher _publisher;
     private readonly ISettingsService? _settings;
     private readonly IEmailEnqueuer? _emails;
+    private readonly IEmailTemplateSender? _templates;
 
     public InventoryService(IApplicationDbContext db, IAdminAlertService alerts, IPublisher publisher,
-        ISettingsService? settings = null, IEmailEnqueuer? emails = null)
+        ISettingsService? settings = null, IEmailEnqueuer? emails = null, IEmailTemplateSender? templates = null)
     {
         _db = db;
         _alerts = alerts;
         _publisher = publisher;
         _settings = settings;
         _emails = emails;
+        _templates = templates;
     }
 
     public async Task<bool> DecrementStockAsync(Guid productId, Guid? variantId, Guid storeId, int quantity, CancellationToken ct = default)
@@ -270,9 +272,17 @@ public class InventoryService : IInventoryService
         var enc = (string? s) => System.Net.WebUtility.HtmlEncode(s ?? string.Empty);
         var body = $"<p>Low stock: <strong>{enc(item?.Name)}</strong> (SKU {enc(item?.Sku)}) at {enc(store)} has {level.StockQuantity} left, "
             + $"at or below its threshold of {level.LowStockThreshold}.</p>";
-        foreach (var address in to.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
-            await _emails.EnqueueAsync("inventory.low-stock", address, null, $"Low stock: {item?.Name ?? "product"}", body,
-                Domain.Enums.NotificationCategory.Transactional, isHtml: true, cancellationToken: ct);
+        // PHP Manage Email "Low Stock Notification": editable in Email Templates (inventory.low-stock).
+        var variables = new Dictionary<string, string>
+        {
+            ["productName"] = enc(item?.Name),
+            ["productSku"] = enc(item?.Sku),
+            ["storeName"] = enc(store),
+            ["stockQuantity"] = level.StockQuantity.ToString(System.Globalization.CultureInfo.InvariantCulture),
+            ["lowStockThreshold"] = level.LowStockThreshold.ToString(System.Globalization.CultureInfo.InvariantCulture),
+        };
+        await Application.Common.Models.TemplatedStaffEmail.SendAsync(_db, _templates, _emails, "inventory.low-stock",
+            Application.Common.Models.TemplatedStaffEmail.Split(to), variables, $"Low stock: {item?.Name ?? "product"}", body, ct);
     }
 
     /// <summary>

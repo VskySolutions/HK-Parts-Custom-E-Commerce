@@ -15,4 +15,6 @@ public enum SeoEntityType
     ProductTag = 6,
     ProductCollection = 7,
     ComponentEntry = 8,
+    /// <summary>A Layout component category (Media Center category page, PHP components_category meta_*).</summary>
+    ComponentCategory = 9,
 }

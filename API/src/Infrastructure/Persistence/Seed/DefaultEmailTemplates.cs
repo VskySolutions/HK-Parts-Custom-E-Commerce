@@ -178,8 +178,32 @@ public static class DefaultEmailTemplates
             "New tax exemption request to review",
             "<p>A customer has submitted a tax exemption request that is awaiting review.</p><p>Customer: <strong>{{customerName}}</strong> ({{customerEmail}})<br>Certificate number: {{certificateNumber}}<br>VAT ID: {{vatId}}<br>Documents: {{documentCount}}<br>Submitted: {{submittedOn}}</p><p>Please review it in the admin portal.</p>"),
 
+        // ---- Staff notifications (PHP Manage Email "Low Stock Notification" / "Review Notification") ----
+        new("inventory.low-stock", "Low Stock Notification", NotificationCategory.Transactional,
+            "Low stock: {{productName}}",
+            "Low stock notification",
+            "<p><strong>{{productName}}</strong> (SKU {{productSku}}) at {{storeName}} has <strong>{{stockQuantity}}</strong> left, at or below its threshold of {{lowStockThreshold}}.</p><p>Please restock it in the admin portal.</p>"),
+        new("review.new-notification", "Review Notification", NotificationCategory.Transactional,
+            "New product review: {{productName}}",
+            "New product review submitted",
+            "<p>A new {{rating}}-star review was submitted for <strong>{{productName}}</strong> by {{reviewerName}}.</p><p><strong>{{reviewTitle}}</strong></p><p>{{reviewBody}}</p><p>Status: {{reviewStatus}}</p>"),
+
+        // ---- Followup Emails (PHP Marketing → Followup Emails template files) ----
+        new("followup.abandoned-cart", "Followup: Abandoned Cart", NotificationCategory.Marketing,
+            "Forgot something? Complete your order with {{brandName}}!",
+            "Forget something?",
+            "<p>Hi {{customerName}},</p><p>This e-mail is to let you know that the following product(s) were added to your cart but not purchased:</p>{{cartItems}}<p style=\"text-align:center;margin:24px 0;\"><a href=\"{{cartUrl}}\" style=\"display:inline-block;padding:12px 22px;background:{{primaryColor}};color:#ffffff;text-decoration:none;border-radius:6px;font-weight:bold;\">Check out now</a></p>{{couponBlock}}"),
+        new("followup.order", "Followup: After Order", NotificationCategory.Marketing,
+            "Thank you for your order with {{brandName}}",
+            "Thanks for shopping with us",
+            "<p>Hi {{customerName}},</p><p>Thank you for your recent order {{orderNumber}}. We hope everything arrived as expected. If you need anything, just reply to this email.</p>{{couponBlock}}<p style=\"text-align:center;margin:24px 0;\"><a href=\"{{shopUrl}}\" style=\"display:inline-block;padding:12px 22px;background:{{primaryColor}};color:#ffffff;text-decoration:none;border-radius:6px;font-weight:bold;\">Shop again</a></p>"),
+        new("followup.review", "Followup: Review Request", NotificationCategory.Marketing,
+            "Enjoying your purchase? Let everyone know.",
+            "Leave us a review!",
+            "<p>Hi {{customerName}},</p><p>You recently made a purchase from {{brandName}} (order {{orderNumber}}). We love to hear what our customers think, and people like you rely on reviews to choose the right parts. Please take a moment to rate what you bought:</p>{{orderItems}}<p style=\"text-align:center;margin:24px 0;\"><a href=\"{{reviewUrl}}\" style=\"display:inline-block;padding:12px 22px;background:{{primaryColor}};color:#ffffff;text-decoration:none;border-radius:6px;font-weight:bold;\">Send your review</a></p>{{couponBlock}}<p style=\"text-align:center;\">Thank you for taking the time to share your opinion. We look forward to serving you again!</p>"),
+
         // ---- Marketing ----
-        new("cart.abandoned", "Abandoned Cart Recovery", NotificationCategory.Marketing,
+        new("cart.abandoned","Abandoned Cart Recovery", NotificationCategory.Marketing,
             "You left something behind at {{brandName}}",
             "Still thinking it over?",
             "<p>Hi {{customerName}},</p><p>You left items in your cart. Complete your purchase before they're gone.</p><p><a href=\"{{cartUrl}}\">Return to cart</a></p>"),

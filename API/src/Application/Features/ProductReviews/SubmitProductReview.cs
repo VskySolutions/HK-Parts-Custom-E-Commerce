@@ -42,10 +42,12 @@ public class SubmitProductReviewCommandHandler : IRequestHandler<SubmitProductRe
     private readonly IEmailEnqueuer _emails;
     private readonly IDateTimeProvider _clock;
     private readonly ISpamFilter _spam;
+    private readonly IEmailTemplateSender? _templates;
 
     public SubmitProductReviewCommandHandler(IApplicationDbContext db, ICurrentUserService current, ISettingsService settings,
-        IEmailEnqueuer emails, IDateTimeProvider clock, ISpamFilter spam)
+        IEmailEnqueuer emails, IDateTimeProvider clock, ISpamFilter spam, IEmailTemplateSender? templates = null)
     {
+        _templates = templates;
         _spam = spam;
         _db = db;
         _current = current;
@@ -122,17 +124,7 @@ public class SubmitProductReviewCommandHandler : IRequestHandler<SubmitProductRe
         _db.ProductReviews.Add(entity);
         await _db.SaveChangesAsync(cancellationToken);
 
-        if (await CatalogSettingsReader.GetBoolAsync(_settings, CatalogSettingKeys.ReviewNotify, false, cancellationToken)
-            && await _settings.GetValueAsync(CatalogSettingKeys.ReviewNotifyEmail, cancellationToken) is { Length: > 0 } to)
-        {
-            var enc = (string? s) => System.Net.WebUtility.HtmlEncode(s ?? string.Empty);
-            var body = $"<p>A new {request.Rating}-star review was submitted for <strong>{enc(product.Name)}</strong> by {enc(entity.ReviewerName)}.</p>"
-                + (entity.Title is null ? string.Empty : $"<p><strong>{enc(entity.Title)}</strong></p>")
-                + $"<p>{enc(entity.Body)}</p><p>Status: {entity.Status}</p>";
-            foreach (var address in to.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
-                await _emails.EnqueueAsync("review.new-notification", address, null, $"New product review: {product.Name}", body,
-                    NotificationCategory.Transactional, isHtml: true, cancellationToken: cancellationToken);
-        }
+        await ReviewNotifications.NotifyStaffAsync(_db, _settings, _templates, _emails, product.Name, entity, cancellationToken);
         return ProductReviewDto.From(entity);
     }
 }

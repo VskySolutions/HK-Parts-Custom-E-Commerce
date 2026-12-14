@@ -309,6 +309,19 @@ BEGIN
     EXEC sp_executesql @restart;
 END
 
+/* ---- Followup Emails links (rules and log come from M06, coupons from M07) ----------------------- */
+UPDATE l SET OrderId = php_archive.g('ecomm_order', p.order_id)
+FROM dbo.FollowUpLog l
+JOIN php_archive.ecomm_followup_log p ON php_archive.g('ecomm_followup_log', p.id) = l.Id
+WHERE l.OrderId IS NULL AND ISNULL(p.order_id, 0) <> 0
+  AND EXISTS (SELECT 1 FROM dbo.Orders o WHERE o.Id = php_archive.g('ecomm_order', p.order_id));
+
+UPDATE fr SET DiscountId = php_archive.g('ecomm_coupon', r.coupon_id)
+FROM dbo.FollowUpRules fr
+JOIN php_archive.ecomm_followup_rule r ON php_archive.g('ecomm_followup_rule', r.id) = fr.Id
+WHERE fr.DiscountId IS NULL AND r.enable_coupon = 1 AND ISNULL(r.coupon_id, 0) <> 0
+  AND EXISTS (SELECT 1 FROM dbo.Discounts d WHERE d.Id = php_archive.g('ecomm_coupon', r.coupon_id));
+
 /* ---- Report ------------------------------------------------------------------------------------ */
 DECLARE @a decimal(19,2), @b decimal(19,2), @n nvarchar(400);
 SELECT @a = COUNT(*) FROM php_archive.ecomm_order; SELECT @b = COUNT(*) FROM dbo.Orders WHERE Id IN (SELECT net_id FROM #o);

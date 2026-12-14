@@ -90,11 +90,20 @@ public class EmailTemplateSender : IEmailTemplateSender
             : html + "{{" + OrderViewBlockToken + "}}";
     }
 
+    public Task<bool> SendAsync(
+        string templateKey,
+        string recipientEmail,
+        string? recipientName,
+        IReadOnlyDictionary<string, string> variables,
+        CancellationToken cancellationToken = default)
+        => SendAsync(templateKey, recipientEmail, recipientName, variables, null, cancellationToken);
+
     public async Task<bool> SendAsync(
         string templateKey,
         string recipientEmail,
         string? recipientName,
         IReadOnlyDictionary<string, string> variables,
+        EmailTemplateSendOptions? options,
         CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(recipientEmail))
@@ -133,18 +142,25 @@ public class EmailTemplateSender : IEmailTemplateSender
             ? await ApplyGuestOrderLinkAsync(template.HtmlBody, recipientEmail, values, cancellationToken)
             : template.HtmlBody;
 
-        var subject = PreviewEmailTemplateQueryHandler.Render(template.SubjectLine, values);
+        var subjectTemplate = string.IsNullOrWhiteSpace(options?.Subject) ? template.SubjectLine : options!.Subject!;
+        var subject = PreviewEmailTemplateQueryHandler.Render(subjectTemplate, values);
         var body = PreviewEmailTemplateQueryHandler.Render(html, values);
 
-        await _emails.EnqueueAsync(
+        // Sender (PHP Manage Email "From Name" / "From Email Address"; Followup Emails sender): name as the display
+        // name, email as the Reply-To. Blank = the SMTP account.
+        static string? Pick(string? a, string? b) => !string.IsNullOrWhiteSpace(a) ? a.Trim() : !string.IsNullOrWhiteSpace(b) ? b.Trim() : null;
+        await _emails.EnqueueAsync(new EmailEnvelope(
             templateKey,
             recipientEmail,
             recipientName,
             subject,
             body,
             template.Category,
-            isHtml: true,
-            cancellationToken: cancellationToken);
+            IsHtml: true,
+            ReplyToEmail: Pick(options?.ReplyToEmail, template.FromEmail),
+            RelatedEntityId: options?.RelatedEntityId,
+            FromName: Pick(options?.FromName, template.FromName),
+            BccEmail: string.IsNullOrWhiteSpace(options?.BccEmail) ? null : options!.BccEmail), cancellationToken);
 
         return true;
     }

@@ -6,6 +6,7 @@ public class SystemSettingDto
 {
     public Guid Id { get; set; }
     public Guid? StoreId { get; set; }
+    public string Scope { get; set; } = SystemSettingScopes.System;
     public string Tab { get; set; } = string.Empty;
     public string Group { get; set; } = string.Empty;
     public string? GroupColor { get; set; }
@@ -19,7 +20,14 @@ public class SystemSettingDto
     public IReadOnlyList<SystemSettingOptionDto> Options { get; set; } = Array.Empty<SystemSettingOptionDto>();
     public string Size { get; set; } = SystemSettingSizes.Half;
     public int Sort { get; set; }
+    public bool Restricted { get; set; }
     public DateTime? UpdatedAtUtc { get; set; }
+
+    /// <summary>True when the current admin may not change the value (Restricted and not a SuperAdmin).</summary>
+    public bool ReadOnly { get; set; }
+
+    /// <summary>Where the value really lives when another admin page owns it (e.g. "Branding → Social links"); null otherwise.</summary>
+    public string? LinkedTo { get; set; }
 
     /// <summary>Store view only: no store row exists, so the "all stores" value shown here applies.</summary>
     public bool Inherited { get; set; }
@@ -31,6 +39,7 @@ public class SystemSettingDto
     {
         Id = s.Id,
         StoreId = s.StoreId,
+        Scope = s.Scope,
         Tab = s.Tab,
         Group = s.Group,
         GroupColor = s.GroupColor,
@@ -43,6 +52,7 @@ public class SystemSettingDto
         Options = SystemSettingOptions.Parse(s.OptionsSelect),
         Size = s.Size,
         Sort = s.Sort,
+        Restricted = s.Restricted,
         UpdatedAtUtc = s.UpdatedOnUtc,
     };
 }
@@ -71,8 +81,8 @@ public static class SystemSettingOptions
     }
 
     /// <summary>Key used in the settings change history for a system setting value.</summary>
-    public static string HistoryKey(string code, Guid? storeId)
-        => storeId is { } id ? $"system.{code}#{id:N}" : $"system.{code}";
+    public static string HistoryKey(string code, Guid? storeId, string scope = SystemSettingScopes.System)
+        => storeId is { } id ? $"{scope}.{code}#{id:N}" : $"{scope}.{code}";
 
     public static string? Clean(string? s) => string.IsNullOrWhiteSpace(s) ? null : s.Trim();
 }

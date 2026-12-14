@@ -34,33 +34,3 @@ public class StockNotificationConfiguration : IEntityTypeConfiguration<StockNoti
     }
 }
 
-public class FollowUpRuleConfiguration : IEntityTypeConfiguration<FollowUpRule>
-{
-    public void Configure(EntityTypeBuilder<FollowUpRule> b)
-    {
-        b.ToTable("FollowUpRules");
-        b.HasKey(x => x.Id);
-        b.Property(x => x.Id).ValueGeneratedNever();
-        b.Property(x => x.Name).HasMaxLength(200).IsRequired();
-        b.Property(x => x.Type).HasMaxLength(50).IsRequired();
-        b.Property(x => x.TemplateKey).HasMaxLength(200);
-        b.Property(x => x.SenderName).HasMaxLength(200);
-        b.Property(x => x.SenderEmail).HasMaxLength(256);
-        b.Property(x => x.Subject).HasMaxLength(500);
-    }
-}
-
-public class FollowUpLogConfiguration : IEntityTypeConfiguration<FollowUpLog>
-{
-    public void Configure(EntityTypeBuilder<FollowUpLog> b)
-    {
-        b.ToTable("FollowUpLog");
-        b.HasKey(x => x.Id);
-        b.Property(x => x.Id).ValueGeneratedNever();
-        b.Property(x => x.Type).HasMaxLength(50);
-        b.Property(x => x.Email).HasMaxLength(256).IsRequired();
-        b.Property(x => x.CartReference).HasMaxLength(100);
-        b.HasOne(x => x.Rule).WithMany(x => x.Log).HasForeignKey(x => x.RuleId).OnDelete(DeleteBehavior.Cascade);
-        b.HasIndex(x => x.Email);
-    }
-}

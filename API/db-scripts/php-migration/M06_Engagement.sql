@@ -73,21 +73,33 @@ WHERE php_archive.nz(e.email_address) IS NOT NULL
 GROUP BY LEFT(LOWER(LTRIM(RTRIM(e.email_address))), 256);
 
 /* ---- Follow-up emails -------------------------------------------------------------------------- */
-INSERT dbo.FollowUpRules (Id, Name, IsActive, Type, SendAfterDays, SendAfterMinutes, TemplateKey, SenderName, SenderEmail, Subject,
-                          CancelOnOrder, CreatedOnUtc, UpdatedOnUtc)
-SELECT php_archive.g('ecomm_followup_rule', r.id), r.name, CASE WHEN r.status = 1 THEN 1 ELSE 0 END, LEFT(ISNULL(r.type, N''), 50),
-       ISNULL(r.send_days, 0), ISNULL(r.send_hours, 0) * 60 + ISNULL(r.send_minutes, 0), LEFT(php_archive.nz(r.template_file), 200),
+-- PHP template files become the Followup Emails templates. The review rule never sent on the PHP site (its 8-day delay was
+-- outside its 36-hour look-back), so it arrives switched off. Coupons and log orders are linked in M08 (after M07 / orders).
+INSERT dbo.FollowUpRules (Id, Name, IsActive, Type, StartDateUtc, EndDateUtc, SendDays, SendHours, SendMinutes, TemplateKey,
+                          CopyEmail, SenderName, SenderEmail, Subject, CouponPrefix, CancelOnNewerOrder, CreatedOnUtc, UpdatedOnUtc)
+SELECT php_archive.g('ecomm_followup_rule', r.id), r.name,
+       CASE WHEN r.status = 1 AND LOWER(r.type) <> N'review' THEN 1 ELSE 0 END,
+       CASE LOWER(LTRIM(RTRIM(ISNULL(r.type, N'')))) WHEN N'review' THEN N'review' WHEN N'followup' THEN N'followup' ELSE N'abandoned' END,
+       php_archive.unix(NULLIF(r.start_date, 0)), php_archive.unix(NULLIF(r.end_date, 0)),
+       ISNULL(r.send_days, 0), ISNULL(r.send_hours, 0), ISNULL(r.send_minutes, 0),
+       CASE php_archive.nz(r.template_file) WHEN N'followUp' THEN N'followup.order' WHEN N'review' THEN N'followup.review'
+            WHEN N'abandonedCart' THEN N'followup.abandoned-cart'
+            ELSE CASE LOWER(r.type) WHEN N'review' THEN N'followup.review' WHEN N'followup' THEN N'followup.order' ELSE N'followup.abandoned-cart' END END,
+       LEFT(REPLACE(php_archive.nz(r.copy_email), N' ', N''), 255),
        LEFT(php_archive.nz(r.sender_name), 200), LEFT(php_archive.nz(r.sender_email), 256), LEFT(php_archive.nz(r.sender_subject), 500),
+       LEFT(php_archive.nz(r.coupon_prefix), 20),
        CASE WHEN r.order_cancels = 1 THEN 1 ELSE 0 END, ISNULL(php_archive.utc(r.created_at), @now), ISNULL(php_archive.utc(r.updated_at), @now)
 FROM php_archive.ecomm_followup_rule r
 WHERE NOT EXISTS (SELECT 1 FROM dbo.FollowUpRules x WHERE x.Id = php_archive.g('ecomm_followup_rule', r.id));
 
 INSERT dbo.FollowUpLog (Id, RuleId, SentOnUtc, Type, Email, CartReference)
 SELECT php_archive.g('ecomm_followup_log', l.id), php_archive.g('ecomm_followup_rule', l.rule_id),
-       COALESCE(php_archive.unix(l.sent), php_archive.utc(l.created_at), @now), LEFT(php_archive.nz(l.type), 50), LEFT(ISNULL(php_archive.nz(l.email), N''), 256),
+       COALESCE(php_archive.unix(l.sent), php_archive.utc(l.created_at), @now),
+       CASE LOWER(LTRIM(RTRIM(ISNULL(l.type, r0.type)))) WHEN N'review' THEN N'review' WHEN N'followup' THEN N'followup' ELSE N'abandoned' END, LEFT(ISNULL(php_archive.nz(l.email), N''), 256),
        LEFT(php_archive.nz(l.quote_id), 100)
 FROM php_archive.ecomm_followup_log l
-WHERE EXISTS (SELECT 1 FROM php_archive.ecomm_followup_rule r WHERE r.id = l.rule_id)
+JOIN php_archive.ecomm_followup_rule r0 ON r0.id = l.rule_id
+WHERE 1 = 1
   AND NOT EXISTS (SELECT 1 FROM dbo.FollowUpLog x WHERE x.Id = php_archive.g('ecomm_followup_log', l.id));
 
 /* ---- Report ------------------------------------------------------------------------------------ */
@@ -113,7 +125,7 @@ SELECT @b = COUNT(*) FROM dbo.CMSNewsletterSubscriptions WHERE Source = N'php-em
 EXEC php_archive.check_add 'M06', N'Newsletter sign-ups (distinct emails)', @a, @b;
 
 SELECT @a = COUNT(*) FROM php_archive.ecomm_followup_rule; SELECT @b = COUNT(*) FROM dbo.FollowUpRules;
-EXEC php_archive.check_add 'M06', N'Follow-up rules', @a, @b, N'Stored only: the .NET app has no follow-up sender yet';
+EXEC php_archive.check_add 'M06', N'Follow-up rules', @a, @b, N'Sent by Followup Emails (FollowupEmailWorker); the PHP review rule is imported switched off';
 SELECT @a = COUNT(*) FROM php_archive.ecomm_followup_log; SELECT @b = COUNT(*) FROM dbo.FollowUpLog;
 EXEC php_archive.check_add 'M06', N'Follow-up email log', @a, @b;
 

@@ -50,7 +50,7 @@ public static class DefaultPlatformSettings
         new("logging.seq.api-key", "", "string", "Logging", "Optional Seq API key."),
         new("logging.sentry.dsn", "", "string", "Logging", "Optional Sentry DSN for error tracking."),
 
-        new("tasks.abandoned-cart.interval-minutes", "60", "int", "BackgroundTasks", "AbandonedCartWorker run interval."),
+        new("tasks.followup-email.interval-minutes", "5", "int", "BackgroundTasks", "FollowupEmailWorker run interval (Followup Emails)."),
         new("tasks.abandoned-cart.threshold-hours", "24", "int", "BackgroundTasks", "Cart inactivity threshold before it is abandoned."),
         new("tasks.low-stock.interval-minutes", "120", "int", "BackgroundTasks", "LowStockAlertWorker run interval."),
         new("tasks.low-stock.threshold", "5", "int", "BackgroundTasks", "Stock level at/below which a low-stock alert is raised."),

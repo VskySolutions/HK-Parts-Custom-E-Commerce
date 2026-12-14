@@ -117,6 +117,10 @@ public class Order : AuditableEntity, ISoftDeletable
     /// Plain column like PHP <c>referral_link_id</c>: deleting a program leaves the id on its old orders.</summary>
     public Guid? ReferralLinkId { get; set; }
 
+    /// <summary>Followup Emails: the abandoned-cart rule whose email brought the buyer back (PHP <c>ecomm_order.followup_rule_id</c>);
+    /// counted as that rule's conversion. Deleting the rule clears it.</summary>
+    public Guid? FollowupRuleId { get; set; }
+
     /// <summary>The buyer's customer group when the order was placed (PHP ecomm_order.group_id): their own group, or
     /// the default group for guests and group-less customers. Plain column + name snapshot, so the order keeps it
     /// after the group is renamed, deleted or the customer moves group. Order-list filter; tax refunds use it.</summary>
@@ -205,8 +209,6 @@ public class Order : AuditableEntity, ISoftDeletable
     public decimal CreditTotal { get; set; }
     /// <summary>HTTP referrer captured at checkout.</summary>
     public string? Referer { get; set; }
-    /// <summary>Follow-up (abandoned cart) rule whose email led to this order.</summary>
-    public Guid? FollowUpRuleId { get; set; }
 
     public bool Deleted { get; set; }
     public DateTime? DeletedOnUtc { get; set; }

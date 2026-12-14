@@ -57,7 +57,7 @@ public class SystemSettingsTests : CatalogTestBase
             Assert.Equal("x", await svc.GetAsync("only_default", storeId));
 
             var save = new SaveSystemSettingValuesCommandHandler(ctx, svc,
-                new FakeCurrentUser { Email = "admin@test" }, new FixedClock(DateTime.UtcNow));
+                new FakeCurrentUser { Email = "admin@test" }, new FixedClock(DateTime.UtcNow), new InMemorySettingsService());
             await save.Handle(new SaveSystemSettingValuesCommand(null,
                 new Dictionary<string, string?> { ["site_banner"] = "  changed  " }), default);
 
@@ -124,12 +124,12 @@ public class SystemSettingsTests : CatalogTestBase
         await create.Handle(Def("m_other", value: "keep"), default);
 
         // Store with no rows of its own still lists every default, marked inherited.
-        var view = await new GetSystemSettingsQueryHandler(ctx).Handle(new GetSystemSettingsQuery(store.Id), default);
+        var view = await new GetSystemSettingsQueryHandler(ctx, new FakeCurrentUser(), new InMemorySettingsService()).Handle(new GetSystemSettingsQuery(store.Id), default);
         var label = view.Single(s => s.Code == "m_label");
         Assert.True(label.Inherited);
         Assert.False(label.OverridesDefault);
 
-        var save = new SaveSystemSettingValuesCommandHandler(ctx, svc, new FakeCurrentUser(), new FixedClock(DateTime.UtcNow));
+        var save = new SaveSystemSettingValuesCommandHandler(ctx, svc, new FakeCurrentUser(), new FixedClock(DateTime.UtcNow), new InMemorySettingsService());
         view = await save.Handle(new SaveSystemSettingValuesCommand(store.Id, new Dictionary<string, string?>
         {
             ["m_label"] = "Store label",
@@ -151,7 +151,7 @@ public class SystemSettingsTests : CatalogTestBase
         Assert.Equal(SystemSettingSizes.Full, overrideRow.Size);
         Assert.Equal("Store label", overrideRow.Value);
 
-        view = await new ResetSystemSettingValueCommandHandler(ctx, svc, new FakeCurrentUser(), new FixedClock(DateTime.UtcNow))
+        view = await new ResetSystemSettingValueCommandHandler(ctx, svc, new FakeCurrentUser(), new FixedClock(DateTime.UtcNow), new InMemorySettingsService())
             .Handle(new ResetSystemSettingValueCommand(store.Id, "m_label"), default);
         Assert.True(view.Single(s => s.Code == "m_label").Inherited);
         Assert.Equal("Default label", await svc.GetAsync("m_label", store.Id));

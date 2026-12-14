@@ -73,6 +73,32 @@
                 maxlength="512"
               />
 
+              <!-- PHP Manage Email "From Name / From Email". Mail always leaves from the SMTP account's address:
+                   the name is shown as the sender and the email receives replies. -->
+              <div class="row q-col-gutter-md">
+                <div class="col-12 col-sm-6">
+                  <AppTextField
+                    v-model="form.fromName"
+                    label="From name"
+                    :readonly="!canWrite"
+                    :v="v$.fromName"
+                    maxlength="200"
+                    hint="Sender name shown to the recipient. Blank = the SMTP account's name."
+                  />
+                </div>
+                <div class="col-12 col-sm-6">
+                  <AppTextField
+                    v-model="form.fromEmail"
+                    label="From email (reply-to)"
+                    type="email"
+                    :readonly="!canWrite"
+                    :v="v$.fromEmail"
+                    maxlength="255"
+                    hint="Replies go here. The message itself is sent from the SMTP account."
+                  />
+                </div>
+              </div>
+
               <div class="app-field">
                 <div class="row items-center no-wrap q-mb-xs">
                   <AppFieldLabel label="HTML body" class="col" />
@@ -246,7 +272,7 @@
 import { ref, reactive, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import useVuelidate from '@vuelidate/core'
-import { required, maxLength } from 'validators'
+import { required, maxLength, email } from 'validators'
 import { emailTemplatesApi } from 'modules/email-templates/api'
 import { getApiErrorMessage } from 'services/api'
 import { useNotify } from 'composables/useNotify'
@@ -284,8 +310,12 @@ const editorToolbar = [
   ['undo', 'redo', 'removeFormat']
 ]
 
-const form = reactive({ subjectLine: '', htmlBody: '', plainTextBody: '' })
-const rules = { subjectLine: { required, maxLength: maxLength(512) } }
+const form = reactive({ subjectLine: '', fromName: '', fromEmail: '', htmlBody: '', plainTextBody: '' })
+const rules = {
+  subjectLine: { required, maxLength: maxLength(512) },
+  fromName: { maxLength: maxLength(200) },
+  fromEmail: { email, maxLength: maxLength(255) }
+}
 const v$ = useVuelidate(rules, form)
 
 const subtitle = computed(() =>
@@ -351,6 +381,8 @@ async function load () {
     const dto = await emailTemplatesApi.get(key)
     template.value = dto
     form.subjectLine = dto.subjectLine || ''
+    form.fromName = dto.fromName || ''
+    form.fromEmail = dto.fromEmail || ''
     form.htmlBody = dto.htmlBody || ''
     form.plainTextBody = dto.plainTextBody || ''
     v$.value.$reset()
@@ -390,7 +422,9 @@ async function onSave () {
       subjectLine: form.subjectLine,
       htmlBody: form.htmlBody,
       plainTextBody: form.plainTextBody || null,
-      description: template.value.description ?? null
+      description: template.value.description ?? null,
+      fromName: form.fromName.trim() || null,
+      fromEmail: form.fromEmail.trim() || null
     })
     template.value = dto
     notify.success('Template saved')

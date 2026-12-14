@@ -20,6 +20,7 @@ public interface ISystemSettingDefinition
     string? Helper { get; }
     string Size { get; }
     int Sort { get; }
+    bool Restricted { get; }
 }
 
 /// <summary>Adds a system setting definition (PHP "Add New Setting").</summary>
@@ -35,7 +36,9 @@ public record CreateSystemSettingCommand(
     string? Helper,
     string Size,
     int Sort,
-    string? Value) : IRequest<SystemSettingDto>, ISystemSettingDefinition;
+    string? Value,
+    bool Restricted = false,
+    string Scope = SystemSettingScopes.System) : IRequest<SystemSettingDto>, ISystemSettingDefinition;
 
 /// <summary>Edits a system setting definition. The scope and the value are not changed here.</summary>
 public record UpdateSystemSettingCommand(
@@ -49,7 +52,8 @@ public record UpdateSystemSettingCommand(
     string? GroupColor,
     string? Helper,
     string Size,
-    int Sort) : IRequest<SystemSettingDto>, ISystemSettingDefinition;
+    int Sort,
+    bool Restricted = false) : IRequest<SystemSettingDto>, ISystemSettingDefinition;
 
 public record DeleteSystemSettingCommand(Guid Id) : IRequest;
 
@@ -69,7 +73,7 @@ public abstract class SystemSettingDefinitionValidator<T> : AbstractValidator<T>
             .Must(o => SystemSettingOptions.Parse(o).Count > 0)
             .When(x => x.Type == SystemSettingTypes.Select)
             .WithMessage("A dropdown needs at least one option (VALUE, LABEL | VALUE, LABEL).");
-        RuleFor(x => x.Tab).NotEmpty().MaximumLength(100);
+        RuleFor(x => x.Tab).MaximumLength(100); // blank = "General" (system) or "Global" (global: PHP has no tabs there)
         RuleFor(x => x.Group).NotEmpty().MaximumLength(100);
         RuleFor(x => x.GroupColor).Must(c => SystemSettingOptions.GroupColors.Contains(c ?? string.Empty))
             .WithMessage("Group colour must be green, blue, red, orange, purple or empty (black).");
@@ -91,18 +95,21 @@ internal static class SystemSettingMapping
         e.Code = d.Code.Trim();
         e.Type = d.Type;
         e.OptionsSelect = d.Type == SystemSettingTypes.Select ? SystemSettingOptions.Clean(d.OptionsSelect) : null;
-        e.Tab = d.Tab.Trim();
+        e.Tab = string.IsNullOrWhiteSpace(d.Tab) ? (e.Scope == SystemSettingScopes.Global ? "Global" : "General") : d.Tab.Trim();
         e.Group = d.Group.Trim();
         e.GroupColor = SystemSettingOptions.Clean(d.GroupColor);
         e.Helper = SystemSettingOptions.Clean(d.Helper);
         e.Size = d.Size;
         e.Sort = d.Sort;
+        e.Restricted = d.Restricted;
     }
 
     /// <summary>A copy of a definition and its value for another scope (store override / copy to store).</summary>
     public static SystemSetting CopyFor(SystemSetting d, Guid? storeId) => new()
     {
         StoreId = storeId,
+        Scope = d.Scope,
+        Restricted = d.Restricted,
         Tab = d.Tab,
         Group = d.Group,
         GroupColor = d.GroupColor,
@@ -135,9 +142,9 @@ public class CreateSystemSettingCommandHandler : IRequestHandler<CreateSystemSet
 
         var code = r.Code.Trim();
         if (await _db.SystemSettings.AnyAsync(s => s.StoreId == r.StoreId && s.Code == code, cancellationToken))
-            throw new ConflictException($"A system setting with code '{code}' already exists here.");
+            throw new ConflictException($"A setting with code '{code}' already exists here.");
 
-        var entity = new SystemSetting { StoreId = r.StoreId, Value = SystemSettingOptions.Clean(r.Value) };
+        var entity = new SystemSetting { StoreId = r.StoreId, Scope = SystemSettingScope.Normalize(r.Scope), Value = SystemSettingOptions.Clean(r.Value) };
         SystemSettingMapping.ApplyDefinition(entity, r);
         _db.SystemSettings.Add(entity);
         await _db.SaveChangesAsync(cancellationToken);
@@ -164,7 +171,7 @@ public class UpdateSystemSettingCommandHandler : IRequestHandler<UpdateSystemSet
 
         var code = r.Code.Trim();
         if (await _db.SystemSettings.AnyAsync(s => s.Id != r.Id && s.StoreId == entity.StoreId && s.Code == code, cancellationToken))
-            throw new ConflictException($"A system setting with code '{code}' already exists here.");
+            throw new ConflictException($"A setting with code '{code}' already exists here.");
 
         // An "all stores" definition is shared: its store overrides follow the new definition (not the value).
         var overrides = new List<SystemSetting>();

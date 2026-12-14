@@ -9,7 +9,7 @@ public class ProductReviewDto
     public Guid ProductId { get; set; }
     /// <summary>Reviewed product's name (populated when the product is eager-loaded; otherwise null).</summary>
     public string? ProductName { get; set; }
-    public Guid CustomerId { get; set; }
+    public Guid? CustomerId { get; set; }
     public string ReviewerName { get; set; } = string.Empty;
     public int Rating { get; set; }
     public string? Title { get; set; }

@@ -30,6 +30,10 @@ public class EmailQueue : BaseEntity
     public string? CcEmail { get; set; }
     /// <summary>Optional Reply-To. The From address is always the configured SMTP account, never a user.</summary>
     public string? ReplyToEmail { get; set; }
+    /// <summary>Optional sender display name (Email Templates / Followup Emails "From Name"); the address stays the SMTP account's.</summary>
+    public string? FromName { get; set; }
+    /// <summary>Optional blind copy (Followup Emails "Copy Email").</summary>
+    public string? BccEmail { get; set; }
     /// <summary>The entity the email is about (e.g. a gift certificate), for post-send bookkeeping.</summary>
     public Guid? RelatedEntityId { get; set; }
 }

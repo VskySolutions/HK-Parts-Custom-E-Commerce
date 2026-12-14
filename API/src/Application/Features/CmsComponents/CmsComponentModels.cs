@@ -199,6 +199,15 @@ public class CmsComponentCategoryDto
     public string Name { get; set; } = string.Empty;
     public string? Slug { get; set; }
     public string? Summary { get; set; }
+    /// <summary>PHP "Details" (HTML).</summary>
+    public string? Body { get; set; }
+    public string? CssClass { get; set; }
+    public Guid? ImageMediaId { get; set; }
+    public string? ImageUrl { get; set; }
+    public string? ImageAlt { get; set; }
+    public Guid? Image2MediaId { get; set; }
+    public string? Image2Url { get; set; }
+    public string? Image2Alt { get; set; }
     public int DisplayOrder { get; set; }
     public bool IsActive { get; set; }
     public int EntryCount { get; set; }
@@ -206,6 +215,7 @@ public class CmsComponentCategoryDto
     public Dictionary<string, string?> Extra { get; set; } = new();
     public Dictionary<string, CmsUploadRefDto> ExtraUploads { get; set; } = new();
 
+    /// <summary>Needs <c>ImageMedia</c> / <c>Image2Media</c> loaded for the picture URLs.</summary>
     public static CmsComponentCategoryDto From(CMSComponentCategory c, int entryCount = 0) => new()
     {
         Id = c.Id,
@@ -213,6 +223,14 @@ public class CmsComponentCategoryDto
         Name = c.Name,
         Slug = c.Slug,
         Summary = c.Summary,
+        Body = c.Body,
+        CssClass = c.CssClass,
+        ImageMediaId = c.ImageMediaId,
+        ImageUrl = c.ImageMedia?.Url,
+        ImageAlt = c.ImageAlt,
+        Image2MediaId = c.Image2MediaId,
+        Image2Url = c.Image2Media?.Url,
+        Image2Alt = c.Image2Alt,
         DisplayOrder = c.DisplayOrder,
         IsActive = c.IsActive,
         EntryCount = entryCount,

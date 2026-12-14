@@ -5,7 +5,7 @@ namespace HKPartsEcommerce.Infrastructure.BackgroundTasks.Workers;
 
 // These workers are wired into the scheduler now (schedule + execution logging satisfied); their
 // domain logic lands with the features they depend on (inventory — later phases).
-// AbandonedCartWorker's real implementation lives in AbandonedCartWorker.cs (WO-31).
+// The abandoned-cart email is a Followup Emails rule, sent by FollowupEmailWorker.cs.
 
 /// <summary>Generates low-stock alerts (inventory feature — later phase).</summary>
 public class LowStockAlertWorker : IScheduledTask

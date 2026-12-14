@@ -29,6 +29,8 @@ public interface IApplicationDbContext
     DbSet<EmailTemplate> EmailTemplates { get; }
     DbSet<EmailQueue> EmailQueue { get; }
     DbSet<MarketingSuppression> MarketingSuppressions { get; }
+    DbSet<FollowupRule> FollowupRules { get; }
+    DbSet<FollowupLog> FollowupLogs { get; }
     DbSet<ApplicationLog> ApplicationLogs { get; }
     DbSet<AuditTrail> AuditTrails { get; }
     DbSet<BackgroundTaskLog> BackgroundTaskLogs { get; }
@@ -232,8 +234,6 @@ public interface IApplicationDbContext
     // Data carried over from the PHP site
     DbSet<UrlRedirect> UrlRedirects { get; }
     DbSet<StockNotification> StockNotifications { get; }
-    DbSet<FollowUpRule> FollowUpRules { get; }
-    DbSet<FollowUpLog> FollowUpLogs { get; }
     // Referral -> Programs (PHP edreamz/referral)
     DbSet<ReferralLink> ReferralLinks { get; }
     DbSet<ReferralVisit> ReferralVisits { get; }

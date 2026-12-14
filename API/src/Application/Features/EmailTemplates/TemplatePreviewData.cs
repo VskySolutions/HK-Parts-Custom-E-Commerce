@@ -9,6 +9,11 @@ namespace HKPartsEcommerce.Application.Features.EmailTemplates;
 /// </summary>
 public static class TemplatePreviewData
 {
+    private const string FollowupSampleItems =
+        "<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"border-collapse:collapse;\">" +
+        "<tr><td style=\"padding:8px 0;border-bottom:1px solid #eee;\"><strong>Wireless Headphones</strong><br><span style=\"color:#6b7280;\">Item #: WH-1000 · Qty 1</span></td></tr>" +
+        "</table>";
+
     // Shared sample values covering every token used by DefaultEmailTemplates (subject/body chrome).
     private static readonly IReadOnlyDictionary<string, string> Base = new Dictionary<string, string>(StringComparer.Ordinal)
     {
@@ -67,6 +72,23 @@ public static class TemplatePreviewData
         ["discount"] = "20%",
         ["promoExpiry"] = "January 15, 2026",
         ["shopUrl"] = "https://example.com/shop",
+
+        // Followup Emails (abandoned cart / order followup / review request)
+        ["cartItems"] = FollowupSampleItems,
+        ["orderItems"] = FollowupSampleItems,
+        ["couponCode"] = "THANKS5f2a9c",
+        ["couponBlock"] = "<p style=\"text-align:center;font-size:18px;\">Use promo code <strong>THANKS5f2a9c</strong> at checkout.</p>",
+
+        // Staff notifications (Low Stock / Review Notification)
+        ["productSku"] = "WH-1000",
+        ["storeName"] = "Main Warehouse",
+        ["stockQuantity"] = "2",
+        ["lowStockThreshold"] = "5",
+        ["rating"] = "5",
+        ["reviewerName"] = "Jordan",
+        ["reviewTitle"] = "Great fit",
+        ["reviewBody"] = "Installed in minutes and works perfectly.",
+        ["reviewStatus"] = "Pending",
 
         // Newsletter broadcast (content-driven template)
         ["subject"] = "This week's featured deals",

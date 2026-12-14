@@ -19,6 +19,7 @@ public class ListCmsComponentCategoriesQueryHandler : IRequestHandler<ListCmsCom
     public async Task<IReadOnlyList<CmsComponentCategoryDto>> Handle(ListCmsComponentCategoriesQuery request, CancellationToken ct)
     {
         var rows = await _db.CMSComponentCategories.AsNoTracking()
+            .Include(c => c.ImageMedia).Include(c => c.Image2Media)
             .Where(c => c.ComponentId == request.ComponentId)
             .OrderBy(c => c.DisplayOrder).ThenBy(c => c.Name)
             .Select(c => new { C = c, Count = _db.CMSComponentEntries.Count(e => e.ComponentCategories.Any(x => x.CategoryId == c.Id)) })

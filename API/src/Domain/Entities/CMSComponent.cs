@@ -89,6 +89,20 @@ public class CMSComponentCategory : AuditableEntity, ISoftDeletable
     public string? Slug { get; set; }
     public string? Summary { get; set; }
 
+    /// <summary>PHP category "Details" (HTML), shown under the summary on the category page.</summary>
+    public string? Body { get; set; }
+    /// <summary>PHP "Custom Class": a CSS class put on the category page wrapper.</summary>
+    public string? CssClass { get; set; }
+
+    /// <summary>PHP category image (Media Center list header) and its alt text.</summary>
+    public Guid? ImageMediaId { get; set; }
+    public Media? ImageMedia { get; set; }
+    public string? ImageAlt { get; set; }
+    /// <summary>PHP "Secondary Image" and its alt text.</summary>
+    public Guid? Image2MediaId { get; set; }
+    public Media? Image2Media { get; set; }
+    public string? Image2Alt { get; set; }
+
     /// <summary>Values of the component's "Extra Category Fields" (JSON object key → string).</summary>
     public string? ExtraJson { get; set; }
 

@@ -33,7 +33,7 @@ public class AdminEmailTemplatesController : ApiControllerBase
     [HttpPut("{key}")]
     public async Task<ActionResult<EmailTemplateDto>> Update(string key, [FromBody] UpdateEmailTemplateRequest body)
         => Ok(await Mediator.Send(new UpdateEmailTemplateCommand(
-            key, body.Name, body.SubjectLine, body.HtmlBody, body.PlainTextBody, body.Description)));
+            key, body.Name, body.SubjectLine, body.HtmlBody, body.PlainTextBody, body.Description, body.FromName, body.FromEmail)));
 
     /// <summary>Enable or disable a template.</summary>
     [HttpPut("{key}/enabled")]
@@ -41,7 +41,8 @@ public class AdminEmailTemplatesController : ApiControllerBase
         => Ok(await Mediator.Send(new SetEmailTemplateEnabledCommand(key, body.Enabled, body.Confirm)));
 
     public record UpdateEmailTemplateRequest(
-        string Name, string SubjectLine, string HtmlBody, string? PlainTextBody, string? Description);
+        string Name, string SubjectLine, string HtmlBody, string? PlainTextBody, string? Description,
+        string? FromName = null, string? FromEmail = null);
 
     public record SetEnabledRequest(bool Enabled, bool Confirm = false);
 }

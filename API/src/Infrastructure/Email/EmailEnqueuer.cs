@@ -58,6 +58,8 @@ public class EmailEnqueuer : IEmailEnqueuer
             CcEmail = string.IsNullOrWhiteSpace(envelope.CcEmail) ? null : envelope.CcEmail.Trim(),
             ReplyToEmail = string.IsNullOrWhiteSpace(envelope.ReplyToEmail) ? null : envelope.ReplyToEmail.Trim(),
             RelatedEntityId = envelope.RelatedEntityId,
+            FromName = string.IsNullOrWhiteSpace(envelope.FromName) ? null : envelope.FromName.Trim(),
+            BccEmail = string.IsNullOrWhiteSpace(envelope.BccEmail) ? null : envelope.BccEmail.Trim(),
             Status = EmailStatus.Pending,
             CreatedOnUtc = _clock.UtcNow,
         });

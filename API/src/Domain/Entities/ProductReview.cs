@@ -16,7 +16,11 @@ public class ProductReview : AuditableEntity, ISoftDeletable
     /// <summary>Optional navigation to the reviewed product (no inverse collection on Product).</summary>
     public Product? Product { get; set; }
 
-    public Guid CustomerId { get; set; }
+    /// <summary>The reviewing customer; null for a guest who reviewed through a Followup Emails review link.</summary>
+    public Guid? CustomerId { get; set; }
+
+    /// <summary>The order a review-request email linked to (Followup Emails); null for reviews written on the product page.</summary>
+    public Guid? OrderId { get; set; }
 
     /// <summary>Star rating, 1–5.</summary>
     public int Rating { get; set; }

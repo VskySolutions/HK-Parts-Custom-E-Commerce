@@ -148,7 +148,14 @@ UPDATE c SET Title = LEFT(php_archive.nz(b.title), 300), Body = php_archive.nz(b
 FROM dbo.CMSCtas c JOIN php_archive.marketing_ctas b ON b.name = c.Name
 WHERE c.Deleted = 0 AND ISNULL(b.store_id, 1) = 1;
 
-UPDATE c SET Name = LEFT(b.name, 300), Slug = LEFT(php_archive.nz(b.slug), 300), Subtitle = LEFT(php_archive.nz(b.subtitle), 500),
+-- Entry slugs: PHP keeps the routed path ("media/heckler--koch-pistol-parts"); .NET routes /shop/media/{slug}, so
+-- only the last segment is kept. A few live entries hold their external article URL in the slug (the link is the
+-- url column anyway); those get the alias so the detail page still has a working slug.
+UPDATE c SET Name = LEFT(b.name, 300),
+       Slug = CASE WHEN php_archive.nz(b.slug) IS NULL THEN NULL
+                   WHEN b.slug LIKE N'http://%' OR b.slug LIKE N'https://%' OR b.slug LIKE N'//%' THEN LEFT(php_archive.nz(b.alias), 300)
+                   ELSE LEFT(RIGHT(RTRIM(b.slug), CHARINDEX(N'/', REVERSE(RTRIM(b.slug)) + N'/') - 1), 300) END,
+       Subtitle = LEFT(php_archive.nz(b.subtitle), 500),
        Summary = php_archive.nz(b.summary), Body = php_archive.nz(b.body), Url = LEFT(php_archive.nz(b.url), 1000),
        UrlLabel = LEFT(php_archive.nz(b.url_label), 200), UrlTarget = LEFT(php_archive.nz(b.url_target), 20), ImageAlt = LEFT(php_archive.nz(b.image_alt), 300),
        Image2Alt = LEFT(php_archive.nz(b.image_alt2), 300), VideoUrl = LEFT(php_archive.nz(b.video), 1000),
@@ -159,6 +166,68 @@ UPDATE c SET Name = LEFT(b.name, 300), Slug = LEFT(php_archive.nz(b.slug), 300),
        ActiveAtUtc = php_archive.utc(b.active_at), ExpireAtUtc = php_archive.utc(b.expire_at), UpdatedOnUtc = ISNULL(php_archive.utc(b.updated_at), @now)
 FROM dbo.CMSComponentEntries c JOIN php_archive.components_entry b ON b.alias = c.Alias
 WHERE c.Deleted = 0 AND ISNULL(b.store_id, 1) = 1;
+
+-- Component categories (PHP components_category): Details, Custom Class, image alt texts and the images when the
+-- file was copied (storage/components). Matched by component alias + category name.
+IF OBJECT_ID(N'tempdb..#cc') IS NOT NULL DROP TABLE #cc;
+SELECT c.Id AS net_id, pc.*
+INTO #cc
+FROM dbo.CMSComponentCategories c
+JOIN dbo.CMSComponents comp ON comp.Id = c.ComponentId
+JOIN php_archive.components pcomp ON pcomp.alias = comp.Alias AND ISNULL(pcomp.store_id, 1) = 1
+JOIN php_archive.components_category pc ON pc.component_id = pcomp.id AND pc.name = c.Name
+WHERE c.Deleted = 0
+  AND pc.id = (SELECT MIN(x.id) FROM php_archive.components_category x WHERE x.component_id = pc.component_id AND x.name = pc.name);
+
+INSERT dbo.Media (Id, OriginalFileName, SeoFileName, AssetKey, MediaType, MimeType, FileSizeBytes, AltText, Title, Deleted, CreatedOnUtc, UpdatedOnUtc, Url)
+SELECT php_archive.gs('component_category_media', f.name), f.name,
+       LEFT(N'php-component-categories-' + CONVERT(nvarchar(20), ROW_NUMBER() OVER (ORDER BY f.name)) + N'-' + f.name, 400),
+       N'php/components/' + f.name, 0, f.mime, f.size_bytes, NULL, NULL, 0, @now, @now, N'/uploads/php/components/' + f.name
+FROM php_archive._files f
+WHERE f.folder = N'components'
+  AND EXISTS (SELECT 1 FROM #cc p WHERE p.image = f.name OR p.image2 = f.name)
+  AND NOT EXISTS (SELECT 1 FROM dbo.Media m WHERE m.Id = php_archive.gs('component_category_media', f.name));
+
+UPDATE c SET Slug = CASE WHEN php_archive.nz(p.slug) IS NULL THEN c.Slug
+                         ELSE LEFT(RIGHT(RTRIM(p.slug), CHARINDEX(N'/', REVERSE(RTRIM(p.slug)) + N'/') - 1), 200) END,
+       Summary = php_archive.nz(p.summary), Body = php_archive.nz(p.body), CssClass = LEFT(php_archive.nz(p.class), 200),
+       ImageAlt = LEFT(php_archive.nz(p.image_alt), 300), Image2Alt = LEFT(php_archive.nz(p.image_alt2), 300),
+       ImageMediaId = CASE WHEN EXISTS (SELECT 1 FROM dbo.Media m WHERE m.Id = php_archive.gs('component_category_media', p.image))
+                           THEN php_archive.gs('component_category_media', p.image) ELSE c.ImageMediaId END,
+       Image2MediaId = CASE WHEN EXISTS (SELECT 1 FROM dbo.Media m WHERE m.Id = php_archive.gs('component_category_media', p.image2))
+                            THEN php_archive.gs('component_category_media', p.image2) ELSE c.Image2MediaId END,
+       DisplayOrder = ISNULL(p.sort, c.DisplayOrder), IsActive = CASE WHEN p.is_active = 0 THEN 0 ELSE 1 END,
+       UpdatedOnUtc = ISNULL(php_archive.utc(p.updated_at), @now)
+FROM dbo.CMSComponentCategories c JOIN #cc p ON p.net_id = c.Id;
+
+-- Category SEO (SeoEntityType.ComponentCategory = 9) and entry SEO (ComponentEntry = 8) from the meta_* columns.
+MERGE dbo.SeoMetadata AS t
+USING (
+    SELECT p.net_id, LEFT(php_archive.nz(p.meta_title), 300) AS mt, LEFT(php_archive.nz(p.meta_description), 500) AS md,
+           LEFT(php_archive.nz(p.meta_keywords), 500) AS mk, php_archive.nz(p.meta_open_graph) AS og,
+           php_archive.nz(p.meta_custom_tags) AS ct, php_archive.nz(p.meta_footer_tags) AS ft
+    FROM #cc p
+) s ON t.EntityType = 9 AND t.EntityId = s.net_id
+WHEN MATCHED THEN UPDATE SET MetaTitle = s.mt, MetaDescription = s.md, MetaKeywords = s.mk,
+                             MetaOpenGraph = s.og, MetaCustomTags = s.ct, MetaFooterTags = s.ft, UpdatedOnUtc = @now
+WHEN NOT MATCHED AND COALESCE(s.mt, s.md, s.mk, s.og, s.ct, s.ft) IS NOT NULL THEN
+    INSERT (Id, EntityType, EntityId, MetaTitle, MetaDescription, MetaKeywords, MetaOpenGraph, MetaCustomTags, MetaFooterTags, NoIndex, CreatedOnUtc, UpdatedOnUtc)
+    VALUES (php_archive.gs('seo', CONCAT(9, ':', s.net_id)), 9, s.net_id, s.mt, s.md, s.mk, s.og, s.ct, s.ft, 0, @now, @now);
+
+MERGE dbo.SeoMetadata AS t
+USING (
+    SELECT c.Id AS net_id, LEFT(php_archive.nz(b.meta_title), 300) AS mt, LEFT(php_archive.nz(b.meta_description), 500) AS md,
+           LEFT(php_archive.nz(b.meta_keywords), 500) AS mk, php_archive.nz(b.meta_open_graph) AS og,
+           php_archive.nz(b.meta_custom_tags) AS ct, php_archive.nz(b.meta_footer_tags) AS ft
+    FROM dbo.CMSComponentEntries c JOIN php_archive.components_entry b ON b.alias = c.Alias
+    WHERE c.Deleted = 0 AND ISNULL(b.store_id, 1) = 1
+      AND b.id = (SELECT MIN(x.id) FROM php_archive.components_entry x WHERE x.alias = b.alias AND ISNULL(x.store_id, 1) = 1)
+) s ON t.EntityType = 8 AND t.EntityId = s.net_id
+WHEN MATCHED THEN UPDATE SET MetaTitle = s.mt, MetaDescription = s.md, MetaKeywords = s.mk,
+                             MetaOpenGraph = s.og, MetaCustomTags = s.ct, MetaFooterTags = s.ft, UpdatedOnUtc = @now
+WHEN NOT MATCHED AND COALESCE(s.mt, s.md, s.mk, s.og, s.ct, s.ft) IS NOT NULL THEN
+    INSERT (Id, EntityType, EntityId, MetaTitle, MetaDescription, MetaKeywords, MetaOpenGraph, MetaCustomTags, MetaFooterTags, NoIndex, CreatedOnUtc, UpdatedOnUtc)
+    VALUES (php_archive.gs('seo', CONCAT(8, ':', s.net_id)), 8, s.net_id, s.mt, s.md, s.mk, s.og, s.ct, s.ft, 0, @now, @now);
 
 UPDATE c SET Title = LEFT(php_archive.nz(b.title), 300), Summary = php_archive.nz(b.summary), Body = php_archive.nz(b.body), CssClass = LEFT(php_archive.nz(b.class), 200),
        Template = LEFT(php_archive.nz(b.template), 150), FeaturedOnly = CASE WHEN b.featured = 1 THEN 1 ELSE 0 END, ImageAlt = LEFT(php_archive.nz(b.image_alt), 300),

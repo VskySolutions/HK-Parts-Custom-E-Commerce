@@ -13,7 +13,11 @@ public class OrderConfiguration : IEntityTypeConfiguration<Order>
         b.Property(x => x.SiteDomain).HasMaxLength(255);
         b.Property(x => x.CreditTotal).HasPrecision(18, 2);
         b.Property(x => x.Referer).HasMaxLength(2000);
-        b.HasOne<FollowUpRule>().WithMany().HasForeignKey(x => x.FollowUpRuleId).OnDelete(DeleteBehavior.NoAction);
+        // Followup Emails conversion (column name kept from the PHP data import).
+        b.Property(x => x.FollowupRuleId).HasColumnName("FollowUpRuleId");
+        b.HasOne<FollowupRule>().WithMany().HasForeignKey(x => x.FollowupRuleId).OnDelete(DeleteBehavior.NoAction)
+            .HasConstraintName("FK_Orders_FollowUpRules_FollowUpRuleId");
+        b.HasIndex(x => x.FollowupRuleId).HasDatabaseName("IX_Orders_FollowUpRuleId");
         b.ToTable("Orders");
         b.HasIndex(x => x.ReferralLinkId);
         b.HasIndex(x => x.CustomerGroupId);

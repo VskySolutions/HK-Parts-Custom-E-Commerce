@@ -67,6 +67,8 @@ const SOCIAL_ICONS = {
   youtube: 'fab fa-youtube',
   linkedin: 'fab fa-linkedin-in',
   pinterest: 'fab fa-pinterest-p',
+  google: 'fab fa-google',
+  flickr: 'fab fa-flickr',
   tiktok: 'fab fa-tiktok'
 }
 

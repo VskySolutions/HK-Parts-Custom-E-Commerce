@@ -20,6 +20,10 @@ public class Cart : AuditableEntity, ISoftDeletable
     /// copied onto the order at placement.</summary>
     public Guid? ReferralLinkId { get; set; }
 
+    /// <summary>Followup Emails: set when the buyer came back through an abandoned-cart email link (PHP
+    /// <c>ecomm_quote.followup_rule_id</c>); copied onto the order at placement.</summary>
+    public Guid? FollowupRuleId { get; set; }
+
     /// <summary>Loyalty points staged for redemption at checkout, and the discount they buy (WO-27). Spent
     /// only at order placement — like a coupon, applying does not deduct the balance.</summary>
     public int PointsApplied { get; set; }

@@ -37,6 +37,9 @@ public class RecaptchaConfig : AuditableEntity
     /// <summary>Protect the storefront inquiry (quote-request) form.</summary>
     public bool ProtectInquiry { get; set; }
 
+    /// <summary>Protect visitor comments on Media Center articles.</summary>
+    public bool ProtectComment { get; set; }
+
     /// <summary>True once a Site Key and Secret Key are present; forms skip verification otherwise (AC-TEN-007.6).</summary>
     public bool IsConfigured => !string.IsNullOrWhiteSpace(SiteKey) && !string.IsNullOrWhiteSpace(SecretKeyEncrypted);
 
@@ -52,6 +55,7 @@ public class RecaptchaConfig : AuditableEntity
         RecaptchaFormType.ReviewSubmit => ProtectReviewSubmit,
         RecaptchaFormType.QaSubmit => ProtectQaSubmit,
         RecaptchaFormType.Inquiry => ProtectInquiry,
+        RecaptchaFormType.Comment => ProtectComment,
         _ => false
     };
 }

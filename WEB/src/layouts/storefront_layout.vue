@@ -416,6 +416,7 @@ import MobileCategoryDrawer from 'modules/storefront/components/MobileCategoryDr
 import CmsBlock from 'modules/storefront/components/layout/CmsBlock.vue'
 import OverlayHost from 'modules/storefront/components/layout/OverlayHost.vue'
 import { useCmsBlocks } from 'modules/storefront/composables/useCmsBlocks'
+import { useGlobalSeoDefaults, installGlobalScripts } from 'modules/storefront/composables/useGlobalSettings'
 
 const router = useRouter()
 const { compareIds } = useCompare()
@@ -467,9 +468,12 @@ async function loadFooterNav () {
     cmsNavGroups.value = [] // keep the static fallback below
   }
 }
+// Settings → Global: title suffix + default meta for every page, and the admin's head/footer scripts + GA.
+useGlobalSeoDefaults()
 onMounted(() => {
   loadFooterNav()
   loadTopBarNav()
+  installGlobalScripts()
 })
 
 // Top-bar quick-access pages — CMS pages the admin flagged "show in top bar". Loaded alongside the

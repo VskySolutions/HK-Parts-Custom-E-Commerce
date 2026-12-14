@@ -53,7 +53,7 @@ public class StorefrontLayoutController : ApiControllerBase
     public async Task<IActionResult> PostEntryComment(string alias, string slug, [FromBody] PostEntryCommentRequest body)
     {
         await Mediator.Send(new PostPublicEntryCommentCommand(alias, slug, body.Author, body.Comment, body.Email,
-            HttpContext.Connection.RemoteIpAddress?.ToString()));
+            HttpContext.Connection.RemoteIpAddress?.ToString(), body.RecaptchaToken));
         return NoContent();
     }
 
@@ -95,4 +95,4 @@ public class StorefrontLayoutController : ApiControllerBase
     }
 }
 
-public record PostEntryCommentRequest(string Author, string Comment, string? Email = null);
+public record PostEntryCommentRequest(string Author, string Comment, string? Email = null, string? RecaptchaToken = null);

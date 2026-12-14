@@ -25,7 +25,12 @@
           <h1 class="sf-crumbs__current">{{ heading || entry.name }}</h1>
         </nav>
 
-        <div v-if="postedOn" class="text-caption text-grey-7 q-mb-md">Posted {{ postedOn }}</div>
+        <!-- PHP: "June 3rd, 2020 | tag, tag" under the title -->
+        <div v-if="postedOn || entry.tags?.length" class="text-caption text-grey-7 q-mb-md">
+          <span v-if="postedOn">Posted <b>{{ postedOn }}</b></span>
+          <span v-if="postedOn && entry.tags?.length"> | </span>
+          <span v-if="entry.tags?.length">{{ entry.tags.join(', ') }}</span>
+        </div>
 
         <div v-if="videoId" class="cms-media-detail__video q-mb-lg">
           <iframe
@@ -50,10 +55,15 @@
           <q-btn flat no-caps color="primary" icon="o_arrow_back" label="Back to Media Center" :to="{ name: 'shop-media-center' }" />
         </div>
 
+        <!-- Related products (PHP: the entry's linked products that are in stock, as a product slider) -->
+        <section v-if="relatedProducts.length" class="q-mt-xl">
+          <h2 class="cms-media-detail__heading">Related Products</h2>
+          <ProductCarousel :products="relatedProducts" />
+        </section>
+
         <!-- Comments (Layout → Components → Media "Comments" switch; PHP components_comments) -->
         <section v-if="entry.commentsEnabled" class="cms-media-comments q-mt-xl">
-          <h2 class="cms-media-detail__heading">Comments<span v-if="commentCount"> ({{ commentCount }})</span></h2>
-          <div v-if="!comments.length" class="text-grey-7 q-mb-md">No comments yet. Be the first to comment.</div>
+          <h2 v-if="comments.length" class="cms-media-detail__heading">Comments<span v-if="commentCount"> ({{ commentCount }})</span></h2>
           <div v-for="c in comments" :key="c.id" class="cms-media-comment">
             <div class="cms-media-comment__meta"><strong>{{ c.author }}</strong> · {{ formatDate(c.createdOnUtc) }}</div>
             <div class="cms-media-comment__text">{{ c.comment }}</div>
@@ -64,16 +74,21 @@
           </div>
 
           <q-banner v-if="commentSent" class="bg-green-1 text-green-9 rounded-borders q-mt-md">
-            Thank you! Your comment will appear once it has been approved.
+            Your comment was submitted successfully, please allow us time to approve the comment before it is posted.
           </q-banner>
-          <q-form v-else class="q-mt-md q-gutter-y-sm" style="max-width: 640px" @submit.prevent="submitComment">
-            <div class="text-subtitle1 text-weight-bold">Leave a comment</div>
-            <div class="row q-col-gutter-sm">
-              <div class="col-12 col-sm-6"><q-input v-model="commentForm.author" outlined dense label="Name *" maxlength="200" :rules="[(v) => !!(v && v.trim()) || 'Enter your name']" /></div>
-              <div class="col-12 col-sm-6"><q-input v-model="commentForm.email" outlined dense type="email" label="Email (not published)" maxlength="256" /></div>
+
+          <!-- PHP detail.blade: a "Leave a Comment" button that opens the form (Name, Comment, reCAPTCHA, Submit Comment) -->
+          <div v-if="!commentFormOpen" class="text-center q-mt-lg">
+            <q-btn unelevated no-caps color="primary" label="Leave a Comment" @click="openCommentForm" />
+          </div>
+          <q-form v-else class="cms-media-comment-form q-mt-lg" @submit.prevent="submitComment">
+            <h2 class="cms-media-detail__heading">Leave a Comment</h2>
+            <q-input v-model="commentForm.author" outlined dense placeholder="Name" aria-label="Name" maxlength="200" :rules="[(v) => !!(v && v.trim()) || 'Enter your name']" />
+            <q-input v-model="commentForm.comment" outlined type="textarea" placeholder="Comment" aria-label="Comment" maxlength="5000" input-style="min-height: 120px" :rules="[(v) => !!(v && v.trim()) || 'Enter a comment']" />
+            <RecaptchaBox ref="recaptchaRef" form-type="comment" class="q-mb-md" />
+            <div class="row justify-end">
+              <q-btn type="submit" unelevated color="primary" label="Submit Comment" :loading="commentBusy" />
             </div>
-            <q-input v-model="commentForm.comment" outlined type="textarea" autogrow label="Comment *" maxlength="5000" :rules="[(v) => !!(v && v.trim()) || 'Enter a comment']" />
-            <q-btn type="submit" unelevated no-caps color="primary" label="Post comment" :loading="commentBusy" />
           </q-form>
         </section>
       </article>
@@ -91,6 +106,9 @@ import { useStorefrontSeo } from 'composables/useStorefrontSeo'
 import { layoutApi, youtubeId } from 'modules/storefront/layout-api'
 import CmsHtml from 'modules/storefront/components/layout/CmsHtml.vue'
 import EntryExtras from 'modules/storefront/components/layout/EntryExtras.vue'
+import ProductCarousel from 'modules/storefront/components/ProductCarousel.vue'
+import { storefrontApi } from 'modules/storefront/api'
+import RecaptchaBox from 'modules/storefront/components/RecaptchaBox.vue'
 
 const route = useRoute()
 const notify = useNotify()
@@ -123,9 +141,16 @@ function formatDate (v) {
 // ---- comments ----
 const comments = ref([])
 const commentCount = computed(() => comments.value.reduce((n, c) => n + 1 + (c.replies?.length || 0), 0))
-const commentForm = reactive({ author: '', email: '', comment: '' })
+const commentForm = reactive({ author: '', comment: '' })
 const commentBusy = ref(false)
 const commentSent = ref(false)
+const commentFormOpen = ref(false)
+const recaptchaRef = ref(null)
+
+function openCommentForm () {
+  commentSent.value = false
+  commentFormOpen.value = true
+}
 
 async function loadComments (slug) {
   comments.value = []
@@ -133,18 +158,40 @@ async function loadComments (slug) {
   try { comments.value = await layoutApi.comments('media', slug) } catch { /* none */ }
 }
 
+// ---- related products (PHP: linked products in stock only) ----
+const relatedProducts = ref([])
+
+async function loadRelated () {
+  relatedProducts.value = []
+  const ids = (entry.value?.products || []).map((p) => p.id)
+  if (!ids.length) return
+  try {
+    const rows = await storefrontApi.recentlyViewed(ids)
+    relatedProducts.value = (Array.isArray(rows) ? rows : []).filter((p) => !p.markedOutOfStock && p.stockQuantity > 0)
+  } catch { /* none */ }
+}
+
 async function submitComment () {
+  let recaptchaToken = null
+  try {
+    recaptchaToken = recaptchaRef.value ? await recaptchaRef.value.getToken() : null
+  } catch (e) {
+    notify.warning(e.message)
+    return
+  }
   commentBusy.value = true
   try {
     await layoutApi.postComment('media', route.params.slug, {
       author: commentForm.author.trim(),
-      email: commentForm.email.trim() || null,
-      comment: commentForm.comment.trim()
+      comment: commentForm.comment.trim(),
+      recaptchaToken
     })
     commentSent.value = true
-    Object.assign(commentForm, { author: '', email: '', comment: '' })
+    commentFormOpen.value = false
+    Object.assign(commentForm, { author: '', comment: '' })
   } catch (e) {
     notify.error(getApiErrorMessage(e))
+    recaptchaRef.value?.reset()
   } finally {
     commentBusy.value = false
   }
@@ -155,9 +202,11 @@ watch(() => route.params.slug, async (slug) => {
   notFound.value = false
   entry.value = null
   commentSent.value = false
+  commentFormOpen.value = false
   try {
     entry.value = await layoutApi.entry('media', slug)
     loadComments(slug)
+    loadRelated()
   } catch {
     notFound.value = true
   } finally {

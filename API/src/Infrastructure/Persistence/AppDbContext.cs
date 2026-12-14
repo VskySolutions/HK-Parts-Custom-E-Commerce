@@ -50,6 +50,8 @@ public class AppDbContext : DbContext, IApplicationDbContext
     public DbSet<EmailTemplate> EmailTemplates => Set<EmailTemplate>();
     public DbSet<EmailQueue> EmailQueue => Set<EmailQueue>();
     public DbSet<MarketingSuppression> MarketingSuppressions => Set<MarketingSuppression>();
+    public DbSet<FollowupRule> FollowupRules => Set<FollowupRule>();
+    public DbSet<FollowupLog> FollowupLogs => Set<FollowupLog>();
     public DbSet<ApplicationLog> ApplicationLogs => Set<ApplicationLog>();
     public DbSet<AuditTrail> AuditTrails => Set<AuditTrail>();
     public DbSet<BackgroundTaskLog> BackgroundTaskLogs => Set<BackgroundTaskLog>();
@@ -253,8 +255,6 @@ public class AppDbContext : DbContext, IApplicationDbContext
     // Data carried over from the PHP site
     public DbSet<UrlRedirect> UrlRedirects => Set<UrlRedirect>();
     public DbSet<StockNotification> StockNotifications => Set<StockNotification>();
-    public DbSet<FollowUpRule> FollowUpRules => Set<FollowUpRule>();
-    public DbSet<FollowUpLog> FollowUpLogs => Set<FollowUpLog>();
     public DbSet<ReferralLink> ReferralLinks => Set<ReferralLink>();
     public DbSet<ReferralVisit> ReferralVisits => Set<ReferralVisit>();
     // PHP Tools/Settings parity (customer attributes, spam log, data pump)

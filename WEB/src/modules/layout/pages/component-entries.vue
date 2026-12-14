@@ -134,7 +134,7 @@
     </AppDataTable>
 
     <!-- Categories manager -->
-    <AppDrawer v-model="categoriesOpen" :title="`${component?.name || ''} categories`" :saving="catSaving" storage-key="layout-component-category" @save="saveCategory">
+    <AppDrawer v-model="categoriesOpen" :title="`${component?.name || ''} categories`" :saving="catSaving" :width="560" storage-key="layout-component-category" @save="saveCategory">
       <q-input
         v-if="categories.length"
         v-model="categorySearch"
@@ -165,8 +165,15 @@
         <q-separator class="q-my-md" />
         <div class="text-subtitle2 q-mb-sm">{{ catForm.id ? 'Edit category' : 'Add category' }}</div>
         <AppTextField v-model="catForm.name" label="Name" required />
-        <AppTextField v-model="catForm.slug" label="Slug" :placeholder="slugify(catForm.name)" />
+        <AppTextField v-model="catForm.slug" label="Category URL" :placeholder="slugify(catForm.name)" :hint="categoryUrlHint" />
         <AppTextField v-model="catForm.summary" label="Summary" type="textarea" autogrow />
+        <!-- PHP category form: Details, Custom Class, Image / Secondary Image (shown at the top of the category page) -->
+        <AppRichText v-model="catForm.body" label="Details" min-height="6rem" />
+        <AppTextField v-model="catForm.cssClass" label="Custom class" hint="CSS class added to the category page" maxlength="200" />
+        <AppFileUpload media v-model="catForm.imageMediaId" v-model:preview-url="catForm.imageUrl" label="Image" accept="image/*" />
+        <AppTextField v-model="catForm.imageAlt" label="Image alt text" maxlength="300" />
+        <AppFileUpload media v-model="catForm.image2MediaId" v-model:preview-url="catForm.image2Url" label="Secondary image" accept="image/*" />
+        <AppTextField v-model="catForm.image2Alt" label="Image 2 alt text" maxlength="300" />
         <!-- Extra Category Fields (Manage Components) -->
         <template v-for="x in categoryExtrasOn" :key="x.key">
           <AppTextField v-if="x.type === 'text'" v-model="catForm.extra[x.key]" :label="x.label" :hint="x.help" />
@@ -182,6 +189,20 @@
           <AppTextField v-else-if="x.type === 'textarea'" v-model="catForm.extra[x.key]" :label="x.label" :hint="x.help" type="textarea" autogrow />
         </template>
         <q-toggle v-model="catForm.isActive" label="Active" />
+        <!-- PHP category meta_* fields (central SEO, saved as you type once the category exists) -->
+        <q-expansion-item dense icon="o_travel_explore" label="SEO" header-class="q-px-none text-weight-medium" class="q-mt-sm">
+          <AppSeoPanel
+            v-if="catForm.id"
+            :key="catForm.id"
+            entity-type="ComponentCategory"
+            :entity-id="catForm.id"
+            :slug="catForm.slug"
+            :fallback-title="catForm.name"
+            :fallback-description="catForm.summary || catForm.body"
+            hide-h1
+          />
+          <div v-else class="text-caption text-grey-7 q-py-sm">Save the category first, then edit its SEO here.</div>
+        </q-expansion-item>
         <div class="row justify-end q-gutter-sm q-mt-sm">
           <q-btn v-if="catForm.id" flat no-caps label="Cancel edit" @click="resetCategory" />
         </div>
@@ -497,13 +518,24 @@ async function onDelete (row) {
 }
 
 // ---- categories drawer ----
-const emptyCat = () => ({ id: null, name: '', slug: '', summary: '', isActive: true, extra: {}, extraPreview: {} })
+const emptyCat = () => ({
+  id: null, name: '', slug: '', summary: '', body: '', cssClass: '',
+  imageMediaId: null, imageUrl: null, imageAlt: '', image2MediaId: null, image2Url: null, image2Alt: '',
+  isActive: true, extra: {}, extraPreview: {}
+})
 const catForm = reactive(emptyCat())
 const catSaving = ref(false)
+// Media categories have a storefront page (/shop/media-category/{slug}); other components only use the slug as a key.
+const categoryUrlHint = computed(() => alias.value === 'media'
+  ? `Page: /shop/media-category/${catForm.slug || slugify(catForm.name) || '…'}`
+  : '')
 function resetCategory () { Object.assign(catForm, emptyCat()) }
 function editCategory (c) {
   Object.assign(catForm, {
     id: c.id, name: c.name, slug: c.slug || '', summary: c.summary || '', isActive: c.isActive,
+    body: c.body || '', cssClass: c.cssClass || '',
+    imageMediaId: c.imageMediaId || null, imageUrl: c.imageUrl || null, imageAlt: c.imageAlt || '',
+    image2MediaId: c.image2MediaId || null, image2Url: c.image2Url || null, image2Alt: c.image2Alt || '',
     extra: { ...(c.extra || {}) },
     extraPreview: Object.fromEntries(Object.entries(c.extraUploads || {}).map(([k, m]) => [k, m.url]))
   })
@@ -512,11 +544,21 @@ function editCategory (c) {
 async function saveCategory () {
   if (!catForm.name) { notify.warning('Enter a category name, then Save'); return }
   catSaving.value = true
-  const payload = { name: catForm.name, slug: catForm.slug || slugify(catForm.name), summary: catForm.summary || null, isActive: catForm.isActive, extra: { ...catForm.extra } }
+  const payload = {
+    name: catForm.name, slug: catForm.slug || slugify(catForm.name), summary: catForm.summary || null, isActive: catForm.isActive,
+    body: catForm.body || null, cssClass: catForm.cssClass || null,
+    imageMediaId: catForm.imageMediaId || null, imageAlt: catForm.imageAlt || null,
+    image2MediaId: catForm.image2MediaId || null, image2Alt: catForm.image2Alt || null,
+    extra: { ...catForm.extra }
+  }
   try {
-    if (catForm.id) await componentCategoryApi.update(component.value.id, catForm.id, payload)
-    else await componentCategoryApi.create(component.value.id, payload)
-    resetCategory()
+    const isNew = !catForm.id
+    const saved = isNew
+      ? await componentCategoryApi.create(component.value.id, payload)
+      : await componentCategoryApi.update(component.value.id, catForm.id, payload)
+    // A new category stays open so its SEO can be filled in (PHP saved and returned to the form).
+    if (isNew && saved?.id) editCategory(saved)
+    else resetCategory()
     await loadCategories()
   } catch (err) { notify.error(getApiErrorMessage(err)) } finally { catSaving.value = false }
 }

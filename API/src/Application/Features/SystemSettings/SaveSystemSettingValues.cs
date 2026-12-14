@@ -13,7 +13,7 @@ namespace HKPartsEcommerce.Application.Features.SystemSettings;
 /// have yet gets a store row copied from the "all stores" definition (an override); an unchanged inherited
 /// value stays inherited.
 /// </summary>
-public record SaveSystemSettingValuesCommand(Guid? StoreId, IReadOnlyDictionary<string, string?> Values)
+public record SaveSystemSettingValuesCommand(Guid? StoreId, IReadOnlyDictionary<string, string?> Values, string Scope = SystemSettingScopes.System)
     : IRequest<IReadOnlyList<SystemSettingDto>>;
 
 /// <summary>Removes a store's override of one code, so the "all stores" value applies to it again.</summary>
@@ -31,14 +31,16 @@ public class SaveSystemSettingValuesCommandHandler
     private readonly ISystemSettingsService _systemSettings;
     private readonly ICurrentUserService _current;
     private readonly IDateTimeProvider _clock;
+    private readonly ISettingsService _settings;
 
     public SaveSystemSettingValuesCommandHandler(IApplicationDbContext db, ISystemSettingsService systemSettings,
-        ICurrentUserService current, IDateTimeProvider clock)
+        ICurrentUserService current, IDateTimeProvider clock, ISettingsService settings)
     {
         _db = db;
         _systemSettings = systemSettings;
         _current = current;
         _clock = clock;
+        _settings = settings;
     }
 
     public async Task<IReadOnlyList<SystemSettingDto>> Handle(SaveSystemSettingValuesCommand request, CancellationToken cancellationToken)
@@ -46,8 +48,8 @@ public class SaveSystemSettingValuesCommandHandler
         if (request.StoreId is { } sid && !await _db.Stores.AnyAsync(s => s.Id == sid, cancellationToken))
             throw new NotFoundException(nameof(Store), sid);
 
-        var rows = await _db.SystemSettings
-            .Where(s => s.StoreId == null || (request.StoreId != null && s.StoreId == request.StoreId))
+        var scope = SystemSettingScope.Normalize(request.Scope);
+        var rows = await SystemSettingScope.Rows(_db.SystemSettings, scope, request.StoreId)
             .ToListAsync(cancellationToken);
         var own = rows.Where(r => r.StoreId == request.StoreId)
             .ToDictionary(r => r.Code, StringComparer.OrdinalIgnoreCase);
@@ -59,9 +61,37 @@ public class SaveSystemSettingValuesCommandHandler
         if (unknown.Count > 0)
             throw new NotFoundException($"Unknown system setting codes: {string.Join(", ", unknown)}.");
 
+        // Linked global settings (social links, robots.txt) compare against their live value in Branding / SEO.
+        var live = rows.Where(r => r.StoreId == null).Select(SystemSettingDto.From).ToList();
+        await GlobalSettingLinks.OverlayAsync(_db, _settings, live, cancellationToken);
+        var liveValues = live.Where(d => d.LinkedTo is not null).ToDictionary(d => d.Code, d => d.Value, StringComparer.OrdinalIgnoreCase);
+        var linkedChanges = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
+        var super = SystemSettingScope.IsSuperAdmin(_current);
+
         foreach (var (code, raw) in request.Values)
         {
             var value = SystemSettingOptions.Clean(raw);
+            // PHP saveConfig: the contact list is stored without spaces.
+            if (value is not null && string.Equals(code, GlobalSettingCodes.ContactToEmail, StringComparison.OrdinalIgnoreCase))
+                value = value.Replace(" ", string.Empty);
+            var definition = own.TryGetValue(code, out var existing) ? existing : defaults[code];
+
+            if (liveValues.TryGetValue(code, out var current))
+            {
+                if (Same(current, value)) continue;
+                if (request.StoreId is not null)
+                    throw new ConflictException($"'{definition.Name}' is site-wide ({GlobalSettingLinks.LinkedTo(code)}); change it on the all-stores view.");
+                if (definition.Restricted && !super)
+                    throw new ForbiddenAccessException($"'{definition.Name}' is restricted: only a SuperAdmin can change it.");
+                AddHistory(definition, current, value);
+                definition.Value = value;
+                linkedChanges[code] = value;
+                continue;
+            }
+
+            if (!Same(definition.Value, value) && definition.Restricted && !super)
+                throw new ForbiddenAccessException($"'{definition.Name}' is restricted: only a SuperAdmin can change it.");
+
             if (!own.TryGetValue(code, out var row))
             {
                 var template = defaults[code];
@@ -80,10 +110,13 @@ public class SaveSystemSettingValuesCommandHandler
             row.Value = value;
         }
 
+        if (linkedChanges.Count > 0) await GlobalSettingLinks.WriteAsync(_db, _settings, linkedChanges, cancellationToken);
         await _db.SaveChangesAsync(cancellationToken);
         _systemSettings.FlushCache();
 
-        return SystemSettingScope.Merge(rows, request.StoreId);
+        var result = SystemSettingScope.Merge(rows, request.StoreId);
+        await SystemSettingScope.DecorateAsync(_db, _settings, _current, result, cancellationToken);
+        return result;
     }
 
     private static bool Same(string? a, string? b) => string.Equals(a ?? string.Empty, b ?? string.Empty, StringComparison.Ordinal);
@@ -91,7 +124,7 @@ public class SaveSystemSettingValuesCommandHandler
     private void AddHistory(SystemSetting row, string? previous, string? value) =>
         _db.SettingsChangeHistory.Add(new SettingsChangeHistory
         {
-            SettingKey = SystemSettingOptions.HistoryKey(row.Code, row.StoreId),
+            SettingKey = SystemSettingOptions.HistoryKey(row.Code, row.StoreId, row.Scope),
             PreviousValue = previous,
             NewValue = value,
             ChangedOnUtc = _clock.UtcNow,
@@ -107,14 +140,16 @@ public class ResetSystemSettingValueCommandHandler
     private readonly ISystemSettingsService _systemSettings;
     private readonly ICurrentUserService _current;
     private readonly IDateTimeProvider _clock;
+    private readonly ISettingsService _settings;
 
     public ResetSystemSettingValueCommandHandler(IApplicationDbContext db, ISystemSettingsService systemSettings,
-        ICurrentUserService current, IDateTimeProvider clock)
+        ICurrentUserService current, IDateTimeProvider clock, ISettingsService settings)
     {
         _db = db;
         _systemSettings = systemSettings;
         _current = current;
         _clock = clock;
+        _settings = settings;
     }
 
     public async Task<IReadOnlyList<SystemSettingDto>> Handle(ResetSystemSettingValueCommand request, CancellationToken cancellationToken)
@@ -124,10 +159,12 @@ public class ResetSystemSettingValueCommandHandler
             ?? throw new NotFoundException(nameof(SystemSetting), code);
         var fallback = await _db.SystemSettings.AsNoTracking().FirstOrDefaultAsync(s => s.StoreId == null && s.Code == code, cancellationToken)
             ?? throw new ConflictException($"'{code}' exists only for this store, so there is no default to reset to. Delete it instead.");
+        if (row.Restricted && !Same(row.Value, fallback.Value) && !SystemSettingScope.IsSuperAdmin(_current))
+            throw new ForbiddenAccessException($"'{row.Name}' is restricted: only a SuperAdmin can change it.");
 
         _db.SettingsChangeHistory.Add(new SettingsChangeHistory
         {
-            SettingKey = SystemSettingOptions.HistoryKey(row.Code, row.StoreId),
+            SettingKey = SystemSettingOptions.HistoryKey(row.Code, row.StoreId, row.Scope),
             PreviousValue = row.Value,
             NewValue = fallback.Value,
             ChangedOnUtc = _clock.UtcNow,
@@ -138,9 +175,12 @@ public class ResetSystemSettingValueCommandHandler
         await _db.SaveChangesAsync(cancellationToken);
         _systemSettings.FlushCache();
 
-        var rows = await _db.SystemSettings.AsNoTracking()
-            .Where(s => s.StoreId == null || s.StoreId == request.StoreId)
+        var rows = await SystemSettingScope.Rows(_db.SystemSettings.AsNoTracking(), row.Scope, request.StoreId)
             .ToListAsync(cancellationToken);
-        return SystemSettingScope.Merge(rows, request.StoreId);
+        var result = SystemSettingScope.Merge(rows, request.StoreId);
+        await SystemSettingScope.DecorateAsync(_db, _settings, _current, result, cancellationToken);
+        return result;
     }
+
+    private static bool Same(string? a, string? b) => string.Equals(a ?? string.Empty, b ?? string.Empty, StringComparison.Ordinal);
 }

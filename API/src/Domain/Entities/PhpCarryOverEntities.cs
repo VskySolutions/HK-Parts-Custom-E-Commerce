@@ -47,33 +47,3 @@ public static class StockNotificationStatus
     public const string Sent = "Sent";
 }
 
-/// <summary>A follow-up email rule (PHP: abandoned-cart reminders).</summary>
-public class FollowUpRule : AuditableEntity
-{
-    public string Name { get; set; } = string.Empty;
-    public bool IsActive { get; set; }
-    /// <summary>Rule type, e.g. "abandoned".</summary>
-    public string Type { get; set; } = string.Empty;
-    public int SendAfterDays { get; set; }
-    public int SendAfterMinutes { get; set; }
-    public string? TemplateKey { get; set; }
-    public string? SenderName { get; set; }
-    public string? SenderEmail { get; set; }
-    public string? Subject { get; set; }
-    /// <summary>Stop the follow-up once the shopper places an order.</summary>
-    public bool CancelOnOrder { get; set; }
-
-    public ICollection<FollowUpLog> Log { get; set; } = new List<FollowUpLog>();
-}
-
-/// <summary>One follow-up email that was sent.</summary>
-public class FollowUpLog : BaseEntity
-{
-    public Guid RuleId { get; set; }
-    public FollowUpRule? Rule { get; set; }
-    public DateTime SentOnUtc { get; set; }
-    public string? Type { get; set; }
-    public string Email { get; set; } = string.Empty;
-    /// <summary>PHP cart (quote) id the email was about.</summary>
-    public string? CartReference { get; set; }
-}

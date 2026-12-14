@@ -32,7 +32,7 @@ public class AdminSystemSettingsController : ApiControllerBase
     [HttpPost]
     [Authorize(Policy = Policies.SuperAdmin)]
     public async Task<ActionResult<SystemSettingDto>> Create([FromBody] CreateSystemSettingCommand command)
-        => Ok(await Mediator.Send(command));
+        => Ok(await Mediator.Send(command with { Scope = Domain.Entities.SystemSettingScopes.System }));
 
     [HttpPut("{id:guid}")]
     [Authorize(Policy = Policies.SuperAdmin)]

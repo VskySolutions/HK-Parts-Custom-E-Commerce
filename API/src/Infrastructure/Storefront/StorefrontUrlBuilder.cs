@@ -83,4 +83,6 @@ public class StorefrontUrlBuilder : IStorefrontUrlBuilder
     public string GuestOrderLookupUrl() => $"{BaseUrl}/shop/order/lookup";
 
     public string ProductUrl(string idOrSlug) => $"{BaseUrl}/shop/product/{Uri.EscapeDataString(idOrSlug)}";
+
+    public string PageUrl(string path) => $"{BaseUrl}/{(path ?? string.Empty).TrimStart('/')}";
 }

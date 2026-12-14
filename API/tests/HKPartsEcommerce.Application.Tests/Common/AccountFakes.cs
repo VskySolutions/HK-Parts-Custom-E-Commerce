@@ -96,3 +96,17 @@ internal sealed class FakeRequestCookies : IRequestCookies
         => All = cookies.ToDictionary(c => c.Name, c => c.Value);
     public IReadOnlyDictionary<string, string> All { get; }
 }
+
+/// <summary>Platform settings kept in memory (ISettingsService) for handler tests.</summary>
+internal sealed class InMemorySettingsService : ISettingsService
+{
+    public Dictionary<string, string?> Values { get; } = new();
+    public Task<string?> GetValueAsync(string key, CancellationToken cancellationToken = default) => Task.FromResult(Values.GetValueOrDefault(key));
+    public Task<T?> GetAsync<T>(string key, CancellationToken cancellationToken = default)
+        => Task.FromResult(Values.GetValueOrDefault(key) is string s ? System.Text.Json.JsonSerializer.Deserialize<T>(s) : default);
+    public Task SetAsync(string key, string? value, CancellationToken cancellationToken = default)
+    {
+        Values[key] = value;
+        return Task.CompletedTask;
+    }
+}

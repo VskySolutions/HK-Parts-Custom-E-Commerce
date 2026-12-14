@@ -1636,6 +1636,7 @@ import { openAffirm } from 'modules/storefront/composables/useAffirm'
 import { useNotify } from 'composables/useNotify'
 import { getApiErrorMessage } from 'services/api'
 import CmsBlock from 'modules/storefront/components/layout/CmsBlock.vue'
+import { trackOrderConfirmation } from 'modules/storefront/composables/useGlobalSettings'
 
 const { sessionId, cart, items, subtotal, appliedCouponCode, loading, refresh } = useCart()
 const { format, load: loadCurrencies } = useCurrency()
@@ -2846,6 +2847,8 @@ async function removePoints () {
 const placing = ref(false)
 const placeError = ref('')
 const orderResult = ref(null)
+// Settings → Global: Order Confirmation Scripts + GA purchase event once the confirmation shows (any payment path).
+watch(() => orderResult.value && orderResult.value.orderId, (id) => { if (id) trackOrderConfirmation(id) })
 // Redirect-payment (Stripe Checkout) return handling.
 const confirming = ref(false)
 const retrying = ref(false)
