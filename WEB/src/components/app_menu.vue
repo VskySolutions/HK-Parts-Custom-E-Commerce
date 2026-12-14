@@ -19,7 +19,7 @@
             <q-icon :name="item.icon" />
           </q-item-section>
 
-          <q-item-section>
+          <q-item-section class="text-uppercase">
             {{ item.label }}
           </q-item-section>
 
@@ -137,7 +137,7 @@ const sections = [
     items: [
       { label: 'Blocks', icon: 'o_grid_view', to: '/layout/blocks', permissions: [Permissions.CmsRead] },
       { label: 'Marketing Panels', icon: 'o_crop_free', to: '/layout/marketing-panels', permissions: [Permissions.CmsRead] },
-      { label: 'CTAs', icon: 'o_mouse', to: '/layout/ctas', permissions: [Permissions.CmsRead] },
+      { label: 'CTAS', icon: 'o_mouse', to: '/layout/ctas', permissions: [Permissions.CmsRead] },
       { label: 'Widgets', icon: 'o_speed', to: '/layout/widgets', permissions: [Permissions.CmsRead] },
       { label: 'Overlay Manager', icon: 'o_web_asset', to: '/layout/overlays', permissions: [Permissions.CmsRead] },
       { label: 'Manage Components', icon: 'o_build', to: '/layout/components', permissions: [Permissions.CmsWrite] }
@@ -147,10 +147,11 @@ const sections = [
     header: 'Catalog',
     icon: 'o_inventory_2',
     items: [
-      { label: 'Brands', icon: 'o_factory', to: '/catalog/manufacturers', permissions: [Permissions.CatalogRead] },
       { label: 'Categories', icon: 'o_account_tree', to: '/catalog/categories', permissions: [Permissions.CatalogRead] },
       { label: 'Products', icon: 'o_inventory_2', to: '/catalog/products', permissions: [Permissions.CatalogRead] },
-      { label: 'Barcode Scanner', icon: 'o_qr_code_scanner', to: '/inventory-scanner', permissions: [Permissions.CatalogRead] },
+      { label: 'Barcode Inventory Scanner', icon: 'o_qr_code_scanner', to: '/inventory-scanner', permissions: [Permissions.CatalogRead] },
+      { label: 'Brands', icon: 'o_factory', to: '/catalog/manufacturers', permissions: [Permissions.CatalogRead] },
+      { label: 'Reviews', icon: 'o_reviews', to: '/catalog/reviews', permissions: [Permissions.CatalogRead] },
       { label: 'Attributes', icon: 'o_tune', to: '/catalog/attributes', permissions: [Permissions.CatalogRead] },
       { label: 'Custom fields', icon: 'o_text_fields', to: '/catalog/custom-fields', permissions: [Permissions.CatalogRead] },
       // Price Rules hidden (2026-12-11, user request); module kept in modules/price-rules.
@@ -170,22 +171,22 @@ const sections = [
     ]
   },
     {
-    header: 'Customer Management',
+    header: 'Customers',
     icon: 'o_groups',
     items: [
       { label: 'Active Customers', icon: 'o_people', to: '/customers', permissions: [Permissions.UsersRead] },
-      { label: 'Customer Groups', icon: 'o_sell', to: '/customer-groups', permissions: [Permissions.UsersRead] },
       { label: 'Guest Customers', icon: 'o_person_outline', to: '/guest-customers', permissions: [Permissions.UsersRead] },
-      { label: 'Blocklisted Customers', icon: 'o_block', to: '/customer-blacklist', permissions: [Permissions.UsersRead] },
+      { label: 'Blacklisted Customers', icon: 'o_block', to: '/customer-blacklist', permissions: [Permissions.UsersRead] },
+      { label: 'Customer Groups', icon: 'o_sell', to: '/customer-groups', permissions: [Permissions.UsersRead] },
       { label: 'Tax Exemptions', icon: 'o_verified', to: '/tax-exemption-requests', permissions: [Permissions.UsersRead] },
       { label: 'Contact Us Enquiries', icon: 'o_verified', to: '/contact-us-enquiries', permissions: [Permissions.UsersRead] }
     ]
   },
     {
-    header: 'Communication',
+    header: 'Emails',
     icon: 'o_mail',
     items: [
-      { label: 'Email Templates', icon: 'o_mail', to: '/email-templates', permissions: [Permissions.EmailTemplatesRead] },
+      { label: 'Manage Emails', icon: 'o_mail', to: '/email-templates', permissions: [Permissions.EmailTemplatesRead] },
       { label: 'Email Log', icon: 'o_history', to: '/email-log', permissions: [Permissions.EmailLogRead] }
     ]
   },
@@ -202,10 +203,10 @@ const sections = [
     header: 'Tools',
     icon: 'o_build',
     items: [
-      { label: 'System Information', icon: 'o_info', to: '/tools/system-info', permissions: [Permissions.SettingsRead] },
-      { label: 'Spam Filter', icon: 'o_gpp_maybe', to: '/tools/spam-filter', permissions: [Permissions.SettingsRead] },
       { label: 'Data Pump', icon: 'o_local_fire_department', to: '/tools/data-pump', permissions: [Permissions.CatalogRead] },
-      { label: 'Manage Cache', icon: 'o_bolt', to: '/tools/cache', permissions: [Permissions.SettingsRead] }
+      { label: 'Manage Cache', icon: 'o_bolt', to: '/tools/cache', permissions: [Permissions.SettingsRead] },
+      { label: 'System Information', icon: 'o_info', to: '/tools/system-info', permissions: [Permissions.SettingsRead] },
+      { label: 'Spam Filter', icon: 'o_gpp_maybe', to: '/tools/spam-filter', permissions: [Permissions.SettingsRead] }
     ]
   },
   {
@@ -384,7 +385,7 @@ function toggleAll () {
       top: 0;
       bottom: 12px;
       width: 1px;
-      background: #111111;
+      background: #0000001f;
     }
   }
 
