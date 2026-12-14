@@ -188,7 +188,15 @@
             </q-list>
 
             <!-- Share: ShareThis buttons + share count (PHP parity) -->
-            <div class="row items-center no-wrap q-gutter-sm q-mt-md">
+            <div class="row items-center  no-wrap q-gutter-sm q-mt-md" :class="$q.screen.width < 430 ? 'column' : ''">
+              <div v-if="!isOutOfStock" class="col">
+                <q-icon name="fa fa-truck" class="q-mr-sm" /> <span>In stock and ready to ship</span>
+              </div>
+              <!-- <q-btn round dense flat size="sm" icon="fab fa-facebook-f" type="a" :href="shareUrl('facebook')" target="_blank" />
+              <q-btn round dense flat size="sm" icon="fab fa-x-twitter" type="a" :href="shareUrl('twitter')" target="_blank" />
+              <q-btn round dense flat size="sm" icon="fa-brands fa-linkedin-in" type="a" :href="shareUrl('linkedin')" target="_blank" />
+              <q-btn round dense flat size="sm"  icon="fa-brands fa-reddit-alien" type="a" :href="shareUrl('reddit')" target="_blank" /> -->
+              <!-- <q-btn round dense flat size="sm" icon="o_link" @click="copyLink" /> -->
               <span class="text-caption text-grey-7">Share:</span>
               <ShareThisButtons v-if="product" :url="shareLink" :title="shareTitle" />
             </div>

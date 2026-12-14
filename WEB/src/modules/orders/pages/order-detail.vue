@@ -1,5 +1,5 @@
 <template>
-  <q-page class="app-page">
+  <q-page class="app-page order-detail-page">
     <AppDetailHeader
       :breadcrumbs="[
         { label: 'Home', icon: 'o_home', to: '/dashboard' },
@@ -572,13 +572,13 @@
     </q-dialog>
 
     <!-- Create return (staff: phone / counter returns, policy override with a reason) -->
-    <q-dialog v-model="returnDialog.open" persistent>
-      <q-card style="min-width: 480px; max-width: 860px; width: 100%">
+    <q-dialog v-model="returnDialog.open" persistent class="order-detail-page__return-dialog-container">
+      <q-card class="return-dialog">
         <q-card-section class="text-subtitle1 text-weight-medium">Return request (review workflow)</q-card-section>
         <q-card-section v-if="returnDialog.loading"><q-spinner /></q-card-section>
         <q-card-section v-else-if="returnDialog.data" class="q-gutter-sm">
           <q-banner v-if="returnDialog.data.reason" dense rounded class="bg-orange-1 text-deep-orange">{{ returnDialog.data.reason }}</q-banner>
-          <q-markup-table flat dense>
+          <q-markup-table flat dense class="q-mb-md">
             <thead><tr><th class="text-left">Item</th><th>Returnable</th><th style="width: 90px">Qty</th><th style="width: 220px">Reason</th></tr></thead>
             <tbody>
               <tr v-for="l in returnDialog.lines" :key="l.orderLineItemId">
@@ -593,9 +593,9 @@
               </tr>
             </tbody>
           </q-markup-table>
-          <div class="row q-col-gutter-sm">
-            <div class="col-6"><q-select v-model="returnDialog.resolution" :options="rmaResolutionOptions" emit-value map-options dense outlined label="Customer wants" /></div>
-            <div class="col-6"><q-select v-model="returnDialog.method" :options="rmaReturnMethodOptions" emit-value map-options dense outlined label="Return method" /></div>
+          <div class="row" :class="$q.screen.width > 600 ? '' : 'q-col-gutter-sm'">
+            <div class="col-md-6 col-sm-6 col-xs-12" :class="$q.screen.width > 600 ? 'q-pr-xs' : 'q-pl-md'"><q-select v-model="returnDialog.resolution" :options="rmaResolutionOptions" emit-value map-options dense outlined label="Customer wants" /></div>
+            <div class="col-md-6 col-sm-6 col-xs-12" :class="$q.screen.width > 600 ? 'q-pl-xs' : 'q-pl-md'"><q-select v-model="returnDialog.method" :options="rmaReturnMethodOptions" emit-value map-options dense outlined label="Return method" /></div>
           </div>
           <q-input v-model="returnDialog.comment" type="textarea" autogrow dense outlined label="Comment" />
           <q-input v-model="returnDialog.overrideReason" dense outlined label="Policy override reason (needed outside the return policy)" />

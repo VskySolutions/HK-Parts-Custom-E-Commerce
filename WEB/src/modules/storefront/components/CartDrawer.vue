@@ -5,80 +5,80 @@
     class="sf-cart-dialog"
     @update:model-value="$emit('update:modelValue', $event)"
   >
-    <q-card class="sf-cart-drawer column no-wrap">
-      <!-- Header -->
-      <div class="row items-center justify-between q-pa-md sf-cart-drawer__head">
-        <div class="row items-center q-gutter-sm">
-          <q-icon name="o_shopping_cart" size="22px" color="primary" />
-          <span class="text-weight-bold">My Cart ({{ itemCount }})</span>
-        </div>
-        <q-btn flat dense round icon="o_close" color="grey-8" @click="close" />
+    <q-card class="storefront-root sf-cart-drawer column no-wrap">
+      <!-- Header: fixed -->
+      <div class="sf-cart-drawer__head">
+        <span class="sf-cart-drawer__title">My Cart</span>
+        <span class="sf-cart-drawer__count">{{ itemCount }}</span>
+        <q-space />
+        <button type="button" class="sf-cart-drawer__close" aria-label="Close cart" @click="close">
+          <q-icon name="o_close" size="18px" />
+        </button>
       </div>
 
-      <!-- Items -->
-      <q-scroll-area class="col">
-        <div v-if="loading && !items.length" class="q-pa-lg text-center text-grey-6">
+      <!-- Items: the only part that scrolls -->
+      <div class="sf-cart-drawer__body col">
+        <div v-if="loading && !items.length" class="q-pa-lg text-center">
           <q-spinner size="28px" color="primary" />
         </div>
 
-        <div v-else-if="!items.length" class="q-pa-xl text-center text-grey-6">
-          <q-icon name="o_remove_shopping_cart" size="48px" class="q-mb-sm" />
+        <div v-else-if="!items.length" class="sf-cart-empty">
+          <q-icon name="o_remove_shopping_cart" size="44px" />
           <div>Your cart is empty.</div>
-          <q-btn class="q-mt-md" color="primary" no-caps unelevated label="Start shopping" :to="{ name: 'shop-home' }" @click="close" />
+          <router-link :to="{ name: 'shop-home' }" class="sf-btn sf-btn--primary sf-cart-btn" @click="close">Start shopping</router-link>
         </div>
 
-        <q-list v-else separator>
-          <q-item v-for="item in items" :key="item.id" class="q-py-md">
-            <q-item-section avatar>
-              <router-link :to="productTo(item)" @click="close">
-                <q-avatar rounded size="56px" color="grey-2" text-color="grey-6">
-                  <img v-if="item.imageUrl || item.primaryImageUrl" :src="$media(item.imageUrl || item.primaryImageUrl)" :alt="item.productName">
-                  <q-icon v-else name="o_image" />
-                </q-avatar>
-              </router-link>
-            </q-item-section>
-            <q-item-section>
-              <q-item-label class="text-weight-medium">
+        <ul v-else class="sf-cart-list">
+          <li v-for="item in items" :key="item.id" class="sf-cart-item">
+            <router-link :to="productTo(item)" class="sf-cart-item__media" :aria-label="item.productName" @click="close">
+              <img v-if="item.imageUrl || item.primaryImageUrl" :src="$media(item.imageUrl || item.primaryImageUrl)" :alt="item.productName">
+              <q-icon v-else name="o_image" size="28px" color="grey-5" />
+            </router-link>
+
+            <div class="sf-cart-item__info">
+              <div class="sf-cart-item__top">
                 <router-link class="sf-cart-item__name" :to="productTo(item)" @click="close">{{ item.productName }}</router-link>
-              </q-item-label>
-              <q-item-label caption>{{ format(item.unitPrice) }}</q-item-label>
-              <AppLineCustomAttributes :attributes="item.customAttributes" />
-              <q-item-label v-if="!item.available" class="text-negative" caption>Unavailable</q-item-label>
-
-              <!-- Quantity stepper (capped by available stock) -->
-              <div class="sf-qtybox row items-center no-wrap q-mt-xs">
-                <q-btn flat dense size="sm" icon="o_remove" :disable="busy[item.id] || item.quantity <= 1 || !withinQtyLimits(items, item, item.quantity - 1)" @click="setQty(item, item.quantity - 1)" />
-                <span class="sf-qtybox__val">{{ item.quantity }}</span>
-                <q-btn flat dense size="sm" icon="o_add" :disable="busy[item.id] || !canIncrease(item)" @click="setQty(item, item.quantity + 1)" />
+                <button type="button" class="sf-cart-item__remove" :aria-label="`Remove ${item.productName}`" :disabled="busy[item.id]" @click="remove(item)">
+                  <q-icon name="o_delete" size="18px" />
+                </button>
               </div>
-              <q-item-label v-if="atMaxStock(item)" caption class="text-orange-8">Max available stock</q-item-label>
-              <q-item-label v-else-if="qtyLimitNote(items, item)" caption class="text-orange-8">{{ qtyLimitNote(items, item) }}</q-item-label>
-            </q-item-section>
-            <q-item-section side top>
-              <div class="text-weight-bold">{{ format(item.lineTotal) }}</div>
-              <q-btn flat dense round size="sm" icon="o_delete" color="negative" :disable="busy[item.id]" @click="remove(item)" />
-            </q-item-section>
-          </q-item>
-        </q-list>
-      </q-scroll-area>
 
-      <!-- Footer -->
-      <div v-if="items.length" class="sf-cart-drawer__footer q-pa-md">
-        <div class="row items-center justify-between q-mb-md">
-          <span class="text-grey-7">Subtotal</span>
-          <span class="text-h6 text-weight-bold">{{ format(subtotal) }}</span>
+              <div class="sf-cart-item__unit">{{ format(item.unitPrice) }} each</div>
+              <AppLineCustomAttributes :attributes="item.customAttributes" />
+              <div v-if="!item.available" class="sf-cart-item__unavailable">Unavailable</div>
+
+              <div class="sf-cart-item__bottom">
+                <!-- Quantity stepper (capped by available stock) -->
+                <div class="sf-qtybox">
+                  <button type="button" aria-label="Decrease quantity" :disabled="busy[item.id] || item.quantity <= 1 || !withinQtyLimits(items, item, item.quantity - 1)" @click="setQty(item, item.quantity - 1)">
+                    <q-icon name="o_remove" size="16px" />
+                  </button>
+                  <span class="sf-qtybox__val">{{ item.quantity }}</span>
+                  <button type="button" aria-label="Increase quantity" :disabled="busy[item.id] || !canIncrease(item)" @click="setQty(item, item.quantity + 1)">
+                    <q-icon name="o_add" size="16px" />
+                  </button>
+                </div>
+                <span class="sf-cart-item__total">{{ format(item.lineTotal) }}</span>
+              </div>
+
+              <div v-if="atMaxStock(item)" class="sf-cart-item__note">Max available stock</div>
+              <div v-else-if="qtyLimitNote(items, item)" class="sf-cart-item__note">{{ qtyLimitNote(items, item) }}</div>
+            </div>
+          </li>
+        </ul>
+      </div>
+
+      <!-- Footer: fixed -->
+      <div v-if="items.length" class="sf-cart-drawer__footer">
+        <div class="sf-cart-drawer__subtotal">
+          <span>Subtotal</span>
+          <strong>{{ format(subtotal) }}</strong>
         </div>
-        <q-btn class="full-width q-mb-sm" color="primary" outline no-caps label="View cart" :to="{ name: 'shop-cart' }" @click="close" />
-        <q-btn
-          class="full-width"
-          color="primary"
-          no-caps
-          unelevated
-          :label="checkoutLabel"
-          :icon-right="isInquiryCart ? 'o_send' : undefined"
-          :to="{ name: 'shop-checkout' }"
-          @click="close"
-        />
+        <router-link :to="{ name: 'shop-checkout' }" class="sf-btn sf-btn--primary sf-cart-btn" @click="close">
+          {{ checkoutLabel }}
+          <q-icon v-if="isInquiryCart" name="o_send" size="16px" />
+        </router-link>
+        <router-link :to="{ name: 'shop-cart' }" class="sf-btn sf-cart-btn sf-cart-btn--outline" @click="close">View cart</router-link>
       </div>
     </q-card>
   </q-dialog>
@@ -171,34 +171,148 @@ onMounted(ensureLoaded)
 <style scoped lang="scss">
 // Full-height right slide-over (q-dialog position="right" stretches to the viewport height).
 .sf-cart-drawer {
-  width: 400px;
-  max-width: 92vw;
+  width: 420px;
+  max-width: 94vw;
   height: 100vh;
-  max-height: 100vh;
+  height: 100dvh; // keeps the footer above mobile browser bars
+  max-height: 100dvh;
   border-radius: 0;
+  background: #fff;
 }
+.sf-cart-drawer__head,
+.sf-cart-drawer__footer { flex: 0 0 auto; }
 .sf-cart-drawer__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 16px;
   border-bottom: 1px solid var(--sf-border);
-  background: #fff;
 }
-.sf-cart-drawer__footer {
-  border-top: 1px solid var(--sf-border);
-  background: #fff;
+.sf-cart-drawer__title { font-size: 17px; font-weight: 700; color: var(--sf-heading); }
+.sf-cart-drawer__count {
+  min-width: 22px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+  text-align: center;
+  color: #fff;
+  background: var(--sf-accent);
 }
+.sf-cart-drawer__close,
+.sf-cart-item__remove,
+.sf-qtybox button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+  &:disabled { opacity: .35; cursor: default; }
+}
+.sf-cart-drawer__close {
+  width: 36px;
+  height: 36px;
+  color: var(--sf-heading);
+  border: 1px solid var(--sf-border);
+  border-radius: 10px;
+}
+
+.sf-cart-drawer__body { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.sf-cart-list { display: flex; flex-direction: column; gap: 12px; margin: 0; padding: 16px; list-style: none; }
+.sf-cart-item {
+  display: flex;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid var(--sf-border);
+  border-radius: 14px;
+}
+.sf-cart-item__media {
+  flex: 0 0 76px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 76px;
+  height: 76px;
+  overflow: hidden;
+  border: 1px solid var(--sf-border);
+  border-radius: 10px;
+  img { width: 100%; height: 100%; padding: 4px; object-fit: contain; }
+}
+.sf-cart-item__info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; overflow-wrap: anywhere; }
+.sf-cart-item__top { display: flex; align-items: flex-start; gap: 8px; }
 .sf-cart-item__name {
+  flex: 1;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.4;
   color: var(--sf-heading);
   text-decoration: none;
+  &:hover { color: var(--sf-accent); }
 }
-.sf-cart-item__name:hover { color: var(--sf-accent); }
+.sf-cart-item__remove {
+  width: 28px;
+  height: 28px;
+  color: var(--sf-muted);
+  border: 0;
+  border-radius: 8px;
+  &:hover:not(:disabled) { color: #b42318; background: #fef3f2; }
+}
+.sf-cart-item__unit { font-size: 12px; color: var(--sf-muted); }
+.sf-cart-item__unavailable { font-size: 12px; font-weight: 600; color: #b42318; }
+.sf-cart-item__bottom { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 6px; }
+.sf-cart-item__total { font-size: 15px; font-weight: 700; color: var(--sf-price); }
+.sf-cart-item__note { font-size: 12px; color: #b54708; }
+
 .sf-qtybox {
+  display: inline-flex;
+  align-items: center;
   border: 1px solid var(--sf-border);
-  border-radius: var(--sf-radius);
-  width: fit-content;
+  border-radius: 10px;
+  button { width: 32px; height: 32px; color: var(--sf-heading); border: 0; }
 }
-.sf-qtybox__val {
-  min-width: 28px;
-  text-align: center;
-  font-weight: 600;
+.sf-qtybox__val { min-width: 28px; text-align: center; font-size: 13px; font-weight: 600; }
+
+.sf-cart-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 48px 24px;
+  color: var(--sf-muted);
+}
+
+.sf-cart-drawer__footer {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px;
+  border-top: 1px solid var(--sf-border);
+  box-shadow: 0 -6px 18px rgba(15, 23, 42, .06);
+}
+.sf-cart-drawer__subtotal {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 6px;
+  color: var(--sf-muted);
+  strong { font-size: 22px; color: var(--sf-price); }
+}
+.sf-cart-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 20px;
+  border-radius: 9px;
   font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
 }
+.sf-cart-btn--outline { color: var(--sf-heading); border: 1px solid var(--sf-heading); }
 </style>

@@ -1,41 +1,39 @@
 <template>
-  <div class="sf-card">
+  <div class="sf-card" :class="{ 'sf-card--oos': outOfStock }">
     <!-- Media -->
     <div class="sf-card__media">
       <router-link :to="detailTo" :aria-label="product.name">
-        <img
-          v-if="image"
-          :src="$media(image)"
-          :alt="product.name"
-          class="sf-card__img"
-          loading="lazy"
-        >
-        <div v-else class="sf-card__img row items-center justify-center bg-grey-2 text-grey-5">
+        <img v-if="image" :src="$media(image)" :alt="product.name" class="sf-card__img" loading="lazy">
+        <div v-else class="sf-card__img row items-center justify-center text-grey-5">
           <q-icon name="o_image" size="42px" />
         </div>
-        <img
-          v-if="hoverImage"
-          :src="$media(hoverImage)"
-          :alt="product.name"
-          class="sf-card__img-alt"
-          loading="lazy"
-        >
+        <img v-if="hoverImage" :src="$media(hoverImage)" :alt="product.name" class="sf-card__img-alt" loading="lazy">
       </router-link>
 
-      <!-- Badges -->
       <div class="sf-card__badges"><ProductBadges :product="product" /></div>
 
-      <!-- Hover action strip -->
+      <!-- Icon rail: hover on desktop, always visible on touch -->
       <div class="sf-card__actions">
-        <!-- Wishlist hidden
-        <button class="sf-card__action-btn" aria-label="Add to wishlist" @click.prevent="addToWishlist">
+        <!-- Wishlist hidden -->
+        <!-- <button type="button" class="sf-card__action-btn" aria-label="Add to wishlist" @click.prevent="addToWishlist">
           <q-icon name="o_favorite_border" size="18px" />
           <q-tooltip>Wishlist</q-tooltip>
+        </button> -->
+        
+        <button type="button" class="sf-card__action-btn" :aria-label="`Quick view: ${product.name}`" @click.prevent="openQuickView(product)">
+          <q-icon name="o_visibility" size="18px" />
+          <q-tooltip anchor="center left" self="center right">Quick view</q-tooltip>
         </button>
-        -->
-        <button class="sf-card__action-btn" aria-label="Compare" :class="{ 'text-primary': inCompare }" @click.prevent="toggleCompare">
+        <button
+          type="button"
+          class="sf-card__action-btn"
+          :class="{ 'is-active': inCompare }"
+          :aria-label="inCompare ? 'Remove from compare' : 'Compare'"
+          :aria-pressed="!!inCompare"
+          @click.prevent="toggleCompare"
+        >
           <q-icon name="o_compare_arrows" size="18px" />
-          <q-tooltip>{{ inCompare ? 'Remove from compare' : 'Compare' }}</q-tooltip>
+          <q-tooltip anchor="center left" self="center right">{{ inCompare ? 'Remove from compare' : 'Compare' }}</q-tooltip>
         </button>
       </div>
     </div>
@@ -44,68 +42,46 @@
     <div class="sf-card__body">
       <span v-if="brandName" class="sf-card__brand">{{ brandName }}</span>
       <router-link :to="detailTo" class="sf-card__title">{{ product.name }}</router-link>
-      <StarRating v-if="rating != null" :value="rating" :count="reviewCount" class="q-my-xs" />
+      <StarRating v-if="rating != null" :value="rating" :count="reviewCount" />
 
       <div v-if="msrp" class="sf-msrp">
         <div class="sf-msrp__was">MSRP: {{ formatPrice(msrp) }}</div>
         <div class="sf-msrp__msg">{{ SEE_YOUR_PRICE_TEXT }}</div>
-        <q-badge v-if="outOfStock" label="Out of stock" class="q-pb-xs bg-24 text-white q-mt-xs" />
       </div>
-      <div v-else class="sf-card__price flex justify-between">
+      <div v-else class="sf-card__price">
         <span class="sf-card__price-now">{{ formatPrice(product.price) }}</span>
         <span v-if="oldPrice" class="sf-card__price-old">{{ formatPrice(oldPrice) }}</span>
-        <q-badge v-if="outOfStock" label="Out of stock" class="q-pb-xs bg-24 text-white" />
+        <span v-if="oldPrice > product.price" class="sf-card__save">Save {{ formatPrice(oldPrice - product.price) }}</span>
       </div>
 
-      <div v-if="restockNote" class="text-caption text-orange-9">{{ restockNote }}</div>
+      <div class="sf-card__stock">{{ outOfStock ? 'Out of stock' : 'In stock' }}</div>
+      <div v-if="restockNote" class="sf-card__restock">{{ restockNote }}</div>
+    </div>
 
-      <button type="button" class="sf-btn sf-btn--outline sf-btn--block" :aria-label="`Quick view: ${product.name}`" @click="openQuickView(product)">
-        <q-icon name="o_visibility" size="16px" />
-        Quick View
+    <!-- Buy actions. Desktop: slide over the image on hover. Touch: sit at the card bottom.
+         Out of stock: no buy buttons (products with options keep "Choose Options"). -->
+    <div v-if="!outOfStock || isVariation" class="sf-card__cart">
+      <button v-if="isVariation" type="button" class="sf-btn sf-btn--dark sf-btn--block" @click.prevent="chooseOptions">
+        <q-icon name="o_tune" size="16px" />
+        Choose Options
       </button>
-
-      <!-- Out of stock: no buy buttons; the product page offers "Notify Me". A product with options keeps
-           "Choose Options", since stock depends on the option picked there. -->
-      <div v-if="!outOfStock || isVariation" class="sf-card__cart">
-        <button v-if="!isVariation" class="sf-btn sf-btn--primary sf-btn--block" :disabled="adding || buying" @click.prevent="addToCart">
+      <template v-else>
+        <button type="button" class="sf-btn sf-btn--primary sf-btn--block" :disabled="adding || buying" @click.prevent="addToCart">
           <q-icon v-if="!adding" name="o_add_shopping_cart" size="16px" />
           <q-spinner v-else size="14px" />
           Add to Cart
         </button>
-        <button
-          v-if="isVariation"
-          class="sf-btn sf-btn--dark sf-btn--block"
-          @click.prevent="chooseOptions"
-        >
-          <q-icon name="o_tune" size="16px" />
-          Choose Options
-        </button>
-        <!-- Quote-only product: the second CTA adds the item and lands straight on the quote form. -->
-        <button
-          v-else-if="isInquiryProduct"
-          class="sf-btn sf-btn--dark sf-btn--block"
-          :disabled="adding || buying"
-          @click.prevent="buyNow"
-        >
-          <q-icon v-if="!buying" name="o_request_quote" size="16px" />
+        <button type="button" class="sf-btn sf-btn--dark sf-btn--block" :disabled="adding || buying" @click.prevent="buyNow">
+          <q-icon v-if="!buying" :name="isInquiryProduct ? 'o_request_quote' : 'o_bolt'" size="16px" />
           <q-spinner v-else size="14px" />
-          {{ requestLabel }}
+          {{ isInquiryProduct ? requestLabel : 'Buy Now' }}
         </button>
-        <button
-          v-else
-          class="sf-btn sf-btn--dark sf-btn--block"
-          :disabled="adding || buying"
-          @click.prevent="buyNow"
-        >
-          <q-icon v-if="!buying" name="o_bolt" size="16px" />
-          <q-spinner v-else size="14px" />
-          Buy Now
-        </button>
-      </div>
+      </template>
     </div>
+    <!-- Touch only: fills the button slot so cards stay balanced -->
+    <div v-else class="sf-card__cart sf-card__cart--empty">Currently unavailable</div>
   </div>
 </template>
-
 <script setup>
 /*
  * Porto-style product card (WO-111) — used on category, search, home rows and
