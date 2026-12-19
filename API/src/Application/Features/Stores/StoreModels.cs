@@ -7,6 +7,8 @@ public class StoreDto
 {
     public Guid Id { get; set; }
     public string Name { get; set; } = string.Empty;
+    public string? DisplayName { get; set; }
+    public string? Hours { get; set; }
     public string? AddressLine1 { get; set; }
     public string? AddressLine2 { get; set; }
     public string? Landmark { get; set; }
@@ -35,6 +37,8 @@ public class StoreDto
     {
         Id = s.Id,
         Name = s.Name,
+        DisplayName = s.DisplayName,
+        Hours = s.Hours,
         AddressLine1 = s.AddressLine1,
         AddressLine2 = s.AddressLine2,
         Landmark = s.Landmark,

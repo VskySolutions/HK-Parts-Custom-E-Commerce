@@ -1,4 +1,5 @@
 using FluentValidation;
+using HKPartsEcommerce.Application.Common.Validation;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using HKPartsEcommerce.Application.Common.Exceptions;
@@ -10,9 +11,10 @@ using HKPartsEcommerce.Application.Features.Settings;
 namespace HKPartsEcommerce.Application.Features.ProductReviews;
 
 /// <summary>
-/// Submits a review for a product on behalf of the signed-in customer (WO-14). Only a verified purchaser
-/// of the product may review it, reviews are only accepted while the product has reviews enabled, and a
-/// customer may hold at most one active (pending or approved) review per product. New reviews start
+/// Submits a review for a product on behalf of the signed-in customer (PHP ReviewController@addReview). Any signed-in
+/// customer may review any product (PHP did not require a purchase), under the display name they type (blank = their
+/// own name). Reviews are only accepted while the product has reviews enabled, and a customer may hold at most one
+/// active (pending or approved) review per product (PHP: "You have already submitted a review for this item"). New reviews start
 /// <see cref="ReviewStatus.Pending"/> and are invisible on the storefront until an admin approves them, unless
 /// Catalog Config "Require Approval for Reviews" is off (then they are approved at once). When "Send New Review
 /// Notifications" is on, an email goes to the configured address(es).
@@ -21,7 +23,8 @@ public record SubmitProductReviewCommand(
     Guid ProductId,
     int Rating,
     string? Title,
-    string Body) : IRequest<ProductReviewDto>;
+    string Body,
+    string? DisplayName = null) : IRequest<ProductReviewDto>;
 
 public class SubmitProductReviewCommandValidator : AbstractValidator<SubmitProductReviewCommand>
 {
@@ -30,7 +33,8 @@ public class SubmitProductReviewCommandValidator : AbstractValidator<SubmitProdu
         RuleFor(x => x.ProductId).NotEmpty();
         RuleFor(x => x.Rating).InclusiveBetween(1, 5);
         RuleFor(x => x.Body).NotEmpty().MaximumLength(4000);
-        RuleFor(x => x.Title).MaximumLength(200);
+        RuleFor(x => x.DisplayName).MaximumLength(200).NoLinks();
+        RuleFor(x => x.Title).MaximumLength(200).NoLinks();
     }
 }
 
@@ -78,18 +82,6 @@ public class SubmitProductReviewCommandHandler : IRequestHandler<SubmitProductRe
         if (!product.ReviewsEnabled)
             throw new ConflictException("Reviews are disabled for this product.");
 
-        // A genuine purchase = a (non-deleted) order for this customer that contains the product and whose
-        // payment was actually collected. Mirrors the "money in" semantics used by the customer total-spent
-        // rollups (GetCustomerDetail): Captured or PartiallyRefunded.
-        var hasPurchased = await _db.Orders
-            .AsNoTracking()
-            .AnyAsync(o => o.CustomerId == customer.Id
-                && (o.PaymentStatus == PaymentStatus.Captured || o.PaymentStatus == PaymentStatus.PartiallyRefunded)
-                && o.Lines.Any(l => l.ProductId == request.ProductId), cancellationToken);
-
-        if (!hasPurchased)
-            throw new ForbiddenAccessException("You can only review products you have purchased.");
-
         var alreadyReviewed = await _db.ProductReviews
             .AsNoTracking()
             .AnyAsync(r => r.ProductId == request.ProductId
@@ -111,7 +103,7 @@ public class SubmitProductReviewCommandHandler : IRequestHandler<SubmitProductRe
             Title = string.IsNullOrWhiteSpace(request.Title) ? null : request.Title.Trim(),
             Body = request.Body.Trim(),
             Status = ReviewStatus.Pending,
-            ReviewerName = $"{customer.FirstName} {customer.LastName}".Trim(),
+            ReviewerName = string.IsNullOrWhiteSpace(request.DisplayName) ? $"{customer.FirstName} {customer.LastName}".Trim() : request.DisplayName.Trim(),
         };
 
         var requireApproval = await CatalogSettingsReader.GetBoolAsync(_settings, CatalogSettingKeys.ReviewRequireApproval, true, cancellationToken);

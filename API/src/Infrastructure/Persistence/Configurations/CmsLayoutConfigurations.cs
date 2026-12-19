@@ -218,6 +218,19 @@ public class CMSComponentEntryCategoryConfiguration : IEntityTypeConfiguration<C
     }
 }
 
+public class CMSComponentCategoryRelationConfiguration : IEntityTypeConfiguration<CMSComponentCategoryRelation>
+{
+    public void Configure(EntityTypeBuilder<CMSComponentCategoryRelation> b)
+    {
+        b.ToTable("CMSComponentCategoryRelations");
+        b.HasKey(x => x.Id);
+        b.Property(x => x.Kind).HasMaxLength(20).IsRequired();
+        b.HasOne(x => x.Category).WithMany().HasForeignKey(x => x.CategoryId).OnDelete(DeleteBehavior.Cascade);
+        b.HasIndex(x => new { x.CategoryId, x.Kind, x.TargetId }).IsUnique();
+        b.HasIndex(x => new { x.Kind, x.TargetId });
+    }
+}
+
 public class CMSComponentEntryPageConfiguration : IEntityTypeConfiguration<CMSComponentEntryPage>
 {
     public void Configure(EntityTypeBuilder<CMSComponentEntryPage> b)

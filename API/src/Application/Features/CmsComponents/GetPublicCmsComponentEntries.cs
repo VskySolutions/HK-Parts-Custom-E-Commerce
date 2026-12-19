@@ -100,7 +100,7 @@ public class CmsComponentEntryPublicDto
         CategoryName = e.Category?.Name,
         CategorySlug = e.Category?.Slug,
         Categories = e.ComponentCategories.Where(c => c.Category != null && c.Category.IsActive)
-            .OrderBy(c => c.Category!.DisplayOrder).ThenBy(c => c.Category!.Name)
+            .OrderBy(c => c.SortInEntry).ThenBy(c => c.Category!.DisplayOrder).ThenBy(c => c.Category!.Name)
             .Select(c => new CmsComponentCategoryPublicDto(c.CategoryId, c.Category!.Name, c.Category.Slug, c.Category.Summary)).ToList(),
         Date = e.Date,
         Date2 = e.Date2,
@@ -259,6 +259,13 @@ public class GetPublicCmsComponentEntriesQueryHandler : IRequestHandler<GetPubli
             var slug = r.PageSlug.Trim();
             ordered = q.Where(e => e.Pages.Any(p => p.Page!.Slug == slug))
                 .OrderBy(e => e.Pages.Where(p => p.Page!.Slug == slug).Select(p => p.DisplayOrder).FirstOrDefault());
+        }
+        else if (!string.IsNullOrWhiteSpace(r.CategorySlug) && component.SortByCategory == CmsCategorySort.EntriesByCategory)
+        {
+            // Category Sort = "Sort entries by category": the category's own entry order (PHP category-sort).
+            var cslug = r.CategorySlug;
+            ordered = q.OrderBy(e => e.ComponentCategories.Where(c => c.Category!.Slug == cslug).Select(c => c.SortInCategory).FirstOrDefault())
+                .ThenBy(e => e.DisplayOrder);
         }
         else
         {

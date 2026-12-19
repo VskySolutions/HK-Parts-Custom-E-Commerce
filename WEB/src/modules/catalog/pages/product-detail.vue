@@ -107,7 +107,7 @@
               <q-badge v-if="!isCreate && reviewCount" color="grey-5" class="q-ml-xs">{{ reviewCount }}</q-badge>
             </div>
           </q-tab>
-          <q-tab name="faq" :disable="isCreate">
+          <q-tab v-if="SHOW_FAQ_TAB" name="faq" :disable="isCreate">
             <div class="row items-center no-wrap">
               <q-icon name="o_help_outline" class="q-mr-xs" />FAQ
               <q-badge v-if="!isCreate && questionCount" color="grey-5" class="q-ml-xs">{{ questionCount }}</q-badge>
@@ -522,7 +522,7 @@
               </div>
             </div>
 
-            <div v-if="variants.length" class="row items-center q-col-gutter-sm q-mt-xs">
+            <div v-if="variants.length && (multiStore || !stores.length)" class="row items-center q-col-gutter-sm q-mt-xs">
               <div class="col-auto text-caption text-grey-7">Editing stock for store:</div>
               <div class="col-12 col-sm-4">
                 <AppSelect v-model="invStoreId" :options="storeOptions" :disable="!canWrite || !stores.length" placeholder="Select a store" />
@@ -874,7 +874,7 @@
           </q-tab-panel>
 
           <!-- ============ FAQ (PRODUCT Q&A) ============ -->
-          <q-tab-panel name="faq">
+          <q-tab-panel v-if="SHOW_FAQ_TAB" name="faq">
             <ProductQuestionsPanel
               v-if="!isCreate && product"
               :product-id="pid"
@@ -925,6 +925,7 @@ import {
 import { storeApi } from 'modules/stores/api'
 import { usePermissions } from 'composables/usePermissions'
 import { useNotify } from 'composables/useNotify'
+import { useStoreMode } from 'composables/useStoreMode'
 import { deleteConfirmation } from 'dialogs/delete_confirmation'
 import useVuelidate from '@vuelidate/core'
 import { required, maxLength, minValue, helpers } from 'validators'
@@ -943,6 +944,7 @@ const route = useRoute()
 const router = useRouter()
 const notify = useNotify()
 const { has } = usePermissions()
+const { multiStore, visibleStores, ready: storeModeReady } = useStoreMode()
 const canWrite = computed(() => has('Catalog.Write'))
 
 const isCreate = computed(() => route.name === 'catalog-product-new')
@@ -955,6 +957,8 @@ const tab = ref('general')
 // Reviews / FAQ (product-scoped moderation) tab state. The counts feed the tab badges (emitted by each
 // panel once it loads); reviewsEnabled is read off the product DTO and flipped via the panel's own endpoint.
 const reviewCount = ref(0)
+// FAQ (product Q&A) tab hidden for now at the client's request; set true to bring it back.
+const SHOW_FAQ_TAB = false
 const questionCount = ref(0)
 const reviewsEnabled = computed(() => !!product.value?.reviewsEnabled)
 function onReviewsEnabledToggled (val) {
@@ -1167,12 +1171,13 @@ function queueInv (variantId, storeId) {
 
 async function loadInventoryData () {
   try {
-    const [storeResult, levels] = await Promise.all([
+    const [storeResult, , levels] = await Promise.all([
       storeApi.list({ page: 1, pageSize: 200 }).catch(() => []),
+      storeModeReady(),
       inventoryApi.getForProduct(pid.value).catch(() => [])
     ])
     const items = Array.isArray(storeResult) ? storeResult : storeResult?.items || []
-    stores.value = items.map((s) => ({ id: s.id, name: s.name }))
+    stores.value = visibleStores(items.map((s) => ({ id: s.id, name: s.name }))) // single-store mode: the primary only
     invLevels.value = Array.isArray(levels) ? levels : []
   } catch (err) {
     stores.value = []

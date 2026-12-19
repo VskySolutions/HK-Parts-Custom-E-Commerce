@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using FluentValidation;
+using HKPartsEcommerce.Application.Common.Validation;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using HKPartsEcommerce.Application.Common.Exceptions;
@@ -38,15 +39,15 @@ public class RegisterCustomerAtCheckoutCommandValidator : AbstractValidator<Regi
     public RegisterCustomerAtCheckoutCommandValidator()
     {
         RuleFor(x => x.Email).NotEmpty().EmailAddress().MaximumLength(256);
-        RuleFor(x => x.FirstName).NotEmpty().MaximumLength(200);
-        RuleFor(x => x.LastName).NotEmpty().MaximumLength(200);
-        RuleFor(x => x.PhoneNumber).NotEmpty().MaximumLength(50);
-        RuleFor(x => x.AddressLine1).NotEmpty().MaximumLength(255);
-        RuleFor(x => x.AddressLine2).MaximumLength(255);
-        RuleFor(x => x.Landmark).MaximumLength(200);
-        RuleFor(x => x.City).NotEmpty().MaximumLength(120);
-        RuleFor(x => x.StateProvince).MaximumLength(120);
-        RuleFor(x => x.PostalCode).MaximumLength(20);
+        RuleFor(x => x.FirstName).NotEmpty().MaximumLength(200).NoLinks();
+        RuleFor(x => x.LastName).NotEmpty().MaximumLength(200).NoLinks();
+        RuleFor(x => x.PhoneNumber).NotEmpty().MaximumLength(50).NoLinks();
+        RuleFor(x => x.AddressLine1).NotEmpty().MaximumLength(255).NoLinks();
+        RuleFor(x => x.AddressLine2).MaximumLength(255).NoLinks();
+        RuleFor(x => x.Landmark).MaximumLength(200).NoLinks();
+        RuleFor(x => x.City).NotEmpty().MaximumLength(120).NoLinks();
+        RuleFor(x => x.StateProvince).MaximumLength(120).NoLinks();
+        RuleFor(x => x.PostalCode).MaximumLength(20).NoLinks();
         RuleFor(x => x.CountryCode).NotEmpty().Length(2);
     }
 }

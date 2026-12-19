@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using HKPartsEcommerce.Application.Common.Interfaces;
 using HKPartsEcommerce.Application.Features.EmailTemplates;
+using HKPartsEcommerce.Application.Features.Stores;
 using HKPartsEcommerce.Domain.Enums;
 
 namespace HKPartsEcommerce.Infrastructure.Email;
@@ -122,9 +123,11 @@ public class EmailTemplateSender : IEmailTemplateSender
         {
             ["brandName"] = branding?.BrandName ?? string.Empty,
             ["primaryColor"] = string.IsNullOrWhiteSpace(branding?.PrimaryColor) ? "#111827" : branding!.PrimaryColor!,
-            ["footerAddress"] = string.Empty,
             ["unsubscribeBlock"] = string.Empty,
         };
+        // Store Information tokens (storeName, storeHours, customerServiceNumber, supportEmail, footerAddress).
+        foreach (var kv in await StoreEmailTokens.BuildAsync(_db, cancellationToken))
+            values[kv.Key] = kv.Value;
         foreach (var kv in variables)
             values[kv.Key] = kv.Value ?? string.Empty;
 

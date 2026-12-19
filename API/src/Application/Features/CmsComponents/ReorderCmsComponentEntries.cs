@@ -10,7 +10,8 @@ using HKPartsEcommerce.Domain.Entities;
 namespace HKPartsEcommerce.Application.Features.CmsComponents;
 
 /// <summary>Sets entry order within a component; with <c>PageId</c>, their order on that page instead.</summary>
-public record ReorderCmsComponentEntriesCommand(Guid ComponentId, List<Guid> OrderedIds, Guid? PageId = null) : IRequest;
+/// <summary>Entry order in the component; with PageId their order on that page; with CategoryId their order in that category.</summary>
+public record ReorderCmsComponentEntriesCommand(Guid ComponentId, List<Guid> OrderedIds, Guid? PageId = null, Guid? CategoryId = null) : IRequest;
 
 public class ReorderCmsComponentEntriesCommandHandler : IRequestHandler<ReorderCmsComponentEntriesCommand>
 {
@@ -24,6 +25,11 @@ public class ReorderCmsComponentEntriesCommandHandler : IRequestHandler<ReorderC
         {
             var links = await _db.CMSComponentEntryPages.Where(p => p.PageId == pageId && ids.Contains(p.EntryId)).ToListAsync(ct);
             foreach (var l in links) l.DisplayOrder = ids.IndexOf(l.EntryId);
+        }
+        else if (request.CategoryId is { } categoryId)
+        {
+            var links = await _db.CMSComponentEntryComponentCategories.Where(c => c.CategoryId == categoryId && ids.Contains(c.EntryId)).ToListAsync(ct);
+            foreach (var l in links) l.SortInCategory = ids.IndexOf(l.EntryId);
         }
         else
         {

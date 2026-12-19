@@ -6,7 +6,7 @@ namespace HKPartsEcommerce.API.Controllers;
 
 /// <summary>
 /// Public storefront reviews for a product (WO-14): anyone can read a product's approved reviews and
-/// rating summary; a signed-in customer who purchased the product can submit one.
+/// rating summary; any signed-in customer can submit one per product (PHP parity: no purchase needed).
 /// </summary>
 [Route("api/storefront/products/{productId:guid}/reviews")]
 public class StorefrontProductReviewsController : ApiControllerBase
@@ -17,7 +17,7 @@ public class StorefrontProductReviewsController : ApiControllerBase
     public async Task<ActionResult<ProductReviewListResultDto>> Get(Guid productId)
         => Ok(await Mediator.Send(new GetProductReviewsQuery(productId)));
 
-    /// <summary>Whether the signed-in customer may review this product (purchase + one-review rules) — lets the UI disable the action with a reason.</summary>
+    /// <summary>Whether the signed-in customer may review this product (one review per product) — lets the UI disable the action with a reason.</summary>
     [HttpGet("eligibility")]
     [Authorize]
     public async Task<ActionResult<ProductReviewEligibilityDto>> Eligibility(Guid productId)

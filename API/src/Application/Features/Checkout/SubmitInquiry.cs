@@ -2,6 +2,7 @@ using FluentValidation;
 using MediatR;
 using HKPartsEcommerce.Application.Common.Interfaces;
 using HKPartsEcommerce.Application.Common.Models;
+using HKPartsEcommerce.Application.Common.Validation;
 using HKPartsEcommerce.Domain.Enums;
 
 namespace HKPartsEcommerce.Application.Features.Checkout;
@@ -25,7 +26,11 @@ public class SubmitInquiryCommandValidator : AbstractValidator<SubmitInquiryComm
             .WithMessage("A phone number is required so we can respond to your request.");
 
         RuleFor(x => x.Request.Message).MaximumLength(4000);
-        RuleFor(x => x.Request.CompanyName).MaximumLength(200);
+        RuleFor(x => x.Request.CompanyName).MaximumLength(200).NoLinks().WithName("Company name");
+
+        // Inquiry-acknowledgement spam: the contact block is echoed into the customer and admin emails.
+        RuleFor(x => x.Request.Contact).SetValidator(new CheckoutAddressNoLinksValidator())
+            .When(x => x.Request.Contact is not null);
 
         RuleFor(x => x.Request.PreferredContact)
             .Must(v => string.IsNullOrWhiteSpace(v) || Enum.TryParse<ContactPreference>(v, ignoreCase: true, out _))

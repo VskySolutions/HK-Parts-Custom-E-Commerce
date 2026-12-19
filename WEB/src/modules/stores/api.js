@@ -24,6 +24,16 @@ export const storeApi = {
   }
 }
 
+// Store Information (single-store page) + multi-store switch.
+export const storeInformationApi = {
+  get () {
+    return api.get('/api/admin/store-information').then(unwrap)
+  },
+  setMultiStore (enabled) {
+    return api.put('/api/admin/store-information/multi-store', { enabled }).then(unwrap)
+  }
+}
+
 export const deliveryZoneApi = {
   list (storeId) {
     return api.get(`${STORES}/${storeId}/delivery-zones`).then(unwrap)
@@ -48,4 +58,4 @@ export function storeStatus (store) {
 
 export const WEEK_DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
 
-export default { storeApi, deliveryZoneApi, storeStatus, WEEK_DAYS }
+export default { storeApi, storeInformationApi, deliveryZoneApi, storeStatus, WEEK_DAYS }

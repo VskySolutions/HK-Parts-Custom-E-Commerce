@@ -2,7 +2,9 @@ using MediatR;
 using Microsoft.EntityFrameworkCore;
 using HKPartsEcommerce.Application.Common.Interfaces;
 using HKPartsEcommerce.Application.Common.Models;
+using HKPartsEcommerce.Application.Common.Extensions;
 using HKPartsEcommerce.Application.Features.OrderRouting;
+using HKPartsEcommerce.Application.Features.Stores;
 using HKPartsEcommerce.Domain.Entities;
 using HKPartsEcommerce.Domain.Enums;
 
@@ -41,6 +43,20 @@ public class OrderRoutingEngine : IOrderRoutingEngine
         var exclude = request.ExcludeStoreIds is { Count: > 0 }
             ? new HashSet<Guid>(request.ExcludeStoreIds)
             : new HashSet<Guid>();
+
+        // Single-store mode (PHP parity: one store): every order goes to the primary store. Delivery zones,
+        // capacity and maintenance mode are multi-store settings hidden from the admin, so they can't refuse an
+        // order here; checkout has already checked stock against the product total.
+        if (!await StoreMode.IsMultiStoreAsync(_settings, cancellationToken))
+        {
+            var primary = await StoreScope.PrimaryAsync(_db, cancellationToken);
+            if (primary is not null && !exclude.Contains(primary.Id))
+            {
+                var single = new List<StoreEvaluation> { new(primary.Id, primary.Name, true, null, Distance(primary, request)) };
+                await _publisher.Publish(new OrderRouted(request, primary.Id), cancellationToken);
+                return new RoutingResult(true, primary.Id, ComposeAddress(primary), single);
+            }
+        }
 
         // Soft-deleted stores are removed by the global query filter; also require active + not in maintenance.
         var stores = await _db.Stores

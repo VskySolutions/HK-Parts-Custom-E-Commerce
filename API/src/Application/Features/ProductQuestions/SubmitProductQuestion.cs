@@ -1,4 +1,5 @@
 using FluentValidation;
+using HKPartsEcommerce.Application.Common.Validation;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using HKPartsEcommerce.Application.Common.Exceptions;
@@ -26,7 +27,7 @@ public class SubmitProductQuestionCommandValidator : AbstractValidator<SubmitPro
     public SubmitProductQuestionCommandValidator()
     {
         RuleFor(x => x.QuestionText).NotEmpty().MaximumLength(2000);
-        RuleFor(x => x.AskerName).NotEmpty().MaximumLength(200);
+        RuleFor(x => x.AskerName).NotEmpty().MaximumLength(200).NoLinks();
         // Email is mandatory for storefront submissions (used to notify the asker when it's answered).
         RuleFor(x => x.AskerEmail).NotEmpty().MaximumLength(256).EmailAddress();
     }

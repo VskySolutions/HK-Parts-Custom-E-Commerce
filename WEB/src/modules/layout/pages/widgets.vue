@@ -28,6 +28,12 @@
       @request="onRequest"
       @refresh="refresh"
     >
+      <!-- PHP listing: the widget image as a thumbnail -->
+      <template #body-cell-image="cell">
+        <q-td :props="cell">
+          <q-img v-if="cell.row.imageUrl" :src="$media(cell.row.imageUrl)" :alt="cell.row.imageAlt || cell.row.name" width="90px" height="60px" fit="cover" class="rounded-borders cursor-pointer" @click="open(cell.row)" />
+        </q-td>
+      </template>
       <template #body-cell-name="cell">
         <q-td :props="cell">
           <a class="text-primary cursor-pointer text-weight-medium" @click="open(cell.row)">{{ cell.row.name }}</a>
@@ -51,7 +57,7 @@
           <q-btn flat round dense size="sm" icon="o_arrow_upward" :disable="indexOf(row) === 0" @click="move(row, -1)"><q-tooltip>Move up</q-tooltip></q-btn>
           <q-btn flat round dense size="sm" icon="o_arrow_downward" :disable="indexOf(row) === rows.length - 1" @click="move(row, 1)"><q-tooltip>Move down</q-tooltip></q-btn>
         </template>
-        <q-btn flat round dense icon="o_tune" @click="open(row)"><q-tooltip>Edit</q-tooltip></q-btn>
+        <q-btn flat round dense icon="o_edit" @click="open(row)"><q-tooltip>Edit</q-tooltip></q-btn>
         <q-btn v-if="canWrite" flat round dense icon="o_delete" color="negative" @click="onDelete(row)"><q-tooltip>Delete</q-tooltip></q-btn>
       </template>
     </AppDataTable>
@@ -78,6 +84,7 @@ const canWrite = computed(() => has('Cms.Write'))
 const pageFilter = ref(null)
 
 const columns = [
+  { name: 'image', label: 'Image', field: 'imageUrl', align: 'left', style: 'width: 110px' },
   { name: 'name', label: 'Name', field: 'name', align: 'left' },
   { name: 'componentName', label: 'Component', field: 'componentName', align: 'left' },
   { name: 'template', label: 'Template', field: 'template', align: 'left' },

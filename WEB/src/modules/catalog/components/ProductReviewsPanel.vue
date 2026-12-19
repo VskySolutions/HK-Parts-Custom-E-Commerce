@@ -99,6 +99,13 @@
         <q-btn flat round dense icon="o_visibility" color="primary" @click="onView(row)">
           <q-tooltip>View full review</q-tooltip>
         </q-btn>
+        <!-- PHP Reviews: Edit / Delete -->
+        <q-btn v-if="canWrite" flat round dense icon="o_edit" color="primary" @click="onEdit(row)">
+          <q-tooltip>Edit</q-tooltip>
+        </q-btn>
+        <q-btn v-if="canWrite" flat round dense icon="o_delete" color="negative" :loading="deletingId === row.id" @click="onDelete(row)">
+          <q-tooltip>Delete</q-tooltip>
+        </q-btn>
       </template>
     </AppDataTable>
 
@@ -151,6 +158,7 @@
         <q-btn unelevated color="grey-8" label="Close" @click="close" />
       </template>
     </AppViewDrawer>
+    <ReviewEditDialog v-model="editOpen" :review="editRow" @saved="onSaved" />
   </div>
 </template>
 
@@ -164,6 +172,8 @@
  */
 import { ref, watch, onMounted } from 'vue'
 import { reviewApi } from 'modules/reviews/api'
+import ReviewEditDialog from 'modules/reviews/components/ReviewEditDialog.vue'
+import { deleteConfirmation } from 'dialogs/delete_confirmation'
 import { getApiErrorMessage } from 'services/api'
 import { useNotify } from 'composables/useNotify'
 
@@ -248,6 +258,36 @@ async function fetch (reqProps) {
 
 function onRequest (reqProps) { fetch(reqProps) }
 function reload () { return fetch({ pagination: { ...pagination.value, page: 1 } }) }
+
+const editOpen = ref(false)
+const editRow = ref(null)
+const deletingId = ref(null)
+
+function onEdit (row) {
+  editRow.value = row
+  editOpen.value = true
+}
+
+async function onSaved () {
+  viewOpen.value = false
+  await reload()
+}
+
+// PHP Reviews → Delete.
+async function onDelete (row) {
+  if (!(await deleteConfirmation(`the review by ${row.reviewerName || 'this customer'}`))) return
+  deletingId.value = row.id
+  try {
+    await reviewApi.remove(row.id)
+    notify.success('Review deleted')
+    viewOpen.value = false
+    await reload()
+  } catch (err) {
+    notify.error(getApiErrorMessage(err))
+  } finally {
+    deletingId.value = null
+  }
+}
 
 function onView (row) {
   viewRow.value = row

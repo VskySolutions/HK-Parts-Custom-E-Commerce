@@ -40,9 +40,14 @@ public class CreateShipmentCommandHandler : IRequestHandler<CreateShipmentComman
     private readonly ICurrentUserService _current;
     private readonly IEmailEnqueuer _emails;
     private readonly IDateTimeProvider _clock;
+    private readonly IPaymentGatewayRouter? _payments;
+    private readonly IEmailTemplateSender? _templates;
 
-    public CreateShipmentCommandHandler(IApplicationDbContext db, ICurrentUserService current, IEmailEnqueuer emails, IDateTimeProvider clock)
+    public CreateShipmentCommandHandler(IApplicationDbContext db, ICurrentUserService current, IEmailEnqueuer emails, IDateTimeProvider clock,
+        IPaymentGatewayRouter? payments = null, IEmailTemplateSender? templates = null)
     {
+        _payments = payments;
+        _templates = templates;
         _db = db;
         _current = current;
         _emails = emails;
@@ -72,17 +77,7 @@ public class CreateShipmentCommandHandler : IRequestHandler<CreateShipmentComman
             .ToDictionary(g => g.Key, g => g.Sum(l => l.Quantity));
 
         var now = _clock.UtcNow;
-        var shipmentCount = await _db.Shipments.CountAsync(s => s.OrderId == order.Id, cancellationToken);
-        var shipment = new Shipment
-        {
-            OrderId = order.Id,
-            ShipmentNumber = $"{order.OrderNumber}-S{shipmentCount + 1}",
-            Carrier = request.Carrier,
-            ServiceName = request.ServiceName,
-            TrackingNumber = request.TrackingNumber,
-            Status = ShipmentStatus.Shipped,
-            ShippedOnUtc = now,
-        };
+        var shipment = await ShipmentRecorder.NewShipmentAsync(_db, order, request.Carrier, request.TrackingNumber, request.ServiceName, now, cancellationToken);
 
         foreach (var (lineId, qty) in requested)
         {
@@ -97,16 +92,7 @@ public class CreateShipmentCommandHandler : IRequestHandler<CreateShipmentComman
                 throw new ConflictException(
                     $"Cannot ship {qty} of '{line.ProductName}': only {remaining} unit(s) remain unshipped.");
 
-            line.QuantityShipped += qty;
-            shipment.Lines.Add(new ShipmentLineItem
-            {
-                OrderLineItemId = line.Id,
-                ProductId = line.ProductId,
-                ProductVariantId = line.ProductVariantId,
-                ProductName = line.ProductName,
-                Sku = line.Sku,
-                Quantity = qty,
-            });
+            ShipmentRecorder.AddLine(shipment, line, qty);
         }
 
         _db.Shipments.Add(shipment);
@@ -142,7 +128,18 @@ public class CreateShipmentCommandHandler : IRequestHandler<CreateShipmentComman
 
         await _db.SaveChangesAsync(cancellationToken);
 
-        if (!string.IsNullOrWhiteSpace(order.ContactEmail))
+        // The shipment that completes the order does what "Mark as Shipped" does: captures an authorize-only payment
+        // (AC-PAY-002.3) and sends the "Shipping Notification" email template. Earlier partial shipments get the short note.
+        var completed = to == OrderStatus.Shipped;
+        if (completed && _payments is not null)
+            await _payments.CaptureForOrderAsync(order.Id, cancellationToken);
+
+        var templated = false;
+        if (completed && _templates is not null && !string.IsNullOrWhiteSpace(order.ContactEmail)
+            && Orders.AdvanceOrderStatusCommandHandler.BuildStatusNotification(order, OrderStatus.Shipped) is { } note)
+            templated = await _templates.SendAsync(note.Key, order.ContactEmail!, order.ContactName, note.Vars, cancellationToken);
+
+        if (!templated && !string.IsNullOrWhiteSpace(order.ContactEmail))
         {
             await _emails.EnqueueAsync(
                 "OrderShipped",

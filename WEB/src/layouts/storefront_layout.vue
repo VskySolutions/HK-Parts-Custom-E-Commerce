@@ -295,29 +295,11 @@
               </div>
           </div>
 
-          <!-- Quick links — Layout → Blocks "footer-links" (PHP footer). Without the block: CMS Page
-               Groups (WO-54), then the static links. -->
+          <!-- Quick links — Layout → Blocks "footer-links" only, as the PHP footer (LayoutCache::cmsBlock): when the
+               block is inactive or deleted no links show (the column is hidden), there is no fallback list. -->
           <div v-if="footerLinksBlock" class="col-6 col-md-3">
             <div class="sf-footer__title">Quick Links</div>
             <CmsBlock alias="footer-links" class="sf-footer__block-links" />
-          </div>
-          <template v-else-if="cmsNavGroups.length">
-            <div v-for="group in cmsNavGroups" :key="group.groupSlug || group.groupName" class="col-6 col-md-3">
-              <div class="sf-footer__title">{{ group.groupName }}</div>
-              <a href="/shop/category/hk-parts"
-                class="sf-footer__link"
-              >Products</a>
-              <router-link
-                v-for="pg in group.pages"
-                :key="pg.slug"
-                class="sf-footer__link"
-                :to="{ name: 'shop-cms-page', params: { slug: pg.slug } }"
-              >{{ pg.title }}</router-link>
-            </div>
-          </template>
-          <div v-else class="col-6 col-md-3">
-            <div class="sf-footer__title">Information</div>
-            <a v-for="link in informationLinks" :key="link.label" class="sf-footer__link" :href="link.href">{{ link.label }}</a>
           </div>
 
           <!-- Quick links -->
@@ -454,24 +436,9 @@ function onScroll (info) {
   else if (info.direction === 'up') chromeHidden.value = false
 }
 
-// Footer "Information" nav — CMS Page Groups (WO-54). Populated from the public
-// navigation endpoint on mount; the static links below are the fallback shown
-// when the endpoint returns nothing or is unreachable.
-const cmsNavGroups = ref([])
-async function loadFooterNav () {
-  try {
-    const groups = await cmsApi.navigation()
-    cmsNavGroups.value = Array.isArray(groups)
-      ? groups.filter((g) => g && Array.isArray(g.pages) && g.pages.length)
-      : []
-  } catch (e) {
-    cmsNavGroups.value = [] // keep the static fallback below
-  }
-}
 // Settings → Global: title suffix + default meta for every page, and the admin's head/footer scripts + GA.
 useGlobalSeoDefaults()
 onMounted(() => {
-  loadFooterNav()
   loadTopBarNav()
   installGlobalScripts()
 })
@@ -487,15 +454,6 @@ async function loadTopBarNav () {
     topBarPages.value = []
   }
 }
-
-// Static fallback links, used until (or when) the CMS navigation endpoint has data.
-const informationLinks = [
-  { label: 'About Us', href: '#' },
-  { label: 'Shipping & Returns', href: '#' },
-  { label: 'Privacy Policy', href: '#' },
-  { label: 'Terms & Conditions', href: '#' },
-  { label: 'Contact Us', href: '#' }
-]
 
 // ---- Search ----
 const searchText = ref('')

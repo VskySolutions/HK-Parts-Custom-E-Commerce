@@ -136,17 +136,19 @@ public class FollowupEmailComposer
             var items = await CartItemsAsync(c.Id, ct);
             var cartUrl = _urls.PageUrl("/shop/cart/restore?token=" + Uri.EscapeDataString(_tokens.Generate(CartLinkKind, c.Id, rule.Id, LinkLifetime)));
             var coupon = await MintCouponAsync(rule, ct);
-            var vars = Variables(name, coupon);
+            var vars = Variables(name, coupon?.Code);
             vars["cartItems"] = ItemsHtml(items);
             vars["cartUrl"] = cartUrl;
 
-            if (!await SendAsync(rule, email, name, vars, c.Id, ct)) continue;
-            await LogAsync(rule, email, cartId: c.Id, orderId: null, coupon, now, ct);
-
-            // The Abandoned Carts report shows when a recovery email went out.
-            var tracked = await _db.Carts.FirstOrDefaultAsync(x => x.Id == c.Id, ct);
-            if (tracked is not null && tracked.AbandonmentNotifiedOnUtc is null) tracked.AbandonmentNotifiedOnUtc = now;
+            if (!await SendAsync(rule, email, name, vars, c.Id, ct)) { DropCoupon(coupon); continue; }
+            await LogAsync(rule, email, cartId: c.Id, orderId: null, coupon?.Code, now, ct);
             await _db.SaveChangesAsync(ct);
+
+            // The Abandoned Carts report shows when a recovery email went out. Written directly, not through the
+            // change tracker: a tracked edit would stamp the cart's UpdatedOnUtc, which is the shopper's last activity
+            // that the next abandoned rule (e.g. a 3-day reminder after a 1-day one) counts its delay from.
+            await _db.Carts.Where(x => x.Id == c.Id && x.AbandonmentNotifiedOnUtc == null)
+                .ExecuteUpdateAsync(u => u.SetProperty(x => x.AbandonmentNotifiedOnUtc, now), ct);
             sent++;
         }
         return sent;
@@ -202,7 +204,7 @@ public class FollowupEmailComposer
 
             var name = $"{o.ShipFirst} {o.ShipLast}".Trim();
             var coupon = await MintCouponAsync(rule, ct);
-            var vars = Variables(name, coupon);
+            var vars = Variables(name, coupon?.Code);
             vars["orderNumber"] = Enc(o.OrderNumber);
             vars["shopUrl"] = _urls.PageUrl("/shop");
             if (review)
@@ -211,8 +213,8 @@ public class FollowupEmailComposer
                 vars["reviewUrl"] = _urls.PageUrl("/shop/review-order?token=" + Uri.EscapeDataString(_tokens.Generate(ReviewLinkKind, o.Id, rule.Id, LinkLifetime)));
             }
 
-            if (!await SendAsync(rule, email, name, vars, o.Id, ct)) continue;
-            await LogAsync(rule, email, cartId: null, orderId: o.Id, coupon, now, ct);
+            if (!await SendAsync(rule, email, name, vars, o.Id, ct)) { DropCoupon(coupon); continue; }
+            await LogAsync(rule, email, cartId: null, orderId: o.Id, coupon?.Code, now, ct);
             await _db.SaveChangesAsync(ct);
             sent++;
         }
@@ -293,8 +295,9 @@ public class FollowupEmailComposer
         await Task.CompletedTask;
     }
 
-    /// <summary>PHP generateCouponCode: prefix + a unique part, one single-use code of the rule's promotion.</summary>
-    private async Task<string?> MintCouponAsync(FollowupRule rule, CancellationToken ct)
+    /// <summary>PHP generateCouponCode: prefix + a unique part, one single-use code of the rule's promotion. It is only
+    /// staged: saved with the email's log, or dropped by <see cref="DropCoupon"/> when the email is not sent.</summary>
+    private async Task<CouponCode?> MintCouponAsync(FollowupRule rule, CancellationToken ct)
     {
         if (rule.DiscountId is not { } discountId) return null;
         var live = await _db.Discounts.AsNoTracking().AnyAsync(d => d.Id == discountId, ct);
@@ -307,14 +310,21 @@ public class FollowupEmailComposer
         }
         while (await _db.CouponCodes.AnyAsync(c => c.Code == code, ct));
 
-        _db.CouponCodes.Add(new CouponCode
+        var coupon = new CouponCode
         {
             Code = code,
             DiscountId = discountId,
             UsageType = CouponUsageType.SingleUse,
             IsActive = true,
-        });
-        return code;
+        };
+        _db.CouponCodes.Add(coupon);
+        return coupon;
+    }
+
+    /// <summary>The email was not sent (template switched off or missing): the staged code must not be saved by a later email.</summary>
+    private void DropCoupon(CouponCode? coupon)
+    {
+        if (coupon is not null) _db.CouponCodes.Remove(coupon);
     }
 
     private static Dictionary<string, string> Variables(string? name, string? coupon)

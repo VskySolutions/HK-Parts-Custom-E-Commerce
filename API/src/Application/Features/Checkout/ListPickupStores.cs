@@ -18,6 +18,8 @@ public class PickupStoreDto
     public string? PostalCode { get; set; }
     public string? CountryCode { get; set; }
     public string? OperatingHoursJson { get; set; }
+    /// <summary>Free-text hours from Store Information, e.g. "Monday - Friday, 9am - 5pm EST".</summary>
+    public string? Hours { get; set; }
 }
 
 /// <summary>Lists stores that offer pickup-in-store (enabled + pickup-enabled) for checkout (AC-SHP-004.1).</summary>
@@ -57,6 +59,7 @@ public class ListPickupStoresQueryHandler : IRequestHandler<ListPickupStoresQuer
                 PostalCode = s.PostalCode,
                 CountryCode = s.CountryCode,
                 OperatingHoursJson = s.OperatingHoursJson,
+                Hours = s.Hours,
             })
             .ToListAsync(cancellationToken);
     }

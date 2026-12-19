@@ -47,15 +47,6 @@ public class GetProductReviewEligibilityQueryHandler : IRequestHandler<GetProduc
         if (!product.ReviewsEnabled)
             return ProductReviewEligibilityDto.Denied("ReviewsDisabled", "Reviews are turned off for this product.");
 
-        // A genuine purchase = a (non-deleted) order for this customer that contains the product and whose
-        // payment was collected (Captured or PartiallyRefunded) — same "money in" rule as the submit handler.
-        var hasPurchased = await _db.Orders.AsNoTracking()
-            .AnyAsync(o => o.CustomerId == customer.Id
-                && (o.PaymentStatus == PaymentStatus.Captured || o.PaymentStatus == PaymentStatus.PartiallyRefunded)
-                && o.Lines.Any(l => l.ProductId == request.ProductId), cancellationToken);
-        if (!hasPurchased)
-            return ProductReviewEligibilityDto.Denied("NotPurchased", "You can only review products you have purchased.");
-
         var alreadyReviewed = await _db.ProductReviews.AsNoTracking()
             .AnyAsync(r => r.ProductId == request.ProductId
                 && r.CustomerId == customer.Id

@@ -59,7 +59,7 @@
               @update:model-value="form.inquiryButtonLabel = $event"
             />
           </div>
-          <div class="col-12 col-md-6">
+          <div v-if="multiStore" class="col-12 col-md-6">
             <AppSelect
               label="Default store for inquiries"
               hint="Where a request goes when no address is collected, or routing finds no store."
@@ -109,8 +109,8 @@
           label="Ask for a delivery address on the inquiry form"
         />
         <div class="text-body2 text-muted">
-          Off collects name, email and phone only. The address is what routes a request to the nearest
-          store, so leave it on if you run more than one.
+          Off collects name, email and phone only.<template v-if="multiStore"> The address is what routes a request to the nearest
+          store, so leave it on if you run more than one.</template>
         </div>
       </AppSection>
 
@@ -144,11 +144,13 @@ import { commerceApi } from 'modules/settings/api'
 import { storeApi } from 'modules/stores/api'
 import { usePermissions, Permissions } from 'composables/usePermissions'
 import { useNotify } from 'composables/useNotify'
+import { useStoreMode } from 'composables/useStoreMode'
 import { confirmation } from 'src/dialogs/confirmation'
 import { getApiErrorMessage } from 'services/api'
 
 const { has } = usePermissions()
 const notify = useNotify()
+const { multiStore } = useStoreMode() // single store: every inquiry goes to the one store
 const canWrite = computed(() => has(Permissions.SettingsWrite))
 
 const MODES = [

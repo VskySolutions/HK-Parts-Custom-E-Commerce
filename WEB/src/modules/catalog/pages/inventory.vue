@@ -5,7 +5,7 @@
       :breadcrumbs="[{ label: 'Home', icon: 'o_home', to: '/dashboard' }, { label: 'Inventory' }]"
     >
       <template #actions>
-        <div style="min-width: 240px" class="q-mr-sm StoreSelector">
+        <div v-if="multiStore" style="min-width: 240px" class="q-mr-sm StoreSelector">
           <AppSelect
             v-model="storeId"
             label=""
@@ -61,7 +61,7 @@
     <template v-else>
       <div class="row items-center text-caption text-grey-5 q-mb-sm q-px-xs">
         <q-icon name="o_cloud_sync" size="16px" class="q-mr-xs" />
-        Editing on-hand stock for <span class="text-weight-medium text-grey-5 q-mx-xs">{{ storeName }}</span>
+        Editing on-hand stock<template v-if="multiStore"> for <span class="text-weight-medium text-grey-5 q-mx-xs">{{ storeName }}</span></template>
         — changes are saved automatically. Variant products expand to show per-variant stock.
       </div>
 
@@ -187,6 +187,7 @@ import {
 import { storeApi } from 'modules/stores/api'
 import { usePermissions } from 'composables/usePermissions'
 import { useNotify } from 'composables/useNotify'
+import { useStoreMode } from 'composables/useStoreMode'
 import AppListHeader from 'components/common/AppListHeader.vue'
 import AppDataTable from 'components/common/AppDataTable.vue'
 import AppSelect from 'components/common/AppSelect.vue'
@@ -196,6 +197,8 @@ const route = useRoute()
 const notify = useNotify()
 const { has } = usePermissions()
 const canWrite = computed(() => has('Catalog.Write'))
+// Single-store mode: no store picker; stock is the primary store's.
+const { multiStore, visibleStores, ready: storeModeReady } = useStoreMode()
 
 // ---- Stores -----------------------------------------------------------------
 const stores = ref([])
@@ -354,7 +357,8 @@ async function loadStores () {
   try {
     const result = await storeApi.list({ page: 1, pageSize: 200 })
     const items = Array.isArray(result) ? result : result?.items || []
-    stores.value = items.map((s) => ({ id: s.id, name: s.name }))
+    await storeModeReady()
+    stores.value = visibleStores(items.map((s) => ({ id: s.id, name: s.name })))
     if (!storeId.value && stores.value.length) {
       // Preselect the store passed via ?storeId= (from the store list "Inventory" action), else the first.
       const q = route.query.storeId

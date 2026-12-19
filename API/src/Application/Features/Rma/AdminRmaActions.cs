@@ -4,6 +4,7 @@ using MediatR;
 using Microsoft.EntityFrameworkCore;
 using HKPartsEcommerce.Application.Common.Exceptions;
 using HKPartsEcommerce.Application.Common.Interfaces;
+using HKPartsEcommerce.Application.Features.Stores;
 using HKPartsEcommerce.Domain.Entities;
 using HKPartsEcommerce.Domain.Enums;
 using ValidationException = HKPartsEcommerce.Application.Common.Exceptions.ValidationException;
@@ -406,7 +407,7 @@ public class ReceiveRmaCommandHandler : RmaAdminHandlerBase, IRequestHandler<Rec
         }
         await SaveAsync(ct);
 
-        var storeId = order.AssignedStoreId ?? settings.DefaultRestockStoreId;
+        var storeId = order.AssignedStoreId ?? settings.DefaultRestockStoreId ?? await StoreMode.SingleStoreIdAsync(SettingsService, Db, ct);
         var notes = new List<string>();
 
         foreach (var input in request.Lines)

@@ -95,7 +95,7 @@
               <div class="text-caption text-grey-7">Fulfilment</div>
               <div>
                 {{ order.isPickup ? 'Pickup in store' : 'Delivery' }}
-                <span v-if="order.assignedStoreName" class="text-grey-8">· {{ order.assignedStoreName }}</span>
+                <span v-if="order.assignedStoreName && (multiStore || order.isPickup)" class="text-grey-8">· {{ order.assignedStoreName }}</span>
               </div>
             </div>
             <div v-if="order.shippingMethodName || order.shippingCarrier || order.trackingNumber" class="col-12 col-sm-6">
@@ -497,7 +497,8 @@
     <!-- Create shipment dialog -->
     <q-dialog v-model="shipmentDialog.open">
       <q-card style="min-width: 460px; max-width: 95vw">
-        <q-card-section class="text-subtitle1 text-weight-medium">Create shipment</q-card-section>
+        <q-card-section class="text-subtitle1 text-weight-medium">{{ shipmentDialog.markShipped ? 'Mark as shipped' : 'Create shipment' }}</q-card-section>
+        <q-card-section v-if="shipmentDialog.markShipped" class="text-caption text-grey-7 q-pt-none">Ships every remaining item as one shipment. To ship only some items, lower the quantities; the order becomes Shipped once everything has gone out.</q-card-section>
         <q-card-section class="q-gutter-sm scroll" style="max-height: 60vh">
           <div v-for="row in shipmentDialog.lines" :key="row.orderLineItemId" class="row items-center q-col-gutter-sm">
             <div class="col">
@@ -515,7 +516,7 @@
         </q-card-section>
         <q-card-actions align="right">
           <q-btn flat no-caps label="Cancel" v-close-popup />
-          <q-btn color="primary" unelevated no-caps label="Create shipment" :loading="busy" @click="confirmShipment" />
+          <q-btn color="primary" unelevated no-caps :label="shipmentDialog.markShipped ? 'Ship' : 'Create shipment'" :loading="busy" @click="confirmShipment" />
         </q-card-actions>
       </q-card>
     </q-dialog>
@@ -634,6 +635,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useQuasar } from 'quasar'
 import { getApiErrorMessage } from 'services/api'
 import { useNotify } from 'composables/useNotify'
+import { useStoreMode } from 'composables/useStoreMode'
 import {
   orderApi, orderStatusColor as statusColor, allowedTransitions, formatMoney, formatDate,
   paymentStatusColor, paymentMethodLabel, humanizeEnum, defaultShipmentCarrier,
@@ -645,6 +647,7 @@ import FflDealerDataDialog from 'modules/shipping/components/FflDealerDataDialog
 import GuestOrderEmailDialog from 'modules/orders/components/GuestOrderEmailDialog.vue'
 
 const route = useRoute()
+const { multiStore } = useStoreMode() // single store: the assigned store is shown for pickup orders only
 const router = useRouter()
 const $q = useQuasar()
 const notify = useNotify()
@@ -659,7 +662,7 @@ const busy = ref(false)
 const labelBusy = reactive({})
 
 const trackingDialog = reactive({ open: false, carrier: '', trackingNumber: '' })
-const shipmentDialog = reactive({ open: false, lines: [], carrier: '', trackingNumber: '', serviceName: '' })
+const shipmentDialog = reactive({ open: false, markShipped: false, lines: [], carrier: '', trackingNumber: '', serviceName: '' })
 
 // Carrier dropdown (Create shipment / Mark as Shipped): only the active carriers, from the Orders API.
 const carrierOptions = ref([])
@@ -876,6 +879,9 @@ async function createReturn () {
 
 function onTransition (t) {
   if (t === 'Shipped') {
+    // Same flow as "Create shipment" (a shipment record of the remaining items, payment capture, shipping email);
+    // the bare carrier + tracking dialog is only left for an order with nothing left to ship.
+    if (canShipMore.value) { openShipmentDialog(true); return }
     trackingDialog.carrier = defaultShipmentCarrier(order.value, carrierOptions.value)
     trackingDialog.trackingNumber = ''
     trackingDialog.open = true
@@ -908,7 +914,8 @@ function confirmShip () {
   advance('Shipped', { carrier: trackingDialog.carrier, trackingNumber: trackingDialog.trackingNumber })
 }
 
-function openShipmentDialog () {
+function openShipmentDialog (markShipped = false) {
+  shipmentDialog.markShipped = markShipped === true
   shipmentDialog.lines = (order.value.lines || [])
     .map((l) => ({ orderLineItemId: l.id, productName: l.productName, remaining: remainingFor(l.id), quantity: remainingFor(l.id) }))
     .filter((r) => r.remaining > 0)

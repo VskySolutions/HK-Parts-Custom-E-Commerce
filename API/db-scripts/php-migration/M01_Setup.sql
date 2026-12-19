@@ -18,10 +18,10 @@ DECLARE @now datetime2(7) = (SELECT RunUtc FROM php_archive._ctx);
 DECLARE @store uniqueidentifier = (SELECT StoreId FROM php_archive._ctx);
 
 /* ---- Store ------------------------------------------------------------------------------------ */
-INSERT dbo.Stores (Id, Name, ContactEmail, ContactPhone, OperatingHoursJson, TimeZone, CurrencyDisplay, IsEnabled,
+INSERT dbo.Stores (Id, Name, DisplayName, Hours, ContactEmail, ContactPhone, OperatingHoursJson, TimeZone, CurrencyDisplay, IsEnabled,
                    MaintenanceMode, GuestOrderingEnabled, Deleted, CreatedOnUtc, UpdatedOnUtc, PickupEnabled,
                    CashOnDeliveryEnabled, BankTransferEnabled)
-SELECT @store, s.name, php_archive.nz(s.email_support), php_archive.nz(s.customer_service_number), NULL,
+SELECT @store, s.name, php_archive.nz(s.display_name), php_archive.nz(s.hours), php_archive.nz(s.email_support), php_archive.nz(s.customer_service_number), NULL,
        N'America/New_York', N'USD', CASE WHEN s.status = 1 THEN 1 ELSE 0 END, 0, 1, 0,
        ISNULL(php_archive.utc(s.created_at), @now), @now,
        CASE WHEN EXISTS (SELECT 1 FROM php_archive.ecomm_shipping_method WHERE method_type = N'pickup' AND active = 1) THEN 1 ELSE 0 END,
@@ -29,6 +29,14 @@ SELECT @store, s.name, php_archive.nz(s.email_support), php_archive.nz(s.custome
 FROM php_archive.ecomm_store s
 WHERE s.id = (SELECT MIN(id) FROM php_archive.ecomm_store)
   AND NOT EXISTS (SELECT 1 FROM dbo.Stores WHERE Id = @store);
+
+-- Store Information (PHP /echo/store): display name, hours, phone and support email are PHP-owned, so a re-run refreshes them.
+UPDATE st SET DisplayName = php_archive.nz(s.display_name), Hours = php_archive.nz(s.hours),
+              ContactPhone = ISNULL(php_archive.nz(s.customer_service_number), st.ContactPhone),
+              ContactEmail = ISNULL(php_archive.nz(s.email_support), st.ContactEmail), UpdatedOnUtc = @now
+FROM dbo.Stores st
+JOIN php_archive.ecomm_store s ON s.id = (SELECT MIN(id) FROM php_archive.ecomm_store)
+WHERE st.Id = @store;
 
 /* ---- Branding (one row) ----------------------------------------------------------------------- */
 DECLARE @domain nvarchar(255) = (SELECT TOP 1 domain FROM php_archive.domain WHERE env = N'prod' ORDER BY [default] DESC, id);

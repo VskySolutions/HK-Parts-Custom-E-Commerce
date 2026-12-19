@@ -269,6 +269,32 @@ public class CMSComponentEntryComponentCategory : BaseEntity
     public CMSComponentEntry? Entry { get; set; }
     public Guid CategoryId { get; set; }
     public CMSComponentCategory? Category { get; set; }
+
+    /// <summary>Position of the entry within the category (PHP "Sort Entries" per category, component Category Sort = 1).</summary>
+    public int SortInCategory { get; set; }
+    /// <summary>Position of the category within the entry (PHP entry "Sort Selected", Category Sort = 2); the first is the entry's main category.</summary>
+    public int SortInEntry { get; set; }
+}
+
+/// <summary>
+/// A category's relations (PHP <c>components/category-related</c>, stored in <c>components_relations</c> as item types
+/// page_category, category_category and rel_{alias}_category): pages, other categories of the same component, and
+/// entries of the components ticked under Associations → Category relations. <see cref="Kind"/> says what
+/// <see cref="TargetId"/> points at. Entries of the component itself are its ordinary entry ↔ category links instead.
+/// </summary>
+public class CMSComponentCategoryRelation : BaseEntity
+{
+    public const string KindPage = "page";
+    public const string KindCategory = "category";
+    public const string KindEntry = "entry";
+
+    public Guid CategoryId { get; set; }
+    public CMSComponentCategory? Category { get; set; }
+    /// <summary>page | category | entry.</summary>
+    public string Kind { get; set; } = KindPage;
+    /// <summary>CMSPage, CMSComponentCategory or CMSComponentEntry id, by <see cref="Kind"/>.</summary>
+    public Guid TargetId { get; set; }
+    public int DisplayOrder { get; set; }
 }
 
 /// <summary>

@@ -27,8 +27,8 @@ public class RegisterCustomerCommandValidator : AbstractValidator<RegisterCustom
     {
         RuleFor(x => x.Email).NotEmpty().EmailAddress().MaximumLength(256);
         RuleFor(x => x.Password).Password();
-        RuleFor(x => x.FirstName).NotEmpty().MaximumLength(200);
-        RuleFor(x => x.LastName).MaximumLength(200);
+        RuleFor(x => x.FirstName).NotEmpty().MaximumLength(200).NoLinks();
+        RuleFor(x => x.LastName).MaximumLength(200).NoLinks();
     }
 }
 

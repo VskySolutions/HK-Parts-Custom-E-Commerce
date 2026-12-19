@@ -151,10 +151,15 @@
             <q-item-label>{{ c.name }} <q-badge v-if="!c.isActive" color="grey" label="Inactive" class="q-ml-xs" /></q-item-label>
             <q-item-label caption>{{ c.slug || '—' }} · {{ c.entryCount }} entr{{ c.entryCount === 1 ? 'y' : 'ies' }}</q-item-label>
           </q-item-section>
-          <q-item-section v-if="canWrite" side>
+          <q-item-section side>
             <div class="row no-wrap">
-              <q-btn flat round dense icon="o_edit" @click="editCategory(c)" />
-              <q-btn flat round dense icon="o_delete" color="negative" @click="deleteCategory(c)" />
+              <!-- PHP categories list: "Sort Entries" (Category Sort = Sort entries by category) and "Relations" (Category relations) -->
+              <q-btn v-if="sortEntriesByCategory" flat round dense icon="o_swap_vert" color="primary" @click="openCategorySort(c)"><q-tooltip>Sort entries</q-tooltip></q-btn>
+              <q-btn v-if="hasCategoryRelations" flat round dense icon="o_hub" color="primary" @click="openCategoryRelations(c)"><q-tooltip>Relations</q-tooltip></q-btn>
+              <template v-if="canWrite">
+                <q-btn flat round dense icon="o_edit" @click="editCategory(c)" />
+                <q-btn flat round dense icon="o_delete" color="negative" @click="deleteCategory(c)" />
+              </template>
             </div>
           </q-item-section>
         </q-item>
@@ -259,6 +264,9 @@
         </q-card-actions>
       </q-card>
     </q-dialog>
+    <!-- Manage Components → Associations: per-category entry order and relations -->
+    <CategoryEntrySortDialog v-model="categorySortOpen" :component-id="component?.id || ''" :category="activeCategory" :can-write="canWrite" />
+    <CategoryRelationsDialog v-model="categoryRelationsOpen" :component-id="component?.id || ''" :category="activeCategory" :can-write="canWrite" @saved="loadCategories" />
   </q-page>
 </template>
 
@@ -281,6 +289,8 @@ import { usePermissions } from 'composables/usePermissions'
 import { deleteConfirmation } from 'dialogs/delete_confirmation'
 import { confirmation } from 'dialogs/confirmation'
 import CommentsPanel from 'modules/layout/components/CommentsPanel.vue'
+import CategoryEntrySortDialog from 'modules/layout/components/CategoryEntrySortDialog.vue'
+import CategoryRelationsDialog from 'modules/layout/components/CategoryRelationsDialog.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -305,6 +315,15 @@ const shownCategories = computed(() => {
 
 const enabled = computed(() => new Set((component.value?.fields || []).filter((f) => f.enabled).map((f) => f.key)))
 function has (key) { return enabled.value.has(key) }
+
+// Manage Components → Associations: Category Sort = 1 adds "Sort entries" per category; any category relation adds "Relations".
+const sortEntriesByCategory = computed(() => component.value?.sortByCategory === 1)
+const hasCategoryRelations = computed(() => has('ctgPages') || has('ctgCategory') || (component.value?.categoryRelatedComponents || []).length > 0)
+const activeCategory = ref(null)
+const categorySortOpen = ref(false)
+const categoryRelationsOpen = ref(false)
+function openCategorySort (c) { activeCategory.value = c; categorySortOpen.value = true }
+function openCategoryRelations (c) { activeCategory.value = c; categoryRelationsOpen.value = true }
 const singular = computed(() => (component.value?.nameLabel || 'entry').toLowerCase())
 
 const columns = computed(() => {

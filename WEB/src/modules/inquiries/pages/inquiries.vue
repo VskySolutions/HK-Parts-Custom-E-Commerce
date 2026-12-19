@@ -36,6 +36,7 @@
         @update:model-value="reload"
       />
       <AppSelect
+        v-if="multiStore"
         v-model="storeFilter"
         label="Assigned store"
         clearable
@@ -60,7 +61,7 @@
       row-key="id"
       title="All inquiries"
       :rows="rows"
-      :columns="columns"
+      :columns="visibleColumns"
       :loading="loading"
       :pagination="pagination"
       show-actions
@@ -120,6 +121,7 @@ import { useRouter } from 'vue-router'
 import { getApiErrorMessage } from 'services/api'
 import { useNotify } from 'composables/useNotify'
 import { storeApi } from 'modules/stores/api'
+import { useStoreMode } from 'composables/useStoreMode'
 import { formatMoney, formatDate } from 'modules/orders/api'
 import { inquiryApi, inquiryStatusOptions, inquiryStatusColor, humanStatus } from 'modules/inquiries/api'
 
@@ -136,6 +138,9 @@ const columns = [
   { name: 'assignedStoreName', label: 'Store', field: 'assignedStoreName', align: 'left' },
   { name: 'inquiryStatus', label: 'Status', field: 'inquiryStatus', align: 'left', sortable: true }
 ]
+// Single-store mode: every inquiry belongs to the one store, so no Store column or filter.
+const { multiStore } = useStoreMode()
+const visibleColumns = computed(() => (multiStore.value ? columns : columns.filter((c) => c.name !== 'assignedStoreName')))
 
 const quotedOptions = [
   { label: 'Quote sent', value: true },

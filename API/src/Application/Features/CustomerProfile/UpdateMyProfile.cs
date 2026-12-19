@@ -1,4 +1,5 @@
 using FluentValidation;
+using HKPartsEcommerce.Application.Common.Validation;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using HKPartsEcommerce.Application.Common.Exceptions;
@@ -17,9 +18,9 @@ public class UpdateMyProfileCommandValidator : AbstractValidator<UpdateMyProfile
 {
     public UpdateMyProfileCommandValidator()
     {
-        RuleFor(x => x.FirstName).NotEmpty().MaximumLength(200);
-        RuleFor(x => x.LastName).NotEmpty().MaximumLength(200);
-        RuleFor(x => x.PhoneNumber).MaximumLength(50);
+        RuleFor(x => x.FirstName).NotEmpty().MaximumLength(200).NoLinks();
+        RuleFor(x => x.LastName).NotEmpty().MaximumLength(200).NoLinks();
+        RuleFor(x => x.PhoneNumber).MaximumLength(50).NoLinks();
         RuleFor(x => x.PreferredTimeZone).MaximumLength(64);
     }
 }

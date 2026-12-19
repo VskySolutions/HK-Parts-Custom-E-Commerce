@@ -255,10 +255,12 @@
                         <q-tooltip anchor="top middle" self="bottom middle" class="sf-store-tooltip text-body2">
                           <div class="text-weight-medium">{{ s.name }}</div>
                           <div>{{ formatAddr(s) || 'Address not available' }}</div>
+                          <div v-if="s.hours">Hours: {{ s.hours }}</div>
                         </q-tooltip>
                       </q-icon>
                     </q-item-label>
                     <q-item-label caption>{{ formatAddr(s) }}</q-item-label>
+                    <q-item-label v-if="s.hours" caption>Hours: {{ s.hours }}</q-item-label>
                   </q-item-section>
                 </q-item>
               </div>

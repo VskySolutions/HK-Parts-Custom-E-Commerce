@@ -159,7 +159,14 @@ public class SaveCmsComponentEntryCommandHandler : IRequestHandler<SaveCmsCompon
         foreach (var link in e.ComponentCategories.Where(c => !categoryIds.Contains(c.CategoryId)).ToList())
             _db.CMSComponentEntryComponentCategories.Remove(link);
         foreach (var cid in categoryIds.Where(cid => e.ComponentCategories.All(c => c.CategoryId != cid)))
-            e.ComponentCategories.Add(new CMSComponentEntryComponentCategory { CategoryId = cid });
+        {
+            // A newly linked entry goes last in the category's own order (PHP "Sort Entries" per category).
+            var last = await _db.CMSComponentEntryComponentCategories.Where(x => x.CategoryId == cid).MaxAsync(x => (int?)x.SortInCategory, ct) ?? -1;
+            e.ComponentCategories.Add(new CMSComponentEntryComponentCategory { CategoryId = cid, SortInCategory = last + 1 });
+        }
+        // Category Sort = "Sort categories by entry": the entry's categories keep the order given (first = main category).
+        foreach (var link in e.ComponentCategories)
+            link.SortInEntry = component.SortByCategory == CmsCategorySort.CategoriesByEntry ? categoryIds.IndexOf(link.CategoryId) : 0;
         e.Name = r.Name.Trim();
         e.Alias = string.IsNullOrWhiteSpace(r.Alias) ? CmsComponentFields.ToAlias(e.Name) : CmsComponentFields.ToAlias(r.Alias);
         e.H1Tag = string.IsNullOrWhiteSpace(r.H1Tag) ? null : r.H1Tag.Trim();

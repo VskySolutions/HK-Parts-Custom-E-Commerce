@@ -26,6 +26,14 @@ export const reviewApi = {
   bulkModerate (ids, status) {
     return api.post('/api/admin/product-reviews/bulk-moderate', { ids, status }).then(unwrap)
   },
+  // PUT /api/admin/product-reviews/{id} — PHP Edit Review: reviewerName, rating, title, body, status, reply.
+  update (id, payload) {
+    return api.put(`/api/admin/product-reviews/${id}`, payload).then(unwrap)
+  },
+  // DELETE /api/admin/product-reviews/{id} (soft delete).
+  remove (id) {
+    return api.delete(`/api/admin/product-reviews/${id}`).then(unwrap)
+  },
   // PUT /api/admin/product-reviews/products/{productId}/reviews-enabled — per-product toggle.
   setReviewsEnabled (productId, enabled) {
     return api

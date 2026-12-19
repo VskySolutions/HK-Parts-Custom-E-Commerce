@@ -8,6 +8,7 @@
       <template #actions>
         <div class="row items-center q-gutter-sm">
           <AppSelect
+            v-if="multiStore"
             v-model="storeId"
             :options="storeOptions"
             style="min-width: 220px"
@@ -194,6 +195,7 @@ import { storeApi } from 'modules/stores/api'
 import { usePermissions, Permissions } from 'composables/usePermissions'
 import { useNotify } from 'composables/useNotify'
 import { useAuthStore } from 'stores/auth'
+import { useStoreMode } from 'composables/useStoreMode'
 import { getApiErrorMessage } from 'services/api'
 import { deleteConfirmation } from 'dialogs/delete_confirmation'
 import { confirmation } from 'dialogs/confirmation'
@@ -212,6 +214,8 @@ const pageSubtitle = computed(() => (isGlobal.value
 const noun = computed(() => (isGlobal.value ? 'Global' : 'System'))
 
 const { has } = usePermissions()
+// Single-store mode: no store picker; values save as the "All stores" defaults the one store uses.
+const { multiStore } = useStoreMode()
 const notify = useNotify()
 const auth = useAuthStore()
 const canWrite = computed(() => has(Permissions.SettingsWrite))

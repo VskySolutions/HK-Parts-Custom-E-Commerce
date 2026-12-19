@@ -249,6 +249,7 @@ public static class DefaultEmailTemplates
                   </td></tr>
                   <tr><td style="padding:20px 32px;background:#f9fafb;color:#6b7280;font-size:12px;">
                     <p style="margin:0;">&copy; {{"{{brandName}}"}}. {{"{{footerAddress}}"}}</p>
+                    {{"{{storeContactBlock}}"}}
                     {{"{{unsubscribeBlock}}"}}
                   </td></tr>
                 </table>

@@ -97,7 +97,7 @@
             <div class="text-subtitle1 text-weight-medium q-mb-sm">Component relations</div>
             <div class="row q-col-gutter-md">
               <div class="col-12 col-sm-6 col-md-3"><AppSelect :model-value="fieldOf('pages').enabled" label="Related to Pages?" :options="yesNoOptions" :disable="!canWrite" @update:model-value="(v) => (fieldOf('pages').enabled = v)" /></div>
-              <div class="col-12 col-sm-6 col-md-3"><AppSelect v-model="form.sortByCategory" label="Category Sort" :options="categorySortOptions" :disable="!canWrite" /></div>
+              <div class="col-12 col-sm-6 col-md-3"><AppSelect v-model="form.sortByCategory" label="Category Sort" :options="categorySortOptions" :hint="categorySortHint" :disable="!canWrite" /></div>
               <div class="col-12 col-sm-6 col-md-3"><AppSelect :model-value="fieldOf('products').enabled" label="Related to Products?" :options="yesNoOptions" :disable="!canWrite" @update:model-value="(v) => (fieldOf('products').enabled = v)" /></div>
               <div class="col-12 col-sm-6 col-md-3"><AppSelect :model-value="fieldOf('productCategories').enabled" label="Related to Product Categories?" :options="yesNoOptions" :disable="!canWrite" @update:model-value="(v) => (fieldOf('productCategories').enabled = v)" /></div>
             </div>
@@ -128,7 +128,7 @@
               </q-item>
               <q-item v-if="!otherComponents.length"><q-item-section class="text-grey-6">No other components yet.</q-item-section></q-item>
             </q-list>
-            <div class="text-caption text-grey-6 q-mt-sm">Category relations are saved with the component for parity with the PHP admin; its category form did not use them either.</div>
+            <div class="text-caption text-grey-6 q-mt-sm">With any of these on, each category in the entries list → Categories gets a "Relations" button (its pages, related categories and the ticked components' entries).</div>
           </q-tab-panel>
 
           <!-- ================= SECURITY ================= -->
@@ -251,6 +251,10 @@ const entryGroups = computed(() => buildGroups(form.extraFields, extraCatalog.va
 ]))
 const categoryGroups = computed(() => buildGroups(form.categoryFields, extraCatalog.value.category, []))
 
+// Where Category Sort shows up (PHP: Sort Entries on the categories list / Sort Selected on the entry).
+const categorySortHint = computed(() => form.sortByCategory === 1
+  ? 'Entries list → Categories → "Sort entries" per category; category pages use that order'
+  : form.sortByCategory === 2 ? 'Entry → Categories tab → "Selected order"; the first is the main category' : '')
 const otherComponents = computed(() => components.value.filter((c) => c.id !== entity.value?.id))
 // Parent: top-level components other than this one (PHP buildSelect excluded the component itself).
 const parentOptions = computed(() => [

@@ -9,7 +9,7 @@ using HKPartsEcommerce.Application.Features.CmsMarketingPanels;
 namespace HKPartsEcommerce.API.Controllers;
 
 /// <summary>Order request body shared by the Layout reorder endpoints.</summary>
-public record LayoutReorderRequest(List<Guid> OrderedIds, Guid? PageId = null);
+public record LayoutReorderRequest(List<Guid> OrderedIds, Guid? PageId = null, Guid? CategoryId = null);
 
 /// <summary>Layout → Blocks: reusable HTML snippets fetched by alias.</summary>
 [Route("api/admin/layout/blocks")]

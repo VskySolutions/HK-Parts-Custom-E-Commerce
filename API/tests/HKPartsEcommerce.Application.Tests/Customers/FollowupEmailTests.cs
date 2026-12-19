@@ -19,8 +19,8 @@ public class FollowupEmailTests : CatalogTestBase
     private readonly IFollowupLinkTokenService _tokens = new FollowupLinkTokenService(new EphemeralDataProtectionProvider());
     private readonly RecordingTemplates _templates = new();
 
-    private async Task<FollowupRunResult> RunAsync(AppDbContext db)
-        => await new RunFollowupEmailsCommandHandler(db, new FixedClock(Now), _templates, _tokens, new FakeUrlBuilder())
+    private async Task<FollowupRunResult> RunAsync(AppDbContext db, DateTime? at = null)
+        => await new RunFollowupEmailsCommandHandler(db, new FixedClock(at ?? Now), _templates, _tokens, new FakeUrlBuilder())
             .Handle(new RunFollowupEmailsCommand(), default);
 
     private static FollowupRule Rule(FollowupRuleType type, int days, string template, Action<FollowupRule>? configure = null)
@@ -149,6 +149,65 @@ public class FollowupEmailTests : CatalogTestBase
         await using (var db = NewContext())
             Assert.Equal(0, (await RunAsync(db)).Sent);
         Assert.Empty(_templates.Sent);
+    }
+
+    [Fact]
+    public async Task A_second_abandoned_rule_counts_from_the_shoppers_last_activity_not_the_first_email()
+    {
+        // Real time: the database stamps a cart edit with the wall clock, which is what moved the shopper's last activity.
+        var now = DateTime.UtcNow;
+        var productId = SeedProduct();
+        var customerId = await SeedCustomerAsync("twice@test.com");
+        await SeedCartAsync(productId, now.AddHours(-30), customerId);
+
+        await using (var db = NewContext())
+        {
+            db.FollowupRules.Add(Rule(FollowupRuleType.AbandonedCart, 1, "followup.abandoned-cart"));
+            db.FollowupRules.Add(Rule(FollowupRuleType.AbandonedCart, 2, "followup.abandoned-cart"));
+            await db.SaveChangesAsync();
+        }
+
+        await using (var db = NewContext())
+            Assert.Equal(1, (await RunAsync(db, now)).Sent);              // the 1-day reminder
+        await using (var db = NewContext())
+            Assert.Equal(1, (await RunAsync(db, now.AddHours(20))).Sent); // 50 h idle: the 2-day reminder
+        Assert.Equal(2, _templates.Sent.Count);
+    }
+
+    [Fact]
+    public async Task A_switched_off_template_sends_nothing_and_mints_no_coupon()
+    {
+        var productId = SeedProduct();
+        var customerId = await SeedCustomerAsync("off@test.com");
+        await SeedCartAsync(productId, Now.AddHours(-30), customerId);
+        var other = await SeedCustomerAsync("on@test.com");
+        await SeedCartAsync(productId, Now.AddHours(-29), other);
+        _templates.Disabled.Add("followup.off");
+
+        await using (var db = NewContext())
+        {
+            var discount = new Discount { Name = "Back", RequiresCoupon = true, Value = 10, IsActive = true };
+            db.Discounts.Add(discount);
+            db.FollowupRules.Add(Rule(FollowupRuleType.AbandonedCart, 1, "followup.off", r => r.DiscountId = discount.Id));
+            await db.SaveChangesAsync();
+        }
+        await using (var db = NewContext())
+        {
+            // A working rule runs after it and saves; the switched-off rule's codes must not ride along.
+            db.FollowupRules.Add(Rule(FollowupRuleType.AbandonedCart, 1, "followup.abandoned-cart"));
+            await db.SaveChangesAsync();
+            await db.FollowupRules.Where(r => r.TemplateKey == "followup.abandoned-cart")
+                .ExecuteUpdateAsync(u => u.SetProperty(r => r.CreatedOnUtc, DateTime.UtcNow.AddDays(1)));
+        }
+        await using (var db = NewContext())
+            Assert.Equal(2, (await RunAsync(db)).Sent);
+
+        await using (var db = NewContext())
+        {
+            Assert.Equal(0, await db.CouponCodes.CountAsync());
+            Assert.Equal(2, await db.FollowupLogs.CountAsync());
+            Assert.Equal(2, _templates.Sent.Count(s => s.Key == "followup.abandoned-cart"));
+        }
     }
 
     [Fact]
@@ -287,6 +346,7 @@ public class FollowupEmailTests : CatalogTestBase
     {
         public sealed record Send(string Key, string To, IReadOnlyDictionary<string, string> Vars, EmailTemplateSendOptions? Options);
         public List<Send> Sent { get; } = new();
+        public HashSet<string> Disabled { get; } = new();
 
         public Task<bool> SendAsync(string templateKey, string recipientEmail, string? recipientName,
             IReadOnlyDictionary<string, string> variables, CancellationToken cancellationToken = default)
@@ -295,6 +355,7 @@ public class FollowupEmailTests : CatalogTestBase
         public Task<bool> SendAsync(string templateKey, string recipientEmail, string? recipientName,
             IReadOnlyDictionary<string, string> variables, EmailTemplateSendOptions? options, CancellationToken cancellationToken = default)
         {
+            if (Disabled.Contains(templateKey)) return Task.FromResult(false);
             Sent.Add(new Send(templateKey, recipientEmail, variables, options));
             return Task.FromResult(true);
         }

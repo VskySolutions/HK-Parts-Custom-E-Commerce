@@ -33,7 +33,9 @@ public record UpdateStoreCommand(
     bool CashOnDeliveryEnabled = true,
     bool BankTransferEnabled = true,
     bool PickupEnabled = false,
-    string? Landmark = null) : IRequest<StoreDto>;
+    string? Landmark = null,
+    string? DisplayName = null,
+    string? Hours = null) : IRequest<StoreDto>;
 
 public class UpdateStoreCommandValidator : AbstractValidator<UpdateStoreCommand>
 {
@@ -44,6 +46,8 @@ public class UpdateStoreCommandValidator : AbstractValidator<UpdateStoreCommand>
         RuleFor(x => x.ContactEmail).NotEmpty().EmailAddress().MaximumLength(256);
         RuleFor(x => x.NotificationEmail).NotEmpty().MaximumLength(512);
         RuleFor(x => x.Landmark).MaximumLength(200);
+        RuleFor(x => x.DisplayName).MaximumLength(200);
+        RuleFor(x => x.Hours).MaximumLength(500);
         RuleFor(x => x.TimeZone).NotEmpty().MaximumLength(64);
         RuleFor(x => x.CountryCode).MaximumLength(2);
         RuleFor(x => x.CurrencyDisplay).MaximumLength(3);
@@ -66,6 +70,8 @@ public class UpdateStoreCommandHandler : IRequestHandler<UpdateStoreCommand, Sto
             ?? throw new NotFoundException(nameof(Store), request.Id);
 
         entity.Name = request.Name;
+        entity.DisplayName = Clean(request.DisplayName);
+        entity.Hours = Clean(request.Hours);
         StoreAddress.ApplyUpdate(entity, request);
         entity.ContactEmail = request.ContactEmail;
         entity.ContactPhone = request.ContactPhone;
@@ -85,4 +91,6 @@ public class UpdateStoreCommandHandler : IRequestHandler<UpdateStoreCommand, Sto
         await _db.SaveChangesAsync(cancellationToken);
         return StoreDto.From(entity);
     }
+
+    private static string? Clean(string? v) => string.IsNullOrWhiteSpace(v) ? null : v.Trim();
 }

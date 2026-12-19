@@ -87,7 +87,7 @@
             <AppTextField label="Staff returns email" hint="Alerted on every new request, customer reply and failed refund. Comma separated." :model-value="form.notifyEmail" @update:model-value="form.notifyEmail = $event" />
           </div>
           <div class="col-12 col-md-6">
-            <AppSelect v-model="form.defaultRestockStoreId" label="Restock store when the order has none" clearable :options="storeOptions" />
+            <AppSelect v-if="multiStore" v-model="form.defaultRestockStoreId" label="Restock store when the order has none" clearable :options="storeOptions" />
           </div>
         </div>
       </AppSection>
@@ -148,10 +148,12 @@
 import { ref, reactive, onMounted } from 'vue'
 import { api, unwrap, getApiErrorMessage } from 'services/api'
 import { useNotify } from 'composables/useNotify'
+import { useStoreMode } from 'composables/useStoreMode'
 import { confirmation } from 'dialogs/confirmation'
 import { rmaApi, returnLabelModeOptions, shipmentCarrierOptions } from 'modules/orders/api'
 
 const notify = useNotify()
+const { multiStore } = useStoreMode() // single store: returns restock the one store
 const loading = ref(true)
 const saving = ref(false)
 const form = ref(null)

@@ -1,10 +1,17 @@
-/* Stores module routes (WO-94 Step 12). */
+/* Stores module routes (WO-94 Step 12). /stores = Store Information (single store) or the Stores list (multi-store). */
 export default [
   {
     path: 'stores',
     name: 'stores',
-    meta: { title: 'Stores', permissions: ['Stores.Read'] },
-    component: () => import('modules/stores/pages/index.vue')
+    meta: { title: 'Store Information', permissions: ['Stores.Read'] },
+    component: () => import('modules/stores/pages/home.vue')
+  },
+  {
+    // The primary store's Store Information page (and the multi-store switch), also in multi-store mode.
+    path: 'stores/information',
+    name: 'store-information',
+    meta: { title: 'Store Information', permissions: ['Stores.Read'] },
+    component: () => import('modules/stores/pages/store-information.vue')
   },
   {
     // Create: the same detail page in "create mode" (must precede the :id route).

@@ -11,6 +11,15 @@ public class Store : AuditableEntity, ISoftDeletable
 {
     public string Name { get; set; } = string.Empty;
 
+    /// <summary>
+    /// Public store name (PHP <c>ecomm_store.display_name</c>, edited on the Store Information page). The email
+    /// token <c>{{storeName}}</c> uses it. Blank means <see cref="Name"/>.
+    /// </summary>
+    public string? DisplayName { get; set; }
+
+    /// <summary>Opening hours as free text, e.g. "Monday - Friday, 9am - 5pm EST" (PHP <c>hours</c>, email token <c>{{storeHours}}</c>).</summary>
+    public string? Hours { get; set; }
+
     // Postal location — a shared Address row (WO: address centralization).
     public Guid? AddressId { get; set; }
     public Address? Address { get; set; }

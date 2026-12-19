@@ -22,6 +22,7 @@ public static class TemplatePreviewData
         ["primaryColor"] = "#4f46e5",
         ["footerAddress"] = "123 Market Street, San Francisco, CA 94103",
         ["unsubscribeBlock"] = "",
+        ["storeContactBlock"] = "<p style=\"margin:4px 0 0;\">Customer service: (555) 010-0100 (Monday - Friday, 9am - 5pm EST) &middot; <a href=\"mailto:support@example.com\" style=\"color:#6b7280;\">support@example.com</a></p>",
 
         // Customer
         ["customerName"] = "Jane Doe",
@@ -82,6 +83,9 @@ public static class TemplatePreviewData
         // Staff notifications (Low Stock / Review Notification)
         ["productSku"] = "WH-1000",
         ["storeName"] = "Main Warehouse",
+        ["storeHours"] = "Monday - Friday, 9am - 5pm EST",
+        ["customerServiceNumber"] = "(555) 010-0100",
+        ["supportEmail"] = "support@example.com",
         ["stockQuantity"] = "2",
         ["lowStockThreshold"] = "5",
         ["rating"] = "5",

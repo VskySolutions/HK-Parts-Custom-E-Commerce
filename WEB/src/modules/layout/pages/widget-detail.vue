@@ -47,8 +47,13 @@
                     <div class="col-12 col-sm-2"><q-input v-model="p.cssClass" dense outlined label="Class" :disable="!canWrite" /></div>
                   </div>
                 </q-item-section>
-                <q-item-section v-if="canWrite" side top>
-                  <q-btn flat round dense icon="o_close" color="negative" @click="form.pages = form.pages.filter((x) => x.pageId !== p.pageId)" />
+                <q-item-section side top>
+                  <div class="row no-wrap items-center">
+                    <!-- PHP widget Pages tab: "Sort Items" (this component's entries linked to the page) and Edit (the page) -->
+                    <q-btn v-if="form.componentId && entity" flat round dense icon="o_swap_vert" color="primary" @click="openSort(p.pageId)"><q-tooltip>Sort items on this page</q-tooltip></q-btn>
+                    <q-btn flat round dense icon="o_edit" color="primary" :to="{ name: 'cms-page-detail', params: { id: p.pageId }, query: { tab: 'widgets' } }" target="_blank"><q-tooltip>Edit page (per-page body, images, category)</q-tooltip></q-btn>
+                    <q-btn v-if="canWrite" flat round dense icon="o_close" color="negative" @click="form.pages = form.pages.filter((x) => x.pageId !== p.pageId)"><q-tooltip>Remove from page</q-tooltip></q-btn>
+                  </div>
                 </q-item-section>
               </q-item>
               <q-item v-if="!form.pages.length"><q-item-section class="text-grey-6">Not placed on any page yet.</q-item-section></q-item>
@@ -99,15 +104,53 @@
         <q-btn v-if="canWrite" unelevated color="primary" no-caps icon="o_check" label="Create widget" :loading="creating" @click="create" />
       </div>
     </template>
+
+    <!-- Sort items (PHP widgets/sort-entries/{widget}/{page}): order of the component's entries on one page -->
+    <q-dialog v-model="sort.open">
+      <q-card style="width: 520px; max-width: 95vw">
+        <q-card-section class="row items-center q-pb-none">
+          <div class="text-h6">Sort items</div>
+          <q-space />
+          <q-btn flat round dense icon="o_close" v-close-popup />
+        </q-card-section>
+        <q-card-section class="text-caption text-grey-7 q-pt-xs">
+          {{ componentName }} entries linked to <strong>{{ pageTitle(sort.pageId) }}</strong> (entry → Page Assn.), in the order the page shows them.
+        </q-card-section>
+        <q-card-section class="q-pt-none">
+          <q-inner-loading :showing="sort.loading" />
+          <q-list bordered separator class="rounded-borders">
+            <q-item v-for="(e, i) in sort.items" :key="e.id" dense>
+              <q-item-section avatar class="text-grey-6">{{ i + 1 }}</q-item-section>
+              <q-item-section>
+                <q-item-label>{{ e.name }}</q-item-label>
+                <q-item-label v-if="!e.isActive" caption>Inactive</q-item-label>
+              </q-item-section>
+              <q-item-section v-if="canWrite" side>
+                <div class="row no-wrap">
+                  <q-btn flat round dense size="sm" icon="o_arrow_upward" :disable="i === 0 || sort.saving" @click="moveSort(i, -1)" />
+                  <q-btn flat round dense size="sm" icon="o_arrow_downward" :disable="i === sort.items.length - 1 || sort.saving" @click="moveSort(i, 1)" />
+                </div>
+              </q-item-section>
+            </q-item>
+            <q-item v-if="!sort.loading && !sort.items.length">
+              <q-item-section class="text-grey-6">No {{ componentName }} entries are linked to this page yet. Link them from the entry's Page Assn. tab.</q-item-section>
+            </q-item>
+          </q-list>
+        </q-card-section>
+      </q-card>
+    </q-dialog>
   </q-page>
 </template>
 
 <script setup>
 /* Layout → Widget create/manage (PHP widgets add/edit + widget-page heading/summary), auto-save. */
-import { ref, computed, onMounted } from 'vue'
+import { ref, reactive, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
-import { widgetApi, componentApi, widgetTemplateOptions, widgetOrderOptions, widgetLocationOptions, loadCmsPages } from 'modules/layout/api'
+import { widgetApi, componentApi, componentEntryApi, widgetTemplateOptions, widgetOrderOptions, widgetLocationOptions, loadCmsPages, pageItems } from 'modules/layout/api'
 import PageSelect from 'modules/layout/components/PageSelect.vue'
+import { moveInArray } from 'modules/cms-dynamic/reorder'
+import { getApiErrorMessage } from 'services/api'
+import { useNotify } from 'composables/useNotify'
 import { usePermissions } from 'composables/usePermissions'
 import { useDetailForm } from 'composables/useDetailForm'
 import { required, maxLength, minValue } from 'validators'
@@ -164,6 +207,39 @@ const { form, v$, entity, loading, creating, isCreate, saveStatus, create } = us
   },
   rules: { name: { required, maxLength: maxLength(200) }, limit: { minValue: minValue(1) } }
 })
+
+// ---- Sort items: the widget component's entries on one page (CMSComponentEntryPages.DisplayOrder) ----
+const notify = useNotify()
+const componentName = computed(() => components.value.find((c) => c.id === form.componentId)?.name || 'Component')
+const sort = reactive({ open: false, pageId: null, items: [], loading: false, saving: false })
+
+async function openSort (pageId) {
+  Object.assign(sort, { open: true, pageId, items: [], loading: true })
+  try {
+    const { items } = pageItems(await componentEntryApi.list(form.componentId, { pageId, page: 1, pageSize: 0 }))
+    sort.items = items
+  } catch (err) {
+    notify.error(getApiErrorMessage(err))
+  } finally {
+    sort.loading = false
+  }
+}
+
+async function moveSort (index, direction) {
+  const next = moveInArray(sort.items, index, direction)
+  if (next === sort.items) return
+  const before = sort.items
+  sort.items = next
+  sort.saving = true
+  try {
+    await componentEntryApi.reorder(form.componentId, next.map((e) => e.id), sort.pageId)
+  } catch (err) {
+    sort.items = before
+    notify.error(getApiErrorMessage(err))
+  } finally {
+    sort.saving = false
+  }
+}
 
 onMounted(async () => {
   const [c, p] = await Promise.all([componentApi.list(), loadCmsPages().catch(() => [])])

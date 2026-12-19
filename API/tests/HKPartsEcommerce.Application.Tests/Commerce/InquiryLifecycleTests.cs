@@ -3,6 +3,7 @@ using HKPartsEcommerce.Application.Common.Interfaces;
 using HKPartsEcommerce.Application.Common.Models;
 using HKPartsEcommerce.Application.Features.Inquiries;
 using HKPartsEcommerce.Application.Features.Orders;
+using HKPartsEcommerce.Application.Features.Stores;
 using HKPartsEcommerce.Application.Tests.Common;
 using HKPartsEcommerce.Domain.Entities;
 using HKPartsEcommerce.Domain.Enums;
@@ -283,14 +284,33 @@ public class InquiryLifecycleTests : CatalogTestBase
     }
 
     [Fact]
-    public async Task Unassigned_inquiry_cannot_be_converted()
+    public async Task Unassigned_inquiry_cannot_be_converted_in_multi_store_mode()
     {
         // Nothing would fulfil it, and the existing order screens all assume a store.
         var id = SeedInquiry(storeId: null, status: InquiryStatus.Accepted);
+        var settings = new InMemorySettingsService();
+        settings.Values[StoreMode.MultiStoreEnabledKey] = "true";
 
         using var db = NewContext();
         await Assert.ThrowsAsync<ConflictException>(() => new ConvertInquiryToOrderCommandHandler(
-                db, new StubCommerceMode(CommerceMode.Standard), new FakeCurrentUser(), new FixedClock(Now))
+                db, new StubCommerceMode(CommerceMode.Standard), new FakeCurrentUser(), new FixedClock(Now), settings)
             .Handle(new ConvertInquiryToOrderCommand(id, null, null), CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task Unassigned_inquiry_goes_to_the_store_in_single_store_mode()
+    {
+        var storeId = SeedStore();
+        var id = SeedInquiry(storeId: null, status: InquiryStatus.Accepted);
+
+        using (var db = NewContext())
+            await new ConvertInquiryToOrderCommandHandler(
+                    db, new StubCommerceMode(CommerceMode.Standard), new FakeCurrentUser(), new FixedClock(Now), new InMemorySettingsService())
+                .Handle(new ConvertInquiryToOrderCommand(id, null, null), CancellationToken.None);
+
+        using var check = NewContext();
+        var order = check.Orders.Single(o => o.Id == id);
+        Assert.False(order.IsInquiry);
+        Assert.NotNull(order.AssignedStoreId);
     }
 }

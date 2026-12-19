@@ -44,7 +44,7 @@ public class DuplicateCmsComponentEntryCommandHandler : IRequestHandler<Duplicat
         };
         foreach (var p in s.Products) copy.Products.Add(new CMSComponentEntryProduct { ProductId = p.ProductId, DisplayOrder = p.DisplayOrder });
         foreach (var c in s.ProductCategories) copy.ProductCategories.Add(new CMSComponentEntryCategory { CategoryId = c.CategoryId });
-        foreach (var c in s.ComponentCategories) copy.ComponentCategories.Add(new CMSComponentEntryComponentCategory { CategoryId = c.CategoryId });
+        foreach (var c in s.ComponentCategories) copy.ComponentCategories.Add(new CMSComponentEntryComponentCategory { CategoryId = c.CategoryId, SortInEntry = c.SortInEntry, SortInCategory = c.SortInCategory });
         foreach (var x in s.Relations) copy.Relations.Add(new CMSComponentEntryRelation { RelatedEntryId = x.RelatedEntryId, DisplayOrder = x.DisplayOrder });
         foreach (var p in s.Pages) copy.Pages.Add(new CMSComponentEntryPage { PageId = p.PageId, DisplayOrder = p.DisplayOrder });
 

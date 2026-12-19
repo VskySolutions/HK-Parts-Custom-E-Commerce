@@ -2,6 +2,7 @@ using FluentValidation;
 using MediatR;
 using HKPartsEcommerce.Application.Common.Interfaces;
 using HKPartsEcommerce.Application.Common.Models;
+using HKPartsEcommerce.Application.Common.Validation;
 using HKPartsEcommerce.Application.Features.Orders;
 using HKPartsEcommerce.Domain.Enums;
 
@@ -31,6 +32,13 @@ public class PlaceCheckoutCommandValidator : AbstractValidator<PlaceCheckoutComm
             .Must(e => GuestEmail.IsValid(e)).WithMessage("Enter a valid email address.")
             .When(x => x.Request.ShipTo is not null)
             .OverridePropertyName("Email");
+
+        // Order-confirmation spam: no links / markup in anything that is echoed into the order emails.
+        RuleFor(x => x.Request.ShipTo).SetValidator(new CheckoutAddressNoLinksValidator())
+            .When(x => x.Request.ShipTo is not null);
+        RuleFor(x => x.Request.BillTo!).SetValidator(new CheckoutAddressNoLinksValidator())
+            .When(x => x.Request.BillTo is not null);
+        RuleFor(x => x.Request.PoNumber).NoLinks().WithName("PO number");
     }
 }
 

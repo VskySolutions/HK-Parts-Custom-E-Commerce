@@ -62,6 +62,7 @@
           <!-- ============ GENERAL ============ -->
           <q-tab-panel name="general" class="q-gutter-y-sm">
             <AppTextField v-model="form.name" label="Name" required :v="v$.name" placeholder="e.g. Downtown Store" :disable="!canWrite" />
+            <AppTextField v-model="form.displayName" label="Display name" maxlength="200" :placeholder="form.name" hint="The name customers see (email token {{storeName}} for the primary store). Blank = Name." :disable="!canWrite" />
             <AppTextField v-model="form.orderCapacityLimit" label="Order capacity limit" type="number" placeholder="Max concurrent orders (blank = unlimited)" :disable="!canWrite" />
             <div class="row q-col-gutter-sm">
               <div class="col-12 col-sm-6"><AppTextField v-model="form.contactEmail" label="Contact email" type="email" required :v="v$.contactEmail" :disable="!canWrite" /></div>
@@ -121,15 +122,14 @@
             </div>
 
             <q-separator class="q-my-sm" />
-            <AppFieldLabel label="Operating hours" />
-            <div v-for="row in hours" :key="row.day" class="row items-center q-col-gutter-sm q-mb-xs">
-              <div class="col-4 col-md-2 text-body2">{{ row.day }}</div>
-              <div class="col-auto"><q-toggle v-model="row.closed" label="Closed" dense :disable="!canWrite" @update:model-value="syncHours" /></div>
-              <template v-if="!row.closed">
-                <div class="col"><q-input v-model="row.open" dense outlined type="time" :disable="!canWrite" @update:model-value="syncHours" /></div>
-                <div class="col"><q-input v-model="row.close" dense outlined type="time" :disable="!canWrite" @update:model-value="syncHours" /></div>
-              </template>
-            </div>
+            <AppTextField
+              v-model="form.hours"
+              label="Hours"
+              maxlength="500"
+              placeholder="e.g. Monday - Friday, 9am - 5pm EST"
+              hint="Shown at pickup checkout; email token {{storeHours}} for the primary store."
+              :disable="!canWrite"
+            />
           </q-tab-panel>
 
           <!-- ============ DELIVERY ZONES ============ -->
@@ -161,20 +161,19 @@
 <script setup>
 /*
  * Store create + manage page (full-page auto-save pattern via useDetailForm). Tabs: General / Location /
- * Contact & hours / Delivery zones. Operating hours are edited via a per-day grid that serializes into
- * form.operatingHoursJson so changes auto-save like any field. Delivery zones reuse the existing dialog.
+ * Hours / Delivery zones. Hours are free text (Store Information parity); the legacy per-day operatingHoursJson
+ * is sent back as stored. Delivery zones reuse the existing dialog.
  */
 import { ref, computed } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { usePermissions, Permissions } from 'composables/usePermissions'
 import { useDetailForm } from 'composables/useDetailForm'
 import { required, requiredIf, maxLength, email } from 'validators'
-import { storeApi, storeStatus, WEEK_DAYS } from 'modules/stores/api'
+import { storeApi, storeStatus } from 'modules/stores/api'
 import { timeZoneOptions } from 'src/utils/datetime'
 import AppDetailHeader from 'components/common/AppDetailHeader.vue'
 import AppTextField from 'components/common/AppTextField.vue'
 import AppSelect from 'components/common/AppSelect.vue'
-import AppFieldLabel from 'components/common/AppFieldLabel.vue'
 import DeliveryZonesDialog from 'modules/stores/components/DeliveryZonesDialog.vue'
 import AppAddressForm from 'components/common/AppAddressForm.vue'
 
@@ -197,23 +196,6 @@ const canWrite = computed(() => has(Permissions.StoresWrite))
 const tab = ref('general')
 const zonesOpen = ref(false)
 
-// Per-day operating-hours grid, synced into form.operatingHoursJson (a core field) so edits auto-save.
-const hours = ref(WEEK_DAYS.map((day) => ({ day, closed: false, open: '09:00', close: '17:00' })))
-function parseHours (json) {
-  let parsed = {}
-  try { parsed = json ? JSON.parse(json) : {} } catch (e) { parsed = {} }
-  return WEEK_DAYS.map((day) => {
-    const d = parsed[day] || {}
-    return { day, closed: d.closed === true, open: d.open || '09:00', close: d.close || '17:00' }
-  })
-}
-function serializeHours () {
-  const out = {}
-  for (const r of hours.value) out[r.day] = r.closed ? { closed: true } : { open: r.open, close: r.close }
-  return JSON.stringify(out)
-}
-function syncHours () { form.operatingHoursJson = serializeHours() }
-
 function numberOrNull (v) {
   if (v === '' || v === null || v === undefined) return null
   const n = Number(v)
@@ -223,6 +205,8 @@ function numberOrNull (v) {
 function buildPayload (f) {
   return {
     name: (f.name || '').trim(),
+    displayName: (f.displayName || '').trim() || null,
+    hours: (f.hours || '').trim() || null,
     addressLine1: f.addressLine1 || null,
     addressLine2: f.addressLine2 || null,
     landmark: f.landmark || null,
@@ -238,7 +222,7 @@ function buildPayload (f) {
     timeZone: f.timeZone || 'UTC',
     currencyDisplay: f.currencyDisplay || null,
     orderCapacityLimit: numberOrNull(f.orderCapacityLimit),
-    operatingHoursJson: f.operatingHoursJson || serializeHours(),
+    operatingHoursJson: f.operatingHoursJson || null, // legacy per-day hours, kept as stored
     isEnabled: f.isEnabled,
     maintenanceMode: f.maintenanceMode,
     guestOrderingEnabled: f.guestOrderingEnabled,
@@ -257,7 +241,7 @@ const {
   api: storeApi,
   buildPayload,
   empty: {
-    name: '', addressLine1: '', addressLine2: '', landmark: '', city: '', stateProvince: '', postalCode: '', countryCode: '',
+    name: '', displayName: '', hours: '', addressLine1: '', addressLine2: '', landmark: '', city: '', stateProvince: '', postalCode: '', countryCode: '',
     latitude: null, longitude: null, contactEmail: '', contactPhone: '', notificationEmail: '', timeZone: 'UTC', currencyDisplay: '',
     orderCapacityLimit: null, operatingHoursJson: '', isEnabled: true, maintenanceMode: false, guestOrderingEnabled: true, cashOnDeliveryEnabled: true,
     bankTransferEnabled: true, pickupEnabled: false
@@ -273,9 +257,7 @@ const {
     postalCode: { required: requiredIf(() => !isNew.value) },
     latitude: { required: requiredIf(() => !isNew.value) },
     longitude: { required: requiredIf(() => !isNew.value) }
-  },
-  afterLoad: (e) => { hours.value = parseHours(e.operatingHoursJson) },
-  resetExtra: () => { hours.value = parseHours(null) }
+  }
 })
 
 const statusInfo = computed(() => entity.value ? storeStatus({ isEnabled: form.isEnabled, maintenanceMode: form.maintenanceMode }) : { label: '', color: 'grey' })

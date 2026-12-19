@@ -30,7 +30,9 @@ public record CreateStoreCommand(
     bool CashOnDeliveryEnabled = true,
     bool BankTransferEnabled = true,
     bool PickupEnabled = false,
-    string? Landmark = null) : IRequest<StoreDto>;
+    string? Landmark = null,
+    string? DisplayName = null,
+    string? Hours = null) : IRequest<StoreDto>;
 
 public class CreateStoreCommandValidator : AbstractValidator<CreateStoreCommand>
 {
@@ -40,6 +42,8 @@ public class CreateStoreCommandValidator : AbstractValidator<CreateStoreCommand>
         RuleFor(x => x.ContactEmail).NotEmpty().EmailAddress().MaximumLength(256);
         RuleFor(x => x.NotificationEmail).NotEmpty().MaximumLength(512);
         RuleFor(x => x.Landmark).MaximumLength(200);
+        RuleFor(x => x.DisplayName).MaximumLength(200);
+        RuleFor(x => x.Hours).MaximumLength(500);
         RuleFor(x => x.TimeZone).NotEmpty().MaximumLength(64);
         RuleFor(x => x.CountryCode).MaximumLength(2);
         RuleFor(x => x.CurrencyDisplay).MaximumLength(3);
@@ -59,6 +63,8 @@ public class CreateStoreCommandHandler : IRequestHandler<CreateStoreCommand, Sto
         var entity = new Store
         {
             Name = request.Name,
+            DisplayName = Clean(request.DisplayName),
+            Hours = Clean(request.Hours),
             Address = StoreAddress.FromCreate(request),
             ContactEmail = request.ContactEmail,
             ContactPhone = request.ContactPhone,
@@ -80,4 +86,6 @@ public class CreateStoreCommandHandler : IRequestHandler<CreateStoreCommand, Sto
         await _db.SaveChangesAsync(cancellationToken);
         return StoreDto.From(entity);
     }
+
+    private static string? Clean(string? v) => string.IsNullOrWhiteSpace(v) ? null : v.Trim();
 }

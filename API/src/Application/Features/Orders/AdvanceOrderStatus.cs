@@ -92,7 +92,12 @@ public class AdvanceOrderStatusCommandHandler : IRequestHandler<AdvanceOrderStat
         order.Status = target;
 
         if (target == OrderStatus.Shipped)
+        {
             order.ShippedOnUtc = now;
+            // "Mark as Shipped" ships whatever is still unshipped as one shipment, so the order's Shipments list and
+            // line quantities agree with its status (and "Create shipment" has nothing left to offer).
+            await Shipments.ShipmentRecorder.ShipRemainingAsync(_db, order, request.Carrier!, request.TrackingNumber, null, now, cancellationToken);
+        }
         else if (target == OrderStatus.Delivered)
             order.DeliveredOnUtc = now;
 
@@ -190,7 +195,7 @@ public class AdvanceOrderStatusCommandHandler : IRequestHandler<AdvanceOrderStat
     }
 
     /// <summary>Template key + variables for the customer notification of a lifecycle transition.</summary>
-    private static (string Key, Dictionary<string, string> Vars)? BuildStatusNotification(Order order, OrderStatus target)
+    internal static (string Key, Dictionary<string, string> Vars)? BuildStatusNotification(Order order, OrderStatus target)
     {
         var name = string.IsNullOrWhiteSpace(order.ContactName) ? "there" : order.ContactName!;
         Dictionary<string, string> Base() => new()

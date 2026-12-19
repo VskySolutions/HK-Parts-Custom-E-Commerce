@@ -1,4 +1,6 @@
+using Microsoft.EntityFrameworkCore;
 using HKPartsEcommerce.Application.Common.Models;
+using HKPartsEcommerce.Application.Features.Stores;
 using HKPartsEcommerce.Application.Tests.Common;
 using HKPartsEcommerce.Domain.Entities;
 using HKPartsEcommerce.Infrastructure.Checkout;
@@ -26,11 +28,13 @@ public class OrderRoutingRegionTests : CatalogTestBase
         return (productId, store.Id);
     }
 
-    private async Task<RoutingResult> Route(Guid productId, string? region, int qty = 2)
+    private async Task<RoutingResult> Route(Guid productId, string? region, int qty = 2, bool multiStore = true)
     {
         await using var db = NewContext();
+        var settings = new InMemorySettingsService();
+        settings.Values[StoreMode.MultiStoreEnabledKey] = multiStore ? "true" : "false";
         var engine = new OrderRoutingEngine(db, new InventoryService(db, new FakeAdminAlertService(), new FakeNoopPublisher()),
-            new FakeAdminAlertService(), new FakeNoopPublisher());
+            new FakeAdminAlertService(), new FakeNoopPublisher(), settings);
         return await engine.RouteAsync(new RoutingRequest(null, null, "US", region, "90001",
             new List<RoutingLineItem> { new(productId, null, qty) }), default);
     }
@@ -63,5 +67,35 @@ public class OrderRoutingRegionTests : CatalogTestBase
         var result = await Route(productId, "CA", qty: 2);
         Assert.False(result.IsRouted);
         Assert.Contains("aren't in stock", CheckoutOrchestrator.UnroutableReason(result));
+    }
+
+    // Single-store mode (the default, PHP parity): zones, maintenance and capacity are hidden multi-store settings,
+    // so the primary store takes every order and checkout never ends up with an Unrouted order.
+    [Fact]
+    public async Task Single_store_mode_routes_an_address_outside_the_zones_to_the_primary_store()
+    {
+        var (productId, storeId) = Seed("California", stock: 5);
+        await using (var db = NewContext())
+            await db.Stores.Where(s => s.Id != storeId).ExecuteUpdateAsync(s => s.SetProperty(x => x.IsEnabled, false));
+        var result = await Route(productId, "TX", multiStore: false);
+        Assert.True(result.IsRouted);
+        Assert.Equal(storeId, result.AssignedStoreId);
+    }
+
+    [Fact]
+    public async Task Single_store_mode_ignores_maintenance_and_capacity()
+    {
+        var (productId, storeId) = Seed("CA", stock: 5);
+        await using (var db = NewContext())
+        {
+            await db.Stores.Where(s => s.Id != storeId).ExecuteUpdateAsync(s => s.SetProperty(x => x.IsEnabled, false));
+            await db.Stores.Where(s => s.Id == storeId).ExecuteUpdateAsync(s => s
+                .SetProperty(x => x.MaintenanceMode, true).SetProperty(x => x.OrderCapacityLimit, 1));
+            db.Orders.Add(new Order { OrderNumber = "ORD-LOAD", AssignedStoreId = storeId, Status = HKPartsEcommerce.Domain.Enums.OrderStatus.Routed });
+            await db.SaveChangesAsync();
+        }
+        var result = await Route(productId, "NY", multiStore: false);
+        Assert.True(result.IsRouted);
+        Assert.Equal(storeId, result.AssignedStoreId);
     }
 }

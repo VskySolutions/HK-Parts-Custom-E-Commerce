@@ -23,9 +23,12 @@
 import { ref, onMounted } from 'vue'
 import { storeApi } from 'modules/stores/api'
 import { ebayStoreId, setEbayStore } from 'modules/ebay/api'
+import { useStoreMode } from 'composables/useStoreMode'
 
 const emit = defineEmits(['change'])
 const stores = ref([])
+// Single-store mode: only the primary store, so the picker hides and eBay uses that store.
+const { visibleStores, ready: storeModeReady } = useStoreMode()
 
 function onChange (id) {
   setEbayStore(id)
@@ -35,8 +38,9 @@ function onChange (id) {
 onMounted(async () => {
   try {
     const result = await storeApi.list({ page: 1, pageSize: 100 })
-    stores.value = Array.isArray(result) ? result : result?.items || []
-    if (ebayStoreId.value && !stores.value.some((s) => s.id === ebayStoreId.value)) setEbayStore(null)
+    await storeModeReady()
+    stores.value = visibleStores(Array.isArray(result) ? result : result?.items || [])
+    if (ebayStoreId.value && !stores.value.some((s) => s.id === ebayStoreId.value)) onChange(null)
   } catch (e) {
     stores.value = []
   }

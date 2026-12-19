@@ -47,7 +47,10 @@ export const componentCategoryApi = {
   list (componentId) { return api.get(`${COMPONENTS}/${componentId}/categories`).then(unwrap) },
   create (componentId, payload) { return api.post(`${COMPONENTS}/${componentId}/categories`, payload).then(unwrap) },
   update (componentId, id, payload) { return api.put(`${COMPONENTS}/${componentId}/categories/${id}`, payload).then(unwrap) },
-  remove (componentId, id) { return api.delete(`${COMPONENTS}/${componentId}/categories/${id}`).then(unwrap) }
+  remove (componentId, id) { return api.delete(`${COMPONENTS}/${componentId}/categories/${id}`).then(unwrap) },
+  // PHP category "Relations" (Associations → Category relations): { pageIds, categoryIds, components: [{ componentId, entryIds }] }
+  relations (componentId, id) { return api.get(`${COMPONENTS}/${componentId}/categories/${id}/relations`).then(unwrap) },
+  saveRelations (componentId, id, payload) { return api.put(`${COMPONENTS}/${componentId}/categories/${id}/relations`, payload).then(unwrap) }
 }
 
 export const componentEntryApi = {
@@ -61,6 +64,10 @@ export const componentEntryApi = {
   remove (componentId, id) { return api.delete(`${COMPONENTS}/${componentId}/entries/${id}`).then(unwrap) },
   reorder (componentId, orderedIds, pageId = null) {
     return api.put(`${COMPONENTS}/${componentId}/entries/reorder`, { orderedIds, pageId }).then(unwrap)
+  },
+  // Category Sort = "Sort entries by category": the entries' order inside one category.
+  reorderInCategory (componentId, orderedIds, categoryId) {
+    return api.put(`${COMPONENTS}/${componentId}/entries/reorder`, { orderedIds, categoryId }).then(unwrap)
   },
   // PHP listing "Select Action…": action = 'delete' | 'active' | 'inactive'
   bulk (componentId, ids, action) { return api.post(`${COMPONENTS}/${componentId}/entries/bulk`, { ids, action }).then(unwrap) },

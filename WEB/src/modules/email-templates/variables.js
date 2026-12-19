@@ -13,8 +13,15 @@ export const VARIABLE_CATALOG = {
   // Branding / layout chrome (shared HTML wrapper)
   brandName: { description: 'Your store / brand name.', sample: 'HK Parts' },
   primaryColor: { description: 'Brand primary colour (hex) used in the email header.', sample: '#4f46e5' },
-  footerAddress: { description: 'Business mailing address shown in the footer.', sample: '123 Market Street, San Francisco, CA 94103' },
+  footerAddress: { description: 'Store address from Store Information, shown in the footer.', sample: '123 Market Street, San Francisco, CA 94103' },
   unsubscribeBlock: { description: 'Unsubscribe link block (added automatically to marketing emails).', sample: '' },
+
+  // Store Information (Settings → Store Information; the PHP [store_name], [store_hours], [customer_service_number], [support_email])
+  storeName: { description: 'Store display name (an order or stock email uses its own store).', sample: 'Main Warehouse' },
+  storeHours: { description: 'Store hours from Store Information.', sample: 'Monday - Friday, 9am - 5pm EST' },
+  customerServiceNumber: { description: 'Customer service phone number from Store Information.', sample: '(555) 010-0100' },
+  supportEmail: { description: 'Support email address from Store Information.', sample: 'support@example.com' },
+  storeContactBlock: { description: 'Footer line: customer service phone, hours and support email (empty when none are set).', sample: 'Customer service: (555) 010-0100 (Monday - Friday, 9am - 5pm EST) · support@example.com' },
 
   // Customer
   customerName: { description: "Recipient's full name.", sample: 'Jane Doe' },

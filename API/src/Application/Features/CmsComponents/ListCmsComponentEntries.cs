@@ -18,7 +18,9 @@ public record ListCmsComponentEntriesQuery(
     bool? IsActive = null,
     bool? IsFeatured = null,
     Guid? PageId = null,
-    Guid? ParentEntryId = null) : IRequest<PaginatedList<CmsComponentEntryDto>>;
+    Guid? ParentEntryId = null,
+    // With CategoryId: list in that category's own entry order (Category Sort → Sort entries).
+    bool CategoryOrder = false) : IRequest<PaginatedList<CmsComponentEntryDto>>;
 
 public class ListCmsComponentEntriesQueryHandler : IRequestHandler<ListCmsComponentEntriesQuery, PaginatedList<CmsComponentEntryDto>>
 {
@@ -40,7 +42,13 @@ public class ListCmsComponentEntriesQueryHandler : IRequestHandler<ListCmsCompon
         // Sub-component entries are listed per parent entry (PHP listing_entry/{alias}/{parent}).
         if (request.ParentEntryId.HasValue) q = q.Where(e => e.ParentEntryId == request.ParentEntryId);
 
-        var ordered = q.OrderBy(e => e.DisplayOrder).ThenBy(e => e.Name);
+        // Filtered to a page: that page's own order (Widgets → Sort items; what the storefront shows), else the list order.
+        // Filtered to a category (Manage Components → Category Sort, "Sort entries" per category): that category's order.
+        var ordered = request.PageId is { } pid
+            ? q.OrderBy(e => e.Pages.Where(p => p.PageId == pid).Select(p => p.DisplayOrder).FirstOrDefault()).ThenBy(e => e.Name)
+            : request.CategoryId is { } cid && request.CategoryOrder
+                ? q.OrderBy(e => e.ComponentCategories.Where(c => c.CategoryId == cid).Select(c => c.SortInCategory).FirstOrDefault()).ThenBy(e => e.DisplayOrder)
+                : q.OrderBy(e => e.DisplayOrder).ThenBy(e => e.Name);
         var page = await PaginatedList<CMSComponentEntry>.CreateAsync(ordered, request.Page, request.PageSize, ct);
         var items = page.Items.Select(CmsComponentEntryDto.From).ToList();
         await CommentCounts.FillAsync(_db, items, ct);

@@ -2,8 +2,10 @@ using FluentValidation;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using HKPartsEcommerce.Application.Common.Exceptions;
+using HKPartsEcommerce.Application.Common.Extensions;
 using HKPartsEcommerce.Application.Common.Interfaces;
 using HKPartsEcommerce.Application.Features.Orders;
+using HKPartsEcommerce.Application.Features.Stores;
 using HKPartsEcommerce.Domain.Entities;
 using HKPartsEcommerce.Domain.Enums;
 
@@ -39,14 +41,17 @@ public class ConvertInquiryToOrderCommandHandler : IRequestHandler<ConvertInquir
     private readonly ICommerceModeService _commerce;
     private readonly ICurrentUserService _current;
     private readonly IDateTimeProvider _clock;
+    private readonly ISettingsService? _settings;
 
     public ConvertInquiryToOrderCommandHandler(
-        IApplicationDbContext db, ICommerceModeService commerce, ICurrentUserService current, IDateTimeProvider clock)
+        IApplicationDbContext db, ICommerceModeService commerce, ICurrentUserService current, IDateTimeProvider clock,
+        ISettingsService? settings = null)
     {
         _db = db;
         _commerce = commerce;
         _current = current;
         _clock = clock;
+        _settings = settings;
     }
 
     public async Task<OrderDto> Handle(ConvertInquiryToOrderCommand request, CancellationToken cancellationToken)
@@ -65,6 +70,10 @@ public class ConvertInquiryToOrderCommandHandler : IRequestHandler<ConvertInquir
             .AsSplitQuery()
             .FirstOrDefaultAsync(o => o.Id == request.Id && o.IsInquiry, cancellationToken)
             ?? throw new NotFoundException(nameof(Order), request.Id);
+
+        // Single-store mode: an inquiry without a store (e.g. imported or sent before a store existed) goes to the one store.
+        if (inquiry.AssignedStoreId is null && !await StoreMode.IsMultiStoreAsync(_settings, cancellationToken))
+            inquiry.AssignedStoreId = (await StoreScope.PrimaryAsync(_db, cancellationToken))?.Id;
 
         if (inquiry.AssignedStoreId is null)
             throw new ConflictException(

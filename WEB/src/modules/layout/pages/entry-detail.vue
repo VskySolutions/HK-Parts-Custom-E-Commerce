@@ -232,6 +232,23 @@
               <q-option-group v-else v-model="form.categoryIds" :options="filteredCategoryOptions" type="checkbox" :disable="!canWrite" />
             </template>
             <div v-if="help('category')" class="text-caption text-grey-6 q-mt-sm">{{ help('category') }}</div>
+            <!-- Manage Components → Associations → Category Sort = "Sort categories by entry" (PHP "Sort Selected") -->
+            <template v-if="component.sortByCategory === 2 && form.categoryIds.length > 1">
+              <div class="text-subtitle2 q-mt-md q-mb-xs">Selected order</div>
+              <div class="text-caption text-grey-6 q-mb-sm">The first category is this {{ singular }}'s main category.</div>
+              <q-list bordered separator dense class="rounded-borders" style="max-width: 480px">
+                <q-item v-for="(cid, i) in form.categoryIds" :key="cid">
+                  <q-item-section avatar class="text-grey-6">{{ i + 1 }}</q-item-section>
+                  <q-item-section>{{ categoryName(cid) }}</q-item-section>
+                  <q-item-section v-if="canWrite" side>
+                    <div class="row no-wrap">
+                      <q-btn flat round dense size="sm" icon="o_arrow_upward" :disable="i === 0" @click="form.categoryIds = moveInArray(form.categoryIds, i, -1)" />
+                      <q-btn flat round dense size="sm" icon="o_arrow_downward" :disable="i === form.categoryIds.length - 1" @click="form.categoryIds = moveInArray(form.categoryIds, i, 1)" />
+                    </div>
+                  </q-item-section>
+                </q-item>
+              </q-list>
+            </template>
           </q-tab-panel>
 
           <!-- ============ CATALOG ASSN. (PHP Product Category Association + Related Products) ============ -->
@@ -386,6 +403,7 @@ function lbl (key) { return fieldMap.value[key]?.label || key }
 function help (key) { return fieldMap.value[key]?.help || '' }
 const singular = computed(() => (component.value?.nameLabel || 'entry').toLowerCase())
 const categoryOptions = computed(() => categories.value.map((c) => ({ label: c.name, value: c.id })))
+function categoryName (id) { return categories.value.find((c) => c.id === id)?.name || 'Category' }
 const categorySearch = ref('')
 const filteredCategoryOptions = computed(() => {
   const needle = (categorySearch.value || '').trim().toLowerCase()

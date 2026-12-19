@@ -1,4 +1,5 @@
 using FluentValidation;
+using HKPartsEcommerce.Application.Common.Validation;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using HKPartsEcommerce.Application.Common.Exceptions;
@@ -31,17 +32,17 @@ public class UpdateAddressCommandValidator : AbstractValidator<UpdateAddressComm
     {
         RuleFor(x => x.Id).NotEmpty();
         RuleFor(x => x.AddressType).IsInEnum();
-        RuleFor(x => x.FirstName).NotEmpty().MaximumLength(200);
-        RuleFor(x => x.LastName).NotEmpty().MaximumLength(200);
-        RuleFor(x => x.Company).MaximumLength(200);
-        RuleFor(x => x.AddressLine1).NotEmpty().MaximumLength(255);
-        RuleFor(x => x.AddressLine2).MaximumLength(255);
-        RuleFor(x => x.Landmark).MaximumLength(200);
-        RuleFor(x => x.City).NotEmpty().MaximumLength(120);
-        RuleFor(x => x.StateProvince).NotEmpty().MaximumLength(120);
-        RuleFor(x => x.PostalCode).NotEmpty().MaximumLength(20);
+        RuleFor(x => x.FirstName).NotEmpty().MaximumLength(200).NoLinks();
+        RuleFor(x => x.LastName).NotEmpty().MaximumLength(200).NoLinks();
+        RuleFor(x => x.Company).MaximumLength(200).NoLinks();
+        RuleFor(x => x.AddressLine1).NotEmpty().MaximumLength(255).NoLinks();
+        RuleFor(x => x.AddressLine2).MaximumLength(255).NoLinks();
+        RuleFor(x => x.Landmark).MaximumLength(200).NoLinks();
+        RuleFor(x => x.City).NotEmpty().MaximumLength(120).NoLinks();
+        RuleFor(x => x.StateProvince).NotEmpty().MaximumLength(120).NoLinks();
+        RuleFor(x => x.PostalCode).NotEmpty().MaximumLength(20).NoLinks();
         RuleFor(x => x.CountryCode).NotEmpty().Length(2);
-        RuleFor(x => x.PhoneNumber).NotEmpty().MaximumLength(50);
+        RuleFor(x => x.PhoneNumber).NotEmpty().MaximumLength(50).NoLinks();
     }
 }
 

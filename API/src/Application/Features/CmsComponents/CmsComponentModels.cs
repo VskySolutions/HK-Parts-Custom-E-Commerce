@@ -331,7 +331,7 @@ public class CmsComponentEntryDto
         CategoryId = e.CategoryId,
         CategoryName = e.Category?.Name,
         Categories = e.ComponentCategories.Where(c => c.Category != null)
-            .OrderBy(c => c.Category!.DisplayOrder).ThenBy(c => c.Category!.Name)
+            .OrderBy(c => c.SortInEntry).ThenBy(c => c.Category!.DisplayOrder).ThenBy(c => c.Category!.Name)
             .Select(c => new CmsLinkRefDto { Id = c.CategoryId, Name = c.Category!.Name, Slug = c.Category.Slug }).ToList(),
         Name = e.Name,
         Alias = e.Alias,
@@ -437,3 +437,13 @@ internal static class ComponentQuery
         };
 }
 
+
+/// <summary>PHP <c>sort_by_category</c> values (Manage Components → Associations → Category Sort).</summary>
+public static class CmsCategorySort
+{
+    public const int None = 0;
+    /// <summary>Each category orders its own entries (category list → Sort entries); category pages list them in that order.</summary>
+    public const int EntriesByCategory = 1;
+    /// <summary>Each entry orders its own categories (entry → Categories → selected order); the first is the main one.</summary>
+    public const int CategoriesByEntry = 2;
+}

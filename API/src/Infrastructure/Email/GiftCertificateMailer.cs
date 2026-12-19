@@ -5,6 +5,7 @@ using Microsoft.Extensions.Configuration;
 using HKPartsEcommerce.Application.Common.Interfaces;
 using HKPartsEcommerce.Application.Features.EmailTemplates;
 using HKPartsEcommerce.Application.Features.GiftCertificates;
+using HKPartsEcommerce.Application.Features.Stores;
 using HKPartsEcommerce.Domain.Enums;
 
 namespace HKPartsEcommerce.Infrastructure.Email;
@@ -66,7 +67,6 @@ public sealed class GiftCertificateMailer : IGiftCertificateMailer
         {
             ["brandName"] = branding?.BrandName ?? storeName,
             ["primaryColor"] = string.IsNullOrWhiteSpace(branding?.PrimaryColor) ? "#111827" : branding!.PrimaryColor!,
-            ["footerAddress"] = string.Empty,
             ["unsubscribeBlock"] = string.Empty,
             ["storeName"] = Html(storeName),
             ["senderName"] = Html(sender),
@@ -85,6 +85,9 @@ public sealed class GiftCertificateMailer : IGiftCertificateMailer
                 ? $"<p style=\"color:#6b7280\">This gift certificate expires on {expires:MMMM d, yyyy}.</p>"
                 : string.Empty,
         };
+        // Store Information tokens (footer address, hours, phone, support email); this email keeps its own storeName.
+        foreach (var kv in await StoreEmailTokens.BuildAsync(_db, ct))
+            values.TryAdd(kv.Key, kv.Value);
 
         var template = await _db.EmailTemplates.AsNoTracking()
             .FirstOrDefaultAsync(t => t.TemplateKey == GiftCertificateEmailTemplate.Key, ct);

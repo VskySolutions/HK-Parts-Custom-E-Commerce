@@ -244,6 +244,7 @@ public class AppDbContext : DbContext, IApplicationDbContext
     public DbSet<CMSComponentEntryCategory> CMSComponentEntryCategories => Set<CMSComponentEntryCategory>();
     public DbSet<CMSComponentEntryPage> CMSComponentEntryPages => Set<CMSComponentEntryPage>();
     public DbSet<CMSComponentEntryComponentCategory> CMSComponentEntryComponentCategories => Set<CMSComponentEntryComponentCategory>();
+    public DbSet<CMSComponentCategoryRelation> CMSComponentCategoryRelations => Set<CMSComponentCategoryRelation>();
     public DbSet<CMSComponentEntryRelation> CMSComponentEntryRelations => Set<CMSComponentEntryRelation>();
     public DbSet<CMSComponentComment> CMSComponentComments => Set<CMSComponentComment>();
     public DbSet<CMSWidget> CMSWidgets => Set<CMSWidget>();

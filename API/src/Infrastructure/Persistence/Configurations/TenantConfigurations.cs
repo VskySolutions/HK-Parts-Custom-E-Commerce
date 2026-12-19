@@ -56,6 +56,8 @@ public class StoreConfiguration : IEntityTypeConfiguration<Store>
         b.ToTable("Stores");
         b.HasKey(x => x.Id);
         b.Property(x => x.Name).HasMaxLength(200).IsRequired();
+        b.Property(x => x.DisplayName).HasMaxLength(200);
+        b.Property(x => x.Hours).HasMaxLength(500);
         b.Property(x => x.ContactEmail).HasMaxLength(255);
         b.Property(x => x.ContactPhone).HasMaxLength(50);
         b.Property(x => x.TimeZone).HasMaxLength(64).IsRequired();

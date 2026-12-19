@@ -164,7 +164,7 @@
           />
         </AppSection>
 
-        <AppSection title="Assignment">
+        <AppSection v-if="multiStore" title="Assignment">
           <div class="text-body2">
             <div class="text-caption text-grey-7">Store</div>
             <div>{{ inquiry.assignedStoreName || 'Not assigned' }}</div>
@@ -275,11 +275,13 @@ import { useRoute, useRouter } from 'vue-router'
 import { getApiErrorMessage } from 'services/api'
 import { useNotify } from 'composables/useNotify'
 import { usePermissions, Permissions } from 'composables/usePermissions'
+import { useStoreMode } from 'composables/useStoreMode'
 import { commerceApi } from 'modules/settings/api'
 import { formatMoney, formatDate } from 'modules/orders/api'
 import { inquiryApi, inquiryStatusOptions, inquiryStatusColor, humanStatus } from 'modules/inquiries/api'
 
 const route = useRoute()
+const { multiStore } = useStoreMode() // single store: the Assignment box adds nothing
 const router = useRouter()
 const notify = useNotify()
 const { has } = usePermissions()

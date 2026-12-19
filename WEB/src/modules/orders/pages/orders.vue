@@ -111,6 +111,7 @@ import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { getApiErrorMessage } from 'services/api'
 import { useNotify } from 'composables/useNotify'
+import { useStoreMode } from 'composables/useStoreMode'
 import { orderApi, orderStatusColor, formatMoney, formatDate } from 'modules/orders/api'
 import { customerGroupApi } from 'modules/customer-groups/api'
 
@@ -129,10 +130,13 @@ const columns = [
   { name: 'status', label: 'Status', field: 'status', align: 'left', sortable: true }
 ]
 
-const statusOptions = [
+const ROUTING_STATUSES = ['PendingRouting', 'Routed', 'Unrouted', 'Accepted', 'Rejected', 'Preparing']
+// Single-store mode: the store-routing statuses (Phase-2 multi-store flow) are not offered as filters.
+const { multiStore } = useStoreMode()
+const statusOptions = computed(() => [
   'Pending', 'Processing', 'Backorder', 'Shipped', 'Delivered', 'Cancelled', 'Refunded', 'ReadyForPickup',
-  'PendingRouting', 'Routed', 'Unrouted', 'Accepted', 'Rejected', 'Preparing'
-].map((s) => ({ label: s, value: s }))
+  ...(multiStore.value ? ROUTING_STATUSES : [])
+].map((s) => ({ label: s, value: s })))
 
 const rows = ref([])
 const loading = ref(false)

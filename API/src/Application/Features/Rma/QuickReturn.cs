@@ -4,6 +4,7 @@ using MediatR;
 using Microsoft.EntityFrameworkCore;
 using HKPartsEcommerce.Application.Common.Exceptions;
 using HKPartsEcommerce.Application.Common.Interfaces;
+using HKPartsEcommerce.Application.Features.Stores;
 using HKPartsEcommerce.Application.Common.Models;
 using HKPartsEcommerce.Domain.Entities;
 using HKPartsEcommerce.Domain.Enums;
@@ -263,7 +264,7 @@ public class ApplyQuickReturnCommandHandler : IRequestHandler<ApplyQuickReturnCo
 
         // ---- Update the order lines, restock, and the order totals ------------------------------------------------
         var settings = await ReturnSettingsStore.LoadAsync(_settings, ct);
-        var storeId = order.AssignedStoreId ?? settings.DefaultRestockStoreId;
+        var storeId = order.AssignedStoreId ?? settings.DefaultRestockStoreId ?? await StoreMode.SingleStoreIdAsync(_settings, _db, ct);
         var comment = new List<string>();
         foreach (var r in returned)
         {

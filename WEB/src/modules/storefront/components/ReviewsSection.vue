@@ -38,7 +38,7 @@
           label="Write a Review"
           :disable="!canReview"
           :loading="eligibilityLoading"
-          @click="showForm = !showForm"
+          @click="openForm"
         />
         <div v-if="showEligibilityNote" class="text-caption text-grey-6 q-mt-xs sf-reviews__note">
           <q-icon name="o_info" size="14px" class="q-mr-xs" />{{ eligibilityMessage }}
@@ -69,14 +69,16 @@
                 icon-selected="mdi-star"
               />
             </div>
+            <!-- PHP review form: Display Name, star rating, review -->
             <q-input
-              v-model="form.title"
+              v-model="form.displayName"
               dense
               outlined
-              label="Title"
+              label="Display name"
               maxlength="120"
-              :rules="[(v) => !!(v && v.trim()) || 'Title is required']"
+              :rules="[(v) => !!(v && v.trim()) || 'Display name is required']"
             />
+            <q-input v-model="form.title" dense outlined label="Title (optional)" maxlength="120" />
             <q-input
               v-model="form.body"
               dense
@@ -123,6 +125,11 @@
         <StarRating :value="r.rating || 0" :show-count="false" class="q-my-xs" />
         <div v-if="r.title" class="text-weight-medium">{{ r.title }}</div>
         <div class="text-body2 text-grey-8">{{ r.body }}</div>
+        <!-- Store response (admin Edit Review → Respond to Review) -->
+        <div v-if="r.reply" class="sf-reviews__reply q-mt-sm">
+          <div class="text-caption text-weight-medium">Response from the store</div>
+          <div class="text-body2 text-grey-8">{{ r.reply }}</div>
+        </div>
       </div>
     </div>
   </div>
@@ -132,8 +139,8 @@
 /*
  * Product reviews (WO-14). Shows the average-rating summary + star breakdown and
  * a list of APPROVED reviews. A signed-in customer sees a submit form (rating /
- * title / body); the server enforces the "must have purchased" rule and returns a
- * 403 whose message is surfaced. `summary.enabled === false` hides the section.
+ * display name / title / body), like PHP: any signed-in customer, one review per product;
+ * the server's refusal message is surfaced. `summary.enabled === false` hides the section.
  * Emits `summary` so the parent can reflect the rating in the page header.
  */
 import { ref, reactive, computed, watch, onMounted } from 'vue'
@@ -169,7 +176,12 @@ const summary = ref(null)
 const reviews = ref([])
 const eligibility = ref(null)
 const eligibilityLoading = ref(false)
-const form = reactive({ rating: 5, title: '', body: '' })
+const form = reactive({ rating: 5, displayName: '', title: '', body: '' })
+// The display name starts as the customer's own name (never their email address).
+function defaultDisplayName () {
+  const u = auth.user || {}
+  return (u.fullName || [u.firstName, u.lastName].filter(Boolean).join(' ') || '').trim()
+}
 
 const isAuthenticated = computed(() => auth.isAuthenticated)
 // Only an explicit `enabled === false` disables reviews; a missing flag (or missing
@@ -177,7 +189,7 @@ const isAuthenticated = computed(() => auth.isAuthenticated)
 const enabled = computed(() => !(summary.value && summary.value.enabled === false))
 const hidden = computed(() => !!(summary.value && summary.value.enabled === false))
 // The customer may write a review only when signed in, reviews are enabled, and the server eligibility
-// check (purchased + not already reviewed) passed. While the check is in flight the button stays disabled;
+// check (not already reviewed) passed. While the check is in flight the button stays disabled;
 // if the check couldn't run (request failed) we don't block — the submit endpoint still enforces the rule.
 const canReview = computed(() => {
   if (!isAuthenticated.value || !enabled.value) return false
@@ -186,7 +198,7 @@ const canReview = computed(() => {
   return !!eligibility.value.canReview
 })
 const eligibilityMessage = computed(() =>
-  (eligibility.value && eligibility.value.message) || 'You can only review products you have purchased.'
+  (eligibility.value && eligibility.value.message) || 'You have already reviewed this product.'
 )
 // Surface the "why you can't review" note only once ineligibility has actually been confirmed.
 const showEligibilityNote = computed(() =>
@@ -233,6 +245,11 @@ const distribution = computed(() => {
   }))
 })
 
+function openForm () {
+  if (!showForm.value && !form.displayName) form.displayName = defaultDisplayName()
+  showForm.value = !showForm.value
+}
+
 async function loadEligibility () {
   eligibility.value = null
   if (!isAuthenticated.value || !props.productId) return
@@ -241,7 +258,7 @@ async function loadEligibility () {
     eligibility.value = await reviewsApi.eligibility(props.productId)
   } catch (e) {
     // Couldn't determine eligibility — leave it unknown so we don't wrongly block an eligible shopper;
-    // the submit endpoint still enforces the purchase rule.
+    // the submit endpoint still enforces the one-review rule.
     eligibility.value = null
   } finally {
     eligibilityLoading.value = false
@@ -279,17 +296,19 @@ async function submit () {
   try {
     await reviewsApi.submit(props.productId, {
       rating: form.rating,
-      title: form.title.trim(),
+      displayName: form.displayName.trim(),
+      title: form.title.trim() || null,
       body: form.body.trim()
     })
     notify.success(reviewThanks())
     showForm.value = false
     form.rating = 5
+    form.displayName = defaultDisplayName()
     form.title = ''
     form.body = ''
     await load()
   } catch (e) {
-    // 403 => must have purchased the product; surface the server's message.
+    // e.g. already reviewed: surface the server's message.
     notify.error(getApiErrorMessage(e))
   } finally {
     submitting.value = false
@@ -328,6 +347,10 @@ onMounted(load)
   border: 1px solid var(--sf-border);
   border-radius: var(--sf-radius);
   padding: 14px 16px;
+}
+.sf-reviews__reply {
+  border-left: 3px solid var(--sf-border);
+  padding-left: 10px;
 }
 .sf-reviews__note {
   max-width: 240px;

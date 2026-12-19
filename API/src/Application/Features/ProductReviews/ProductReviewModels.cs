@@ -15,6 +15,8 @@ public class ProductReviewDto
     public string? Title { get; set; }
     public string Body { get; set; } = string.Empty;
     public string Status { get; set; } = string.Empty;
+    /// <summary>The store's response (PHP "Respond to Review").</summary>
+    public string? Reply { get; set; }
     public DateTime CreatedOnUtc { get; set; }
     public DateTime? ModeratedOnUtc { get; set; }
     public Guid? ModeratedById { get; set; }
@@ -30,6 +32,7 @@ public class ProductReviewDto
         Title = r.Title,
         Body = r.Body,
         Status = r.Status.ToString(),
+        Reply = r.Reply,
         CreatedOnUtc = r.CreatedOnUtc,
         ModeratedOnUtc = r.ModeratedOnUtc,
         ModeratedById = r.ModeratedById,
@@ -44,10 +47,13 @@ public class ProductReviewPublicDto
     public int Rating { get; set; }
     public string? Title { get; set; }
     public string Body { get; set; } = string.Empty;
+    /// <summary>The store's response, shown under the review.</summary>
+    public string? Reply { get; set; }
     public DateTime CreatedOnUtc { get; set; }
 
     public static ProductReviewPublicDto From(ProductReview r) => new()
     {
+        Reply = r.Reply,
         Id = r.Id,
         ReviewerName = r.ReviewerName,
         Rating = r.Rating,
@@ -110,7 +116,7 @@ public class ProductReviewEligibilityDto
 {
     public bool CanReview { get; set; }
 
-    /// <summary>Machine-readable code: Ok | NotSignedIn | NoProfile | ReviewsDisabled | NotPurchased | AlreadyReviewed.</summary>
+    /// <summary>Machine-readable code: Ok | NotSignedIn | NoProfile | ReviewsDisabled | AlreadyReviewed.</summary>
     public string Reason { get; set; } = "Ok";
 
     /// <summary>Human-readable explanation shown when <see cref="CanReview"/> is false; null when eligible.</summary>

@@ -145,6 +145,13 @@
         <q-btn flat round dense icon="o_visibility" color="primary" @click="onView(row)">
           <q-tooltip>View full review</q-tooltip>
         </q-btn>
+        <!-- PHP Reviews: Edit / Delete -->
+        <q-btn flat round dense icon="o_edit" color="primary" @click="onEdit(row)">
+          <q-tooltip>Edit</q-tooltip>
+        </q-btn>
+        <q-btn flat round dense icon="o_delete" color="negative" :loading="deletingId === row.id" @click="onDelete(row)">
+          <q-tooltip>Delete</q-tooltip>
+        </q-btn>
       </template>
     </AppDataTable>
 
@@ -185,6 +192,10 @@
           <div class="text-subtitle1 text-weight-medium">{{ viewRow.title || '(no title)' }}</div>
           <div class="q-mt-sm" style="white-space: pre-wrap">{{ viewRow.body || '—' }}</div>
         </div>
+        <div v-if="viewRow.reply">
+          <div class="text-caption text-grey-7">Store response</div>
+          <div style="white-space: pre-wrap">{{ viewRow.reply }}</div>
+        </div>
       </div>
 
       <template #footer="{ close }">
@@ -201,6 +212,7 @@
         <q-btn unelevated color="grey-8" label="Close" @click="close" />
       </template>
     </AppViewDrawer>
+    <ReviewEditDialog v-model="editOpen" :review="editRow" @saved="onSaved" />
   </q-page>
 </template>
 
@@ -212,6 +224,8 @@
  */
 import { ref, computed, onMounted } from 'vue'
 import { reviewApi } from 'modules/reviews/api'
+import ReviewEditDialog from 'modules/reviews/components/ReviewEditDialog.vue'
+import { deleteConfirmation } from 'dialogs/delete_confirmation'
 import { getApiErrorMessage } from 'services/api'
 import { useNotify } from 'composables/useNotify'
 
@@ -345,6 +359,36 @@ let reloadTimer = null
 function reloadDebounced () {
   clearTimeout(reloadTimer)
   reloadTimer = setTimeout(reload, 400)
+}
+
+const editOpen = ref(false)
+const editRow = ref(null)
+const deletingId = ref(null)
+
+function onEdit (row) {
+  editRow.value = row
+  editOpen.value = true
+}
+
+async function onSaved () {
+  viewOpen.value = false
+  await Promise.all([reload(), loadStats()])
+}
+
+// PHP Reviews → Delete.
+async function onDelete (row) {
+  if (!(await deleteConfirmation(`the review by ${row.reviewerName || 'this customer'}`))) return
+  deletingId.value = row.id
+  try {
+    await reviewApi.remove(row.id)
+    notify.success('Review deleted')
+    viewOpen.value = false
+    await Promise.all([reload(), loadStats()])
+  } catch (err) {
+    notify.error(getApiErrorMessage(err))
+  } finally {
+    deletingId.value = null
+  }
 }
 
 function onView (row) {

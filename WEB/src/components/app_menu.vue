@@ -115,6 +115,7 @@ import { usePermissions, Permissions } from 'composables/usePermissions'
 import { useAuthStore } from 'stores/auth'
 import { STORAGE_KEYS, getItem, setItem } from 'services/storage'
 import { useLayoutMenuStore } from 'modules/layout/menu'
+import { useStoreMode } from 'composables/useStoreMode'
 
 const { hasAny } = usePermissions()
 const auth = useAuthStore()
@@ -214,7 +215,8 @@ const sections = [
     header: 'Store Management',
     icon: 'o_store',
     items: [
-      { label: 'Stores', icon: 'o_store', to: '/stores', permissions: [Permissions.StoresRead] },
+      // Single-store mode (default, PHP parity) shows it as "Store Information"; see storeItemLabel().
+      { label: 'Stores', icon: 'o_store', to: '/stores', permissions: [Permissions.StoresRead], storeMode: true },
       { label: 'Inventory', icon: 'o_warehouse', to: '/catalog/inventory', permissions: [Permissions.CatalogRead] },
       { label: 'Shipping', icon: 'o_local_shipping', to: '/shipping', permissions: [Permissions.StoresRead] },
       { label: 'FFL Dealers', icon: 'o_verified_user', to: '/shipping/ffl-dealers', permissions: [Permissions.StoresRead] },
@@ -301,6 +303,12 @@ function isVisible (item) {
   return (!item.permissions || hasAny(item.permissions)) && hasRole(item.roles)
 }
 
+// The Stores entry is the single store's "Store Information" page unless multi-store mode is on.
+const { singleStore } = useStoreMode()
+function storeItemLabel (item) {
+  return item.storeMode && singleStore.value ? { ...item, label: 'Store Information', icon: 'o_storefront' } : item
+}
+
 // Layout group: the static items with the active components inserted before Widgets.
 const layoutMenu = useLayoutMenuStore()
 function layoutItems (items) {
@@ -319,6 +327,7 @@ const visibleSections = computed(() =>
   sections
     .filter((section) => hasRole(section.roles))
     .map((section) => (section.dynamic === 'layout' ? { ...section, items: layoutItems(section.items) } : section))
+    .map((section) => ({ ...section, items: section.items.map(storeItemLabel) }))
     .map((section) => ({ ...section, items: section.items.filter(isVisible) }))
     .filter((section) => section.items.length > 0)
 )

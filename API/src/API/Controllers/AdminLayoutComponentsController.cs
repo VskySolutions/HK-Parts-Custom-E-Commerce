@@ -88,13 +88,23 @@ public class AdminLayoutComponentsController : ApiControllerBase
         return NoContent();
     }
 
+    /// <summary>PHP category "Relations": pages, other categories and related components' entries (Associations → Category relations).</summary>
+    [HttpGet("{componentId:guid}/categories/{id:guid}/relations")]
+    public async Task<ActionResult<CmsCategoryRelationsDto>> GetCategoryRelations(Guid componentId, Guid id)
+        => Ok(await Mediator.Send(new GetCmsCategoryRelationsQuery(componentId, id)));
+
+    [HttpPut("{componentId:guid}/categories/{id:guid}/relations")]
+    public async Task<ActionResult<CmsCategoryRelationsDto>> SaveCategoryRelations(Guid componentId, Guid id, [FromBody] SaveCmsCategoryRelationsCommand command)
+        => Ok(await Mediator.Send(command with { ComponentId = componentId, CategoryId = id }));
+
     // ---- Entries ----------------------------------------------------------------------------------
 
     [HttpGet("{componentId:guid}/entries")]
     public async Task<ActionResult<PaginatedList<CmsComponentEntryDto>>> ListEntries(Guid componentId,
         [FromQuery] int page = 1, [FromQuery] int pageSize = 20, [FromQuery] string? search = null, [FromQuery] Guid? categoryId = null,
-        [FromQuery] bool? isActive = null, [FromQuery] bool? isFeatured = null, [FromQuery] Guid? pageId = null, [FromQuery] Guid? parentEntryId = null)
-        => Ok(await Mediator.Send(new ListCmsComponentEntriesQuery(componentId, page, pageSize, search, categoryId, isActive, isFeatured, pageId, parentEntryId)));
+        [FromQuery] bool? isActive = null, [FromQuery] bool? isFeatured = null, [FromQuery] Guid? pageId = null, [FromQuery] Guid? parentEntryId = null,
+        [FromQuery] bool categoryOrder = false)
+        => Ok(await Mediator.Send(new ListCmsComponentEntriesQuery(componentId, page, pageSize, search, categoryId, isActive, isFeatured, pageId, parentEntryId, categoryOrder)));
 
     /// <summary>PHP "Upload Multiple" (has_multi_upload): one new entry per uploaded media file. Returns the count created.</summary>
     [HttpPost("{componentId:guid}/entries/multi-upload")]
@@ -121,7 +131,7 @@ public class AdminLayoutComponentsController : ApiControllerBase
     [HttpPut("{componentId:guid}/entries/reorder")]
     public async Task<IActionResult> ReorderEntries(Guid componentId, [FromBody] LayoutReorderRequest body)
     {
-        await Mediator.Send(new ReorderCmsComponentEntriesCommand(componentId, body.OrderedIds, body.PageId));
+        await Mediator.Send(new ReorderCmsComponentEntriesCommand(componentId, body.OrderedIds, body.PageId, body.CategoryId));
         return NoContent();
     }
 

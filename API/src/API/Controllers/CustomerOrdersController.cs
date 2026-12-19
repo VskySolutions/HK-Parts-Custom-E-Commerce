@@ -16,7 +16,7 @@ public class CustomerOrdersController : ApiControllerBase
         [FromQuery] int page = 1, [FromQuery] int pageSize = 20, [FromQuery] bool recent = false)
         => Ok(await Mediator.Send(new ListMyOrdersQuery(page, pageSize, recent)));
 
-    /// <summary>The recent-orders window (Order Settings → customer dashboard days; 0 = every order).</summary>
+    /// <summary>The recent-orders window (Order Settings - customer dashboard days; 0 = every order).</summary>
     [HttpGet("settings")]
     public async Task<ActionResult<CustomerOrderSettingsDto>> Settings()
         => Ok(await Mediator.Send(new GetCustomerOrderSettingsQuery()));

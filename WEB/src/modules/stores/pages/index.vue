@@ -15,6 +15,9 @@
         <q-btn outline color="primary" no-caps icon="o_tune" label="Advanced" class="q-ml-sm" @click="filtersOpen = true">
           <q-badge v-if="activeFilterCount" color="red" floating>{{ activeFilterCount }}</q-badge>
         </q-btn>
+        <q-btn flat color="primary" no-caps icon="o_storefront" label="Store Information" class="q-ml-sm" :to="{ name: 'store-information' }">
+          <q-tooltip>The primary store's public details and the single / multi-store switch</q-tooltip>
+        </q-btn>
       </template>
     </AppListHeader>
 

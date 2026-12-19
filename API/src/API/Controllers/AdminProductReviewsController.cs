@@ -38,6 +38,19 @@ public class AdminProductReviewsController : ApiControllerBase
     public async Task<ActionResult<ProductReviewDto>> Moderate(Guid id, [FromBody] ModerateProductReviewCommand command)
         => Ok(await Mediator.Send(command with { Id = id }));
 
+    /// <summary>Edit a review (PHP Edit Review): name, rating, title, text, status and the store's response.</summary>
+    [HttpPut("{id:guid}")]
+    public async Task<ActionResult<ProductReviewDto>> Update(Guid id, [FromBody] UpdateProductReviewCommand command)
+        => Ok(await Mediator.Send(command with { Id = id }));
+
+    /// <summary>Delete a review (soft delete).</summary>
+    [HttpDelete("{id:guid}")]
+    public async Task<IActionResult> Delete(Guid id)
+    {
+        await Mediator.Send(new DeleteProductReviewCommand(id));
+        return NoContent();
+    }
+
     /// <summary>Approve or reject many reviews at once; returns the number updated.</summary>
     [HttpPost("bulk-moderate")]
     public async Task<ActionResult<int>> BulkModerate([FromBody] BulkModerateProductReviewsCommand command)
