@@ -4,9 +4,10 @@
       :title="pageTitle"
       :subtitle="pageSubtitle"
       :breadcrumbs="[{ label: 'Home', icon: 'o_home', to: '/dashboard' }, { label: pageTitle }]"
+      class="q-mb-lg"
     >
       <template #actions>
-        <div class="row items-center q-gutter-sm">
+        <div class="row items-start q-gutter-sm">
           <AppSelect
             v-if="multiStore"
             v-model="storeId"
@@ -42,17 +43,17 @@
           Values marked <b>Default</b> come from "All stores". Changing one and saving creates this store's own value;
           <b>Reset</b> returns it to the default.
         </q-banner>
-        <q-tabs v-if="tabs.length > 1" v-model="activeTab" dense align="left" no-caps active-color="primary" indicator-color="primary" class="q-mb-md">
+        <q-tabs v-if="tabs.length > 1" v-model="activeTab" dense align="left" no-caps active-color="primary" indicator-color="primary" class="q-mb-lg">
           <q-tab v-for="t in tabs" :key="t" :name="t" :label="t" />
         </q-tabs>
 
-        <q-card v-for="g in groupsOfTab" :key="g.name" flat bordered class="q-mb-md">
+        <q-card v-for="g in groupsOfTab" :key="g.name" flat bordered class="q-mb-lg" :style="{ borderLeft: `4px solid ${g.color}` }">
           <div :class="['system-group-header', 'text-white', 'bg-' + groupColorClass(g.color)]">{{ g.name }}</div>
           <q-card-section>
-          <div class="row q-col-gutter-md">
-            <div v-for="s in g.items" :key="s.id" :class="s.size === 'full' ? 'col-12' : 'col-12 col-md-6'">
+          <div class="row q-col-gutter-md q-mt-xs">
+            <div v-for="s in g.items" :key="s.id" :class="s.size === 'full' ? 'col-12 col-md-6' : 'col-12 col-md-4'">
               <div class="row items-center no-wrap">
-                <div class="col text-body2 text-weight-medium">
+                <div class="col text-body2 text-weight-medium q-mb-sm">
                   {{ s.name }}
                   <q-icon v-if="s.restricted" name="o_lock" size="16px" color="grey-7" class="q-ml-xs">
                     <q-tooltip>Restricted: only a SuperAdmin can change this value</q-tooltip>
@@ -459,7 +460,13 @@ watch(() => props.scope, () => {
 
 <style scoped>
 .system-group-header {
-  padding: 8px 16px;
-  font-weight: 600;
+  padding: 6px 16px;
+  font-weight: 400;
+  display: inline;
+  border-radius: 10px !important;
+  margin-top: 20px !important;
+  position: absolute;
+  top: -35px;
 }
+
 </style>

@@ -73,7 +73,7 @@ const typeFilter = ref(null)
 const typeFilterOptions = [{ label: 'All types', value: null }, ...campaignTypeOptions]
 
 const columns = [
-  { name: 'name', label: 'Name', field: 'name', align: 'left' },
+  { name: 'name', label: 'Name', field: 'name', align: 'left', sortable: true },
   { name: 'type', label: 'Type', field: 'type', align: 'left' },
   { name: 'targeting', label: 'Shown', field: 'targeting', align: 'left' },
   { name: 'window', label: 'Active window', field: 'activeAtUtc', align: 'left' },
@@ -82,7 +82,7 @@ const columns = [
   { name: 'isActive', label: 'Status', field: 'isActive', align: 'center' }
 ]
 
-const { rows, loading, search, pagination, fetch, onRequest, reload, refresh } =
+const { rows, loading, search, sortBy, pagination, fetch, onRequest, reload, refresh } =
   useLayoutList((p) => campaignApi.list({ ...p, type: typeFilter.value || undefined }))
 
 function open (row) { router.push({ name: 'layout-campaign-detail', params: { id: row.id } }) }

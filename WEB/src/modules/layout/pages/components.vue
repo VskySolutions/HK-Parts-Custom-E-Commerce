@@ -71,8 +71,8 @@ const menu = useLayoutMenuStore()
 const canWrite = computed(() => has('Cms.Write'))
 
 const columns = [
-  { name: 'name', label: 'Name', field: 'name', align: 'left' },
-  { name: 'alias', label: 'Alias', field: 'alias', align: 'left' },
+  { name: 'name', label: 'Name', field: 'name', align: 'left', sortable: true },
+  { name: 'alias', label: 'Alias', field: 'alias', align: 'left', sortable: true },
   { name: 'fields', label: 'Fields', field: 'fields', align: 'left' },
   { name: 'entryCount', label: 'Entries', field: 'entryCount', align: 'right' },
   { name: 'isActive', label: 'Status', field: 'isActive', align: 'center' }
@@ -83,7 +83,12 @@ const loading = ref(false)
 
 async function load () {
   loading.value = true
-  try { rows.value = await componentApi.list() } catch (err) { notify.error(getApiErrorMessage(err)) } finally { loading.value = false }
+  try { 
+    rows.value = await componentApi.list()
+   } catch (err) 
+   { 
+    notify.error(getApiErrorMessage(err)) 
+  } finally { loading.value = false }
 }
 
 function indexOf (row) { return rows.value.findIndex((r) => r.id === row.id) }

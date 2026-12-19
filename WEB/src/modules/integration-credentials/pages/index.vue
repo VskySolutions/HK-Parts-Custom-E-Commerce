@@ -51,7 +51,7 @@
  *   smtp       -> SmtpAccountsPanel (SMTP sending accounts)
  * A `?section=<key>` query preselects an item (used when returning from the SMTP editor).
  */
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { INTEGRATIONS, INTEGRATION_GROUPS, findIntegration } from 'modules/integration-credentials/providers'
 import CredentialPanel from 'modules/integration-credentials/components/CredentialPanel.vue'
@@ -79,8 +79,13 @@ const PANELS = {
 const selected = ref(findIntegration(route.query.section) || INTEGRATIONS[0])
 const currentPanel = computed(() => PANELS[selected.value.kind] || CredentialPanel)
 
-function select (integration) {
+async  function select (integration) {
   if (selected.value.key !== integration.key) selected.value = integration
+  await nextTick()
+  window.scrollTo({
+    top: 0,
+    behavior: 'smooth'
+  })
 }
 
 function selectByKey (key) {

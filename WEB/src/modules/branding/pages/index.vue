@@ -62,7 +62,7 @@
 
         <q-tab-panel name="colors">
           <div class="row q-col-gutter-xl">
-            <!-- Grouped colour fields -->
+            <!-- Grouped color fields -->
             <div class="col-12 col-md-7">
               <div class="text-caption text-grey-6 q-mb-md">
                 These colors theme the public storefront. Leave any field blank to keep the default.
@@ -70,19 +70,19 @@
 
               <div class="clr-group text-subtitle2 text-grey-8">Brand</div>
               <div class="clr-hint">Buttons, links, badges and calls-to-action.</div>
-              <ColorField v-model="form.primaryColor" label="Primary colour" :v="v$.primaryColor" :disable="!canWrite" />
-              <ColorField v-model="form.secondaryColor" label="Secondary colour" :v="v$.secondaryColor" :disable="!canWrite" />
-              <ColorField v-model="form.accentColor" label="Accent colour" :v="v$.accentColor" :disable="!canWrite" />
+              <ColorField v-model="form.primaryColor" label="Primary color" :v="v$.primaryColor" :disable="!canWrite" />
+              <ColorField v-model="form.secondaryColor" label="Secondary color" :v="v$.secondaryColor" :disable="!canWrite" />
+              <ColorField v-model="form.accentColor" label="Accent color" :v="v$.accentColor" :disable="!canWrite" />
 
               <q-separator class="q-my-md" />
               <div class="clr-group text-subtitle2 text-grey-8">Page</div>
-              <div class="clr-hint">The storefront canvas (&lt;body&gt;) and default text colour.</div>
+              <div class="clr-hint">The storefront canvas (&lt;body&gt;) and default text color.</div>
               <ColorField v-model="form.bodyBackgroundColor" label="Body background" :v="v$.bodyBackgroundColor" :disable="!canWrite" />
-              <ColorField v-model="form.textColor" label="Text colour" :v="v$.textColor" :disable="!canWrite" />
+              <ColorField v-model="form.textColor" label="Text color" :v="v$.textColor" :disable="!canWrite" />
 
               <q-separator class="q-my-md" />
               <div class="clr-group text-subtitle2 text-grey-8">Headings</div>
-              <div class="clr-hint">Set one colour for all headings, then override individual levels — H1–H6 fall back to the general colour.</div>
+              <div class="clr-hint">Set one color for all headings, then override individual levels — H1–H6 fall back to the general color.</div>
               <ColorField v-model="form.headingColor" label="All headings" :v="v$.headingColor" :disable="!canWrite" />
               <div class="row q-col-gutter-sm q-mt-xs">
                 <div class="col-6"><ColorField v-model="form.heading1Color" label="H1" :v="v$.heading1Color" :disable="!canWrite" /></div>
@@ -117,7 +117,7 @@
                     <h5 :style="{ color: pv.h5 }">Heading 5</h5>
                     <h6 :style="{ color: pv.h6 }">Heading 6</h6>
                     <p :style="{ color: pv.paragraph }">
-                      A sample paragraph in your body text colour, with a
+                      A sample paragraph in your body text color, with a
                       <span :style="{ color: pv.span }">highlighted span</span> and an
                       <a :style="{ color: pv.link }">inline link</a>.
                     </p>

@@ -202,8 +202,8 @@ public class AdminLayoutWidgetsController : ApiControllerBase
 {
     [HttpGet]
     public async Task<ActionResult<PaginatedList<CmsWidgetDto>>> List([FromQuery] int page = 1, [FromQuery] int pageSize = 20,
-        [FromQuery] string? search = null, [FromQuery] bool? isActive = null, [FromQuery] Guid? pageId = null, [FromQuery] Guid? componentId = null)
-        => Ok(await Mediator.Send(new ListCmsWidgetsQuery(page, pageSize, search, isActive, pageId, componentId)));
+        [FromQuery] string? search = null, [FromQuery] string? sortBy = null, [FromQuery] bool sortDescending = false, [FromQuery] bool? isActive = null, [FromQuery] Guid? pageId = null, [FromQuery] Guid? componentId = null)
+        => Ok(await Mediator.Send(new ListCmsWidgetsQuery(page, pageSize, search, sortBy, sortDescending, isActive, pageId, componentId)));
 
     [HttpGet("{id:guid}")]
     public async Task<ActionResult<CmsWidgetDto>> Get(Guid id) => Ok(await Mediator.Send(new GetCmsWidgetQuery(id)));

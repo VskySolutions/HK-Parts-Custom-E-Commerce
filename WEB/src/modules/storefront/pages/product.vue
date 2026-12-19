@@ -45,7 +45,7 @@
             <!-- Rating bar (no rating data yet — invites the first review) -->
             <div class="row items-center q-gutter-sm q-mb-md">
               <StarRating v-if="rating != null" :value="rating" :count="reviewCount" />
-              <a v-else class="text-caption text-primary cursor-pointer" @click="tab = 'reviews'">Be the first to review</a>
+              <a v-else class="text-caption text-primary cursor-pointer" @click="scrollToReviewTab">Be the first to review</a>
             </div>
 
             <div class="row q-gutter-xs q-mb-sm"><ProductBadges :product="product" sale-label="On Sale" /></div>
@@ -242,7 +242,7 @@
             </q-tab-panel>
 
             <!-- Reviews (WO-14) -->
-            <q-tab-panel name="reviews" class="q-px-none">
+            <q-tab-panel name="reviews" class="q-px-none" ref="contentRef">
               <ReviewsSection :product-id="product.id" @summary="onReviewSummary" />
             </q-tab-panel>
 
@@ -641,6 +641,17 @@ function onToggleCompare () {
 
 watch(() => route.params.idOrSlug, load)
 onMounted(load)
+
+const contentRef = ref(null)
+
+async function scrollToReviewTab () {
+  tab.value = 'reviews'
+  await nextTick()
+  contentRef.value?.$el?.scrollIntoView({
+    behavior: 'smooth',
+    block: 'nearest'
+  })
+}
 </script>
 
 <style scoped lang="scss">

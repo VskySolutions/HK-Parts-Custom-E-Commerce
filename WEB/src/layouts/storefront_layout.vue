@@ -216,7 +216,7 @@
               round
               dense
               class="sf-header__icon"
-              icon="o_contact_support"
+              icon="o_connect_without_contact"
               aria-label="Contact Us"
               @click="$router.push('/shop/page/contact-us')"
             >
