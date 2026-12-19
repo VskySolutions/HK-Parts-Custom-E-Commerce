@@ -78,14 +78,14 @@ const canWrite = computed(() => has('Cms.Write'))
 const pageFilter = ref(null)
 
 const columns = [
-  { name: 'name', label: 'Name', field: 'name', align: 'left' },
+  { name: 'name', label: 'Name', field: 'name', align: 'left', sortable: true },
   { name: 'componentName', label: 'Component', field: 'componentName', align: 'left' },
   { name: 'template', label: 'Template', field: 'template', align: 'left' },
   { name: 'pages', label: 'Pages', field: 'pages', align: 'left' },
   { name: 'isActive', label: 'Status', field: 'isActive', align: 'center' }
 ]
 
-const { rows, loading, search, pagination, fetch, onRequest, reload, refresh } =
+const { rows, loading, search, sortBy, pagination, fetch, onRequest, reload, refresh } =
   useLayoutList((p) => widgetApi.list({ ...p, pageId: pageFilter.value || undefined }))
 
 function indexOf (row) { return rows.value.findIndex((r) => r.id === row.id) }

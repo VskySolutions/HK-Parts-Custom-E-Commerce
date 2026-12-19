@@ -13,8 +13,8 @@ public class AdminLayoutOverlaysController : ApiControllerBase
 {
     [HttpGet]
     public async Task<ActionResult<PaginatedList<OverlayCampaignDto>>> List([FromQuery] int page = 1, [FromQuery] int pageSize = 20,
-        [FromQuery] string? search = null, [FromQuery] bool? isActive = null, [FromQuery] string? type = null)
-        => Ok(await Mediator.Send(new ListOverlayCampaignsQuery(page, pageSize, search, isActive, type)));
+        [FromQuery] string? search = null, [FromQuery] string? sortBy = null, [FromQuery] bool sortDescending = false, [FromQuery] bool? isActive = null, [FromQuery] string? type = null)
+        => Ok(await Mediator.Send(new ListOverlayCampaignsQuery(page, pageSize, search, sortBy, sortDescending, isActive, type)));
 
     [HttpGet("{id:guid}")]
     public async Task<ActionResult<OverlayCampaignDto>> Get(Guid id) => Ok(await Mediator.Send(new GetOverlayCampaignQuery(id)));

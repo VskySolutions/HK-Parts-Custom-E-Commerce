@@ -100,7 +100,7 @@ const { items, itemCount, subtotal, loading, ensureLoaded, removeItem, updateIte
 const notify = useNotify()
 const { format } = useCurrency()
 const { isInquiryOnly, inquiryButtonLabel } = useCommerceMode()
-
+console.log("Cart Items:", items.value);
 // Inquiry checkout (REQ-INQ-001): the CTA reads as the request the buyer is making,
 // using the same label as the product-page request button.
 const isInquiryCart = computed(() =>

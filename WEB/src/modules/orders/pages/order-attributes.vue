@@ -73,7 +73,7 @@
           <q-toggle v-model="form.isRequired" label="Required" color="primary" :disable="!canWrite" />
           <q-toggle v-model="form.isActive" label="Active" color="primary" :disable="!canWrite" />
         </div>
-        <div v-if="!editing && form.type === 'Dropdown'" class="text-caption text-grey-7">
+        <div v-if="!editing && form.type === 'Dropdown'" class="text-caption bg-orange-1 q-pa-sm text-orange" style="border: 1px solid orange; border-radius: 5px;">
           Add the dropdown's choices after saving, from the Choices column.
         </div>
       </div>

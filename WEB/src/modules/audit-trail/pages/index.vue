@@ -62,7 +62,7 @@
       </template>
       <template #body-cell-entityId="cell">
         <q-td :props="cell">
-          <span v-if="cell.row.entityId" class="entity-id">
+          <span v-if="cell.row.entityId" class="entity-id cursor-pointer" @click="copyEntityId(cell.row.entityId)">
             {{ shortId(cell.row.entityId) }}
             <q-tooltip>{{ cell.row.entityId }}</q-tooltip>
           </span>
@@ -83,11 +83,13 @@
  * Entity ids are shortened with a full-value hover tooltip.
  */
 import { ref, computed, onMounted } from 'vue'
+import { useQuasar } from 'quasar'
 import { getApiErrorMessage } from 'services/api'
 import { useNotify } from 'composables/useNotify'
 import { auditTrailApi, auditActionColor } from 'modules/audit-trail/api'
 
 const notify = useNotify()
+const $q = useQuasar();
 
 const columns = [
   { name: 'timestampUtc', label: 'Time', field: 'timestampUtc', align: 'left', sortable: true },
@@ -118,6 +120,23 @@ function clearFilters () {
   dateFrom.value = ''
   dateTo.value = ''
   reload()
+}
+
+async function copyEntityId (id) {
+  try {
+    await navigator.clipboard.writeText(id)
+    $q.notify({
+      type: 'positive',
+      message: 'Entity ID copied to clipboard',
+      position: 'bottom',
+      timeout: 1000
+    })
+  } catch {
+    $q.notify({
+      type: 'negative',
+      message: 'Failed to copy Entity ID'
+    })
+  }
 }
 
 async function fetch (props) {
