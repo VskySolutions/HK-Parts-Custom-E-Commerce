@@ -4,7 +4,14 @@
       title="Data Pump"
       subtitle="Bulk import and export of products, inventory, group pricing and images, plus the Google Shopping feed."
       :breadcrumbs="[{ label: 'Home', icon: 'o_home', to: '/dashboard' }, { label: 'Tools' }, { label: 'Data Pump' }]"
-    />
+    >
+      <template #actions v-if="tab === 'status'">
+        <q-input v-model="search" dense outlined debounce="300" placeholder="Search fields" style="min-width: 240px" @update:model-value="onBatchSearch">
+          <template #prepend><q-icon name="o_search" /></template>
+          <template v-if="search" #append><q-icon name="o_close" class="cursor-pointer" @click="search = ''; onBatchSearch()" /></template>
+        </q-input>
+      </template>
+    </AppListHeader>
 
     <q-tabs v-model="tab" dense align="left" class="text-grey-7 q-mb-md" active-color="primary" indicator-color="primary" narrow-indicator>
       <q-tab name="import" icon="o_upload" label="Import" no-caps />
@@ -250,24 +257,33 @@ async function runGoogle () {
 }
 
 // ---- Status ----
+const search = ref('')
 const batchColumns = [
-  { name: 'startedOnUtc', label: 'Started', field: 'startedOnUtc', align: 'left' },
-  { name: 'type', label: 'Type', field: 'type', align: 'left' },
-  { name: 'fileName', label: 'File', field: 'fileName', align: 'left' },
-  { name: 'status', label: 'Status', field: 'status', align: 'center' },
-  { name: 'processed', label: 'Rows', field: 'processed', align: 'right' },
-  { name: 'updated', label: 'Updated', field: 'updated', align: 'right' },
-  { name: 'startedBy', label: 'By', field: 'startedBy', align: 'left' }
+  { name: 'startedOnUtc', label: 'Started', field: 'startedOnUtc', align: 'left', sortable: true },
+  { name: 'type', label: 'Type', field: 'type', align: 'left', sortable: true },
+  { name: 'fileName', label: 'File', field: 'fileName', align: 'left', sortable: true },
+  { name: 'status', label: 'Status', field: 'status', align: 'center', sortable: true },
+  { name: 'processed', label: 'Rows', field: 'processed', align: 'right', sortable: true },
+  { name: 'updated', label: 'Updated', field: 'updated', align: 'right', sortable: true },
+  { name: 'startedBy', label: 'By', field: 'startedBy', align: 'left', sortable: true }
 ]
 const batches = ref([])
 const batchLoading = ref(false)
 const batchPagination = ref({ page: 1, rowsPerPage: 20, rowsNumber: 0 })
 
+function onBatchSearch () { loadBatches({ pagination: {...batchPagination.value, page: 1 }}) }
+
 async function loadBatches (props) {
   const p = props?.pagination || batchPagination.value
   batchLoading.value = true
   try {
-    const res = await dataPumpApi.batches({ page: p.page, pageSize: p.rowsPerPage })
+    const res = await dataPumpApi.batches({
+      page: p.page,
+      pageSize: p.rowsPerPage,
+      search: search.value.trim() || undefined,
+      sortBy: p.sortBy || undefined,
+      sortDescending: !!p.descending
+    })
     batches.value = itemsOf(res)
     batchPagination.value = { ...p, rowsNumber: res?.totalCount ?? batches.value.length }
   } catch (err) { notify.error(getApiErrorMessage(err)) } finally { batchLoading.value = false }

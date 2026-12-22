@@ -1,15 +1,16 @@
-using System.Globalization;
-using System.IO.Compression;
-using System.Text;
-using MediatR;
-using Microsoft.EntityFrameworkCore;
 using HKPartsEcommerce.Application.Common.Exceptions;
+using HKPartsEcommerce.Application.Common.Extensions;
 using HKPartsEcommerce.Application.Common.Interfaces;
 using HKPartsEcommerce.Application.Common.Models;
 using HKPartsEcommerce.Application.Common.Utilities;
 using HKPartsEcommerce.Application.Features.Products;
 using HKPartsEcommerce.Domain.Entities;
 using HKPartsEcommerce.Domain.Enums;
+using MediatR;
+using Microsoft.EntityFrameworkCore;
+using System.Globalization;
+using System.IO.Compression;
+using System.Text;
 
 namespace HKPartsEcommerce.Application.Features.DataPump;
 
@@ -111,10 +112,21 @@ internal static class DataPumpMap
 
 // ---- Status ----------------------------------------------------------------------------------------------
 
-public record ListDataBatchesQuery(int Page = 1, int PageSize = 20, string? Type = null) : IRequest<PaginatedList<DataBatchDto>>;
+public record ListDataBatchesQuery(int Page = 1, int PageSize = 20, string? Search = null, string? SortBy = null, bool SortDescending = false, string? Type = null) : IRequest<PaginatedList<DataBatchDto>>;
 
 public class ListDataBatchesQueryHandler : IRequestHandler<ListDataBatchesQuery, PaginatedList<DataBatchDto>>
 {
+    private static readonly IReadOnlyDictionary<string, string> SortMap = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+    {
+        ["startedOnUtc"] = "StartedOnUtc",
+        ["type"] = "Type",
+        ["fileName"] = "FileName",
+        ["status"] = "Status",
+        ["processed"] = "Processed",
+        ["updated"] = "Updated",
+        ["startedBy"] = "StartedBy",
+    };
+
     private readonly IApplicationDbContext _db;
     public ListDataBatchesQueryHandler(IApplicationDbContext db) => _db = db;
 
@@ -122,7 +134,20 @@ public class ListDataBatchesQueryHandler : IRequestHandler<ListDataBatchesQuery,
     {
         var q = _db.DataBatches.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(r.Type)) q = q.Where(b => b.Type == r.Type);
-        var page = await PaginatedList<DataBatch>.CreateAsync(q.OrderByDescending(b => b.StartedOnUtc), r.Page, r.PageSize, ct);
+        if (!string.IsNullOrWhiteSpace(r.Search))
+        {
+            var term = r.Search.Trim();
+            var hasStatus = Enum.TryParse<DataBatchStatus>(term, true, out var parsedStatus);
+            q = q.Where(b =>
+                (b.FileName != null && b.FileName.Contains(term)) ||
+                b.Type.Contains(term) ||
+                (b.StartedBy != null && b.StartedBy.Contains(term)) ||
+                (b.Summary != null && b.Summary.Contains(term)) ||
+                (hasStatus && b.Status == parsedStatus));
+        }
+        //var page = await PaginatedList<DataBatch>.CreateAsync(q.OrderByDescending(b => b.StartedOnUtc), r.Page, r.PageSize, ct);
+        var ordered = q.ApplySort( r.SortBy, r.SortDescending, SortMap, defaultSort: query => query.OrderByDescending(b => b.StartedOnUtc));
+        var page = await PaginatedList<DataBatch>.CreateAsync(ordered, r.Page, r.PageSize, ct);
         var ids = page.Items.Select(b => b.Id).ToList();
         var counts = await _db.DataBatchErrors.AsNoTracking().Where(e => ids.Contains(e.DataBatchId))
             .GroupBy(e => e.DataBatchId).Select(g => new { g.Key, C = g.Count() }).ToDictionaryAsync(x => x.Key, x => x.C, ct);

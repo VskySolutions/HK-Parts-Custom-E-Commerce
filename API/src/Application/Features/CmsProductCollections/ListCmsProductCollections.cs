@@ -27,7 +27,6 @@ public class ListCmsProductCollectionsQueryHandler : IRequestHandler<ListCmsProd
         ["isEnabled"] = "IsEnabled",
         ["createdOnUtc"] = "CreatedOnUtc",
         ["updatedOnUtc"] = "UpdatedOnUtc",
-        ["productCount"] = "CmsProductCollectionListItemDto.Items.Count"
     };
 
     private readonly IApplicationDbContext _db;
@@ -47,8 +46,25 @@ public class ListCmsProductCollectionsQueryHandler : IRequestHandler<ListCmsProd
         if (request.IsEnabled.HasValue)
             query = query.Where(c => c.IsEnabled == request.IsEnabled.Value);
 
-        var ordered = query.ApplySort(request.SortBy, request.SortDescending, SortMap,
-            defaultSort: q => q.OrderBy(c => c.Name));
+        IQueryable<CMSProductCollection> ordered;
+
+        if (string.Equals(request.SortBy, "productCount", StringComparison.OrdinalIgnoreCase))
+        {
+            ordered = request.SortDescending
+                ? query.OrderByDescending(c => c.Items.Count())
+                : query.OrderBy(c => c.Items.Count());
+        }
+        else
+        {
+            ordered = query.ApplySort(
+                request.SortBy,
+                request.SortDescending,
+                SortMap,
+                defaultSort: q => q.OrderBy(c => c.Name));
+        }
+
+        //var ordered = query.ApplySort(request.SortBy, request.SortDescending, SortMap,
+        //    defaultSort: q => q.OrderBy(c => c.Name));
 
         // Project in SQL so ProductCount is a COUNT sub-query rather than loading every item row to count it.
         var projected = ordered.Select(c => new CmsProductCollectionListItemDto

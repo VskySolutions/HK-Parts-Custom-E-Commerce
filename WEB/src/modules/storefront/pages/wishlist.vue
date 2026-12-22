@@ -67,7 +67,7 @@ import { wishlistApi, formatPrice } from 'modules/storefront/api'
 import { useCart } from 'modules/storefront/composables/useCart'
 import { useNotify } from 'composables/useNotify'
 import { getApiErrorMessage } from 'services/api'
-
+const { addItem } = useCart()
 const notify = useNotify()
 const { refresh: refreshCart } = useCart()
 
@@ -102,11 +102,25 @@ async function onRemove (item) {
     busyId.value = null
   }
 }
+const adding = ref(false);
+async function addToCart (id) {
+  adding.value = true
+  try {
+    await addItem({ productId: id, quantity: 1 })
+  } catch (e) {
+    if (showStockError(e)) return
+    $q.notify({ type: 'info', message: 'Please choose options for this product.' })
+    router.push(detailTo.value)
+  } finally {
+    adding.value = false
+  }
+}
 
 async function onMoveToCart (item) {
   busyId.value = item.id
   try {
     wishlist.value = await wishlistApi.moveToCart(item.id)
+    addToCart(item.productId)
     await refreshCart()
     notify.success('Moved to your cart')
   } catch (err) {

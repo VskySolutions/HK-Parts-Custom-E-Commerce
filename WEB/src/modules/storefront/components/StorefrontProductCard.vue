@@ -40,7 +40,7 @@
 
     <!-- Body -->
     <div class="sf-card__body">
-      <span v-if="brandName" class="sf-card__brand">{{ brandName }}</span>
+      <span v-if="brandName" class="sf-card__brand">{{ brandName }}asdfasdf</span>
       <router-link :to="detailTo" class="sf-card__title">{{ product.name }}</router-link>
       <StarRating v-if="rating != null" :value="rating" :count="reviewCount" />
 
@@ -178,6 +178,7 @@ async function addToCart () {
   adding.value = true
   try {
     await addItem({ productId: props.product.id, quantity: 1 })
+    console.log("Selected Add To Cart Product Id:", props.product.id)
     $q.notify({ type: 'positive', message: `${props.product.name} added to cart`, timeout: 1500 })
   } catch (e) {
     if (showStockError(e)) return

@@ -210,6 +210,7 @@
             <q-tab v-if="product.specifications && product.specifications.length" name="specifications" label="Specifications" />
             <q-tab v-if="product.attachments && product.attachments.length" name="attachments" :label="'Attachments (' + product.attachments.length + ')'" />
             <q-tab name="reviews" :label="`Reviews${reviewCount != null ? ' (' + reviewCount + ')' : ''}`" />
+            <q-tab name="qa" label="Q&A" />
           </q-tabs>
           <q-separator />
           <q-tab-panels v-model="tab" animated class="bg-transparent q-mt-md">
@@ -245,7 +246,10 @@
             <q-tab-panel name="reviews" class="q-px-none" ref="contentRef">
               <ReviewsSection :product-id="product.id" @summary="onReviewSummary" />
             </q-tab-panel>
-
+            <!-- Q&A (WO-58) -->
+            <q-tab-panel name="qa" class="q-px-none">
+              <QASection :product-id="product.id" />
+            </q-tab-panel>
           </q-tab-panels>
         </div>
 
@@ -304,6 +308,7 @@ import RecentlyViewed from 'modules/storefront/components/RecentlyViewed.vue'
 import ProductBadges from 'modules/storefront/components/ProductBadges.vue'
 import StarRating from 'modules/storefront/components/StarRating.vue'
 import ReviewsSection from 'modules/storefront/components/ReviewsSection.vue'
+import QASection from 'modules/storefront/components/QASection.vue'
 
 const route = useRoute()
 const router = useRouter()

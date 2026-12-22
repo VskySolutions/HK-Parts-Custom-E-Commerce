@@ -161,7 +161,6 @@ const sections = [
       // { label: 'eBay Listings', icon: 'o_storefront', to: '/catalog/ebay-listings', permissions: [Permissions.EbayRead] },
       // { label: 'eBay Settings', icon: 'o_settings_input_component', to: '/settings/ebay', permissions: [Permissions.EbayRead] },
       { label: 'Promotions', icon: 'o_local_offer', to: '/promotions', permissions: [Permissions.CatalogRead, Permissions.GiftCertificatesManage] },
-      { label: 'Reviews', icon: 'o_reviews', to: '/catalog/reviews', permissions: [Permissions.CatalogRead] },
       { label: 'Loyalty Points', icon: 'o_loyalty', to: '/loyalty', permissions: [Permissions.CatalogRead] }
     ]
   },
@@ -234,7 +233,7 @@ const sections = [
       { label: 'Pages', icon: 'o_description', to: '/cms/pages', permissions: [Permissions.CmsRead] },
       { label: 'Page Groups', icon: 'o_folder', to: '/cms/page-groups', permissions: [Permissions.CmsRead] },
       { label: 'Blog', icon: 'o_article', to: '/cms/blog', permissions: [Permissions.CmsRead] },
-      { label: 'Banners', icon: 'o_view_carousel', to: '/cms/banners', permissions: [Permissions.CmsRead] },
+      // { label: 'Banners', icon: 'o_view_carousel', to: '/cms/banners', permissions: [Permissions.CmsRead] },
       { label: 'Home Sections', icon: 'o_dashboard_customize', to: '/cms/home-sections', permissions: [Permissions.CmsRead] },
       { label: 'Collections', icon: 'o_collections_bookmark', to: '/cms/collections', permissions: [Permissions.CmsRead] },
       { label: 'Featured', icon: 'o_star', to: '/cms/featured', permissions: [Permissions.CmsRead] },

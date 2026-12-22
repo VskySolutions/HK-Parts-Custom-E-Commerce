@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using HKPartsEcommerce.Application.Common.Extensions;
 using HKPartsEcommerce.Application.Common.Interfaces;
 using HKPartsEcommerce.Application.Common.Models;
 using HKPartsEcommerce.Application.Common.Utilities;
@@ -43,10 +44,21 @@ public record ListAbandonedCartsQuery(
     int IdleHours = 1,
     string? CustomerType = null,
     string? Search = null,
-    bool OnlyWithEmail = false) : IRequest<PaginatedList<AbandonedCartDto>>;
+    bool OnlyWithEmail = false, string? SortBy = null, bool SortDescending = false) : IRequest<PaginatedList<AbandonedCartDto>>;
 
 public class ListAbandonedCartsQueryHandler : IRequestHandler<ListAbandonedCartsQuery, PaginatedList<AbandonedCartDto>>
 {
+    private static readonly IReadOnlyDictionary<string, string> SortMap = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+    {
+        ["customer"] = "Name",
+        ["email"] = "Email",
+        ["itemCount"] = "ItemCount",
+        ["subtotal"] = "Subtotal",
+        ["reachedCheckout"] = "ReachedCheckout",
+        ["lastActivityUtc"] = "LastActivityUtc",
+        ["recoveryEmailSentUtc"] = "RecoveryEmailSentUtc",
+    };
+
     private readonly IApplicationDbContext _db;
     private readonly IDateTimeProvider _clock;
 
@@ -107,7 +119,8 @@ public class ListAbandonedCartsQueryHandler : IRequestHandler<ListAbandonedCarts
             var term = request.Search.Trim();
             rows = rows.Where(r => (r.Email != null && r.Email.Contains(term)) || (r.Name != null && r.Name.Contains(term)));
         }
-        return rows.OrderByDescending(r => r.LastActivityUtc);
+        //return rows.OrderByDescending(r => r.LastActivityUtc);
+        return rows.ApplySort(request.SortBy, request.SortDescending, SortMap, defaultSort: q => q.OrderByDescending(r => r.LastActivityUtc).ThenBy(r => r.CartId));
     }
 }
 
@@ -139,5 +152,37 @@ public class ExportAbandonedCartsQueryHandler : IRequestHandler<ExportAbandonedC
                 r.ReachedCheckout ? "Yes" : "No", D(r.LastActivityUtc), D(r.RecoveryEmailSentUtc),
             }));
         return Encoding.UTF8.GetPreamble().Concat(Encoding.UTF8.GetBytes(csv)).ToArray();
+    }
+
+    private static IQueryable<AbandonedCartDto> ApplySort(
+    IQueryable<AbandonedCartDto> query,
+    string? sortBy,
+    bool descending)
+    {
+        return (sortBy?.Trim().ToLowerInvariant(), descending) switch
+        {
+            ("customer", false) => query.OrderBy(r => r.Name).ThenBy(r => r.CartId),
+            ("customer", true) => query.OrderByDescending(r => r.Name).ThenBy(r => r.CartId),
+
+            ("email", false) => query.OrderBy(r => r.Email).ThenBy(r => r.CartId),
+            ("email", true) => query.OrderByDescending(r => r.Email).ThenBy(r => r.CartId),
+
+            ("itemcount", false) => query.OrderBy(r => r.ItemCount).ThenBy(r => r.CartId),
+            ("itemcount", true) => query.OrderByDescending(r => r.ItemCount).ThenBy(r => r.CartId),
+
+            ("subtotal", false) => query.OrderBy(r => r.Subtotal).ThenBy(r => r.CartId),
+            ("subtotal", true) => query.OrderByDescending(r => r.Subtotal).ThenBy(r => r.CartId),
+
+            ("reachedcheckout", false) => query.OrderBy(r => r.ReachedCheckout).ThenBy(r => r.CartId),
+            ("reachedcheckout", true) => query.OrderByDescending(r => r.ReachedCheckout).ThenBy(r => r.CartId),
+
+            ("lastactivityutc", false) => query.OrderBy(r => r.LastActivityUtc).ThenBy(r => r.CartId),
+            ("lastactivityutc", true) => query.OrderByDescending(r => r.LastActivityUtc).ThenBy(r => r.CartId),
+
+            ("recoveryemailsentutc", false) => query.OrderBy(r => r.RecoveryEmailSentUtc).ThenBy(r => r.CartId),
+            ("recoveryemailsentutc", true) => query.OrderByDescending(r => r.RecoveryEmailSentUtc).ThenBy(r => r.CartId),
+
+            _ => query.OrderByDescending(r => r.LastActivityUtc).ThenBy(r => r.CartId)
+        };
     }
 }

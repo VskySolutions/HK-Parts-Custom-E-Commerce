@@ -81,9 +81,9 @@ public class AdminDataPumpController : ApiControllerBase
     private const long ZipLimit = 500L * 1024 * 1024;
 
     [HttpGet("batches")]
-    public async Task<ActionResult<PaginatedList<DataBatchDto>>> Batches([FromQuery] int page = 1, [FromQuery] int pageSize = 20,
+    public async Task<ActionResult<PaginatedList<DataBatchDto>>> Batches([FromQuery] int page = 1, [FromQuery] int pageSize = 20, [FromQuery] string? search = null, [FromQuery] string? sortBy = null, [FromQuery] bool sortDescending = false,
         [FromQuery] string? type = null, CancellationToken ct = default)
-        => Ok(await Mediator.Send(new ListDataBatchesQuery(page, pageSize, type), ct));
+        => Ok(await Mediator.Send(new ListDataBatchesQuery(page, pageSize, search, sortBy, sortDescending, type), ct));
 
     [HttpGet("batches/{id:guid}/errors")]
     public async Task<ActionResult<List<DataBatchErrorDto>>> BatchErrors(Guid id, CancellationToken ct) => Ok(await Mediator.Send(new GetDataBatchErrorsQuery(id), ct));

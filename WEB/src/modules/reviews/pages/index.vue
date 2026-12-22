@@ -162,12 +162,12 @@
           <div class="text-caption text-grey-7">Product</div>
           <div class="text-weight-medium">{{ viewRow.productName || '—' }}</div>
         </div>
-        <div class="row q-col-gutter-md">
-          <div class="col">
+        <div class="column">
+          <div>
             <div class="text-caption text-grey-7">Reviewer</div>
             <div>{{ viewRow.reviewerName || '—' }}</div>
           </div>
-          <div class="col">
+          <div class="q-mt-md">
             <div class="text-caption text-grey-7">Date</div>
             <div>{{ $datetime(viewRow.createdOnUtc) }}</div>
           </div>
@@ -188,10 +188,14 @@
           <q-badge :color="statusColor(viewRow.status)" :label="viewRow.status" />
         </div>
         <q-separator />
-        <div>
-          <div class="text-subtitle1 text-weight-medium">{{ viewRow.title || '(no title)' }}</div>
-          <div class="q-mt-sm" style="white-space: pre-wrap">{{ viewRow.body || '—' }}</div>
-        </div>
+          <div>
+            <div class="text-caption text-grey-7">Title</div>
+            <div class="text-subtitle1 text-weight-medium">{{ viewRow.title || '(no title)' }}</div>
+          </div>
+          <div>
+            <div class="text-caption text-grey-7">Review</div>
+            <div class="q-mt-sm" style="white-space: pre-wrap">{{ viewRow.body || '—' }}</div>
+          </div>
         <div v-if="viewRow.reply">
           <div class="text-caption text-grey-7">Store response</div>
           <div style="white-space: pre-wrap">{{ viewRow.reply }}</div>

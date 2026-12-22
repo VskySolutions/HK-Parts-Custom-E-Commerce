@@ -16,6 +16,6 @@ module.exports = {
   API_BASE_URL: "http://localhost:5144",
   WEB_BASE_URL: "http://localhost:9000",
   BUILD_PUBLIC_PATH: '/',
-  PUBLISH_FOLDER: "D:\\Vaibhav\\Publish\\HK Part Ecommerce\\vsky-web",
+  PUBLISH_FOLDER: "",
   IGNORE_PUBLIC_FOLDER: false
 }

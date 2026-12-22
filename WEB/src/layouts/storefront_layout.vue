@@ -275,7 +275,7 @@
     <!-- ===== Footer ===== -->
     <div class="sf-footer q-pb-md">
       <div class="sf-container">
-        <div class="row q-col-gutter-xl">
+        <div class="row justify-center q-col-gutter-xl">
           <!-- Brand + social -->
           <div class="col-12 col-sm-6 col-md-3">
             <div class="row items-center q-gutter-sm q-mb-md">
