@@ -53,7 +53,7 @@
       </q-td>
     </template>
     <template #actions="{ row }">
-      <q-btn flat round dense icon="o_edit" @click="open(row)"><q-tooltip>Edit</q-tooltip></q-btn>
+      <q-btn flat round dense icon="o_tune" @click="open(row)"><q-tooltip>Edit</q-tooltip></q-btn>
       <q-btn flat round dense icon="o_delete" color="negative" @click="remove(row)"><q-tooltip>Delete</q-tooltip></q-btn>
     </template>
   </AppDataTable>

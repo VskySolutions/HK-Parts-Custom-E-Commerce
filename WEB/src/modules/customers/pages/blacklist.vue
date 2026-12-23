@@ -29,7 +29,8 @@
       :pagination="pagination"
       show-actions
       no-data-label="Nobody is blocked."
-      @refresh="load"
+      @request="onRequest"
+      @refresh="reload"
     >
       <template #body-cell-name="cell">
         <q-td :props="cell">
@@ -57,7 +58,8 @@
       :pagination="pagination"
       show-actions
       no-data-label="No customer has been blocked yet."
-      @refresh="loadHistory"
+      @request="onHistoryRequest"
+      @refresh="reloadHistory"
     >
       <template #body-cell-name="cell">
         <q-td :props="cell">
@@ -157,21 +159,21 @@ const notify = useNotify()
 
 const columns = [
   { name: 'name', label: 'Name', field: (r) => nameOf(r), align: 'left', sortable: true },
-  { name: 'email', label: 'Email', field: 'email', align: 'left' },
-  { name: 'reason', label: 'Reason', field: 'reason', align: 'left' },
+  { name: 'email', label: 'Email', field: 'email', align: 'left', sortable: true },
+  { name: 'reason', label: 'Reason', field: 'reason', align: 'left', sortable: true },
   // Guest checkout A-31: which screen the block came from.
-  { name: 'source', label: 'Source', field: (r) => r.source || '—', align: 'left' },
-  { name: 'status', label: 'Status', field: 'status', align: 'center' }
+  { name: 'source', label: 'Source', field: (r) => r.source || '—', align: 'left', sortable: true },
+  { name: 'status', label: 'Status', field: 'status', align: 'center', sortable: true }
 ]
 const historyColumns = [
-  { name: 'name', label: 'Customer', field: (r) => nameOf(r), align: 'left' },
-  { name: 'email', label: 'Email', field: 'email', align: 'left' },
-  { name: 'timesBlocked', label: 'Times blocked', field: 'timesBlocked', align: 'center' },
-  { name: 'timesUnblocked', label: 'Times unblocked', field: 'timesUnblocked', align: 'center' },
-  { name: 'lastAction', label: 'Current status', field: 'lastAction', align: 'center' },
-  { name: 'lastActionUtc', label: 'Last change', field: 'lastActionUtc', align: 'left' }
+  { name: 'name', label: 'Customer', field: (r) => nameOf(r), align: 'left', sortable: true },
+  { name: 'email', label: 'Email', field: 'email', align: 'left', sortable: true },
+  { name: 'timesBlocked', label: 'Times blocked', field: 'timesBlocked', align: 'center', sortable: true },
+  { name: 'timesUnblocked', label: 'Times unblocked', field: 'timesUnblocked', align: 'center', sortable: true },
+  { name: 'lastAction', label: 'Current status', field: 'lastAction', align: 'center', sortable: true },
+  { name: 'lastActionUtc', label: 'Last change', field: 'lastActionUtc', align: 'left', sortable: true }
 ]
-const pagination = ref({ rowsPerPage: 25 })
+const pagination = ref({ page: 1, rowsPerPage: 10, rowsNumber: 0 })
 
 const tab = ref('entries')
 const search = ref('')
@@ -203,18 +205,25 @@ function formatDate (v) {
 
 const searchTerm = computed(() => search.value.trim() || undefined)
 
-async function load () {
+async function load (props) {
+  const p = props?.pagination || pagination.value
   loading.value = true
   try {
     // Only currently blocked entries: an unblocked (Inactive) entry is kept server-side for its attempt history
     // but drops off this list, and its customer reappears in the Customers list.
-    const res = await blacklistApi.list({ 
+    const result = await blacklistApi.list({ 
       search: searchTerm.value, 
       status: 'Blocked', 
-      page: 1, 
-      pageSize: 200
+      page: p.page,
+      pageSize: p.rowsPerPage,
+      sortBy: p.sortBy || undefined,
+      sortDescending: !!p.descending
     })
-    rows.value = res?.items || []
+    // rows.value = res?.items || []
+    const items = Array.isArray(result) ? result : result?.items || []
+    const total = Array.isArray(result) ? result.length : result?.totalCount ?? items.length
+    rows.value = items
+    pagination.value = { ...p, rowsNumber: total }
   } catch (err) {
     rows.value = []
     notify.error(getApiErrorMessage(err))
@@ -222,12 +231,25 @@ async function load () {
     loading.value = false
   }
 }
+function onRequest (props) { load(props) }
+function reload () { load({ pagination: { ...pagination.value, page: 1 } }) }
 
-async function loadHistory () {
+async function loadHistory (props) {
   loadingHistory.value = true
+  const p = props?.pagination || pagination.value
   try {
-    const res = await blacklistApi.history({ search: searchTerm.value, page: 1, pageSize: 200 })
-    history.value = res?.items || []
+    const result = await blacklistApi.history({ 
+      search: searchTerm.value, 
+      page: p.page,
+      pageSize: p.rowsPerPage,
+      sortBy: p.sortBy || undefined,
+      sortDescending: !!p.descending })
+      
+    // history.value = result?.items || []
+    const items = Array.isArray(result) ? result : result?.items || []
+    const total = Array.isArray(result) ? result.length : result?.totalCount ?? items.length
+    history.value = items
+    pagination.value = { ...p, rowsNumber: total }
   } catch (err) {
     history.value = []
     notify.error(getApiErrorMessage(err))
@@ -235,6 +257,9 @@ async function loadHistory () {
     loadingHistory.value = false
   }
 }
+
+function onHistoryRequest (props) { loadHistory(props) }
+function reloadHistory () { loadHistory({ pagination: { ...pagination.value, page: 1 } }) }
 
 async function openTimeline (row) {
   timelineRow.value = row

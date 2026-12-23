@@ -146,7 +146,7 @@
           <q-tooltip>View full review</q-tooltip>
         </q-btn>
         <!-- PHP Reviews: Edit / Delete -->
-        <q-btn flat round dense icon="o_edit" color="primary" @click="onEdit(row)">
+        <q-btn flat round dense icon="o_tune" color="primary" @click="onEdit(row)">
           <q-tooltip>Edit</q-tooltip>
         </q-btn>
         <q-btn flat round dense icon="o_delete" color="negative" :loading="deletingId === row.id" @click="onDelete(row)">
