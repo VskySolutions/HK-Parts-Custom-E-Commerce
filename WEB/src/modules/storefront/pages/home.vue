@@ -90,6 +90,8 @@
       <CmsWidgets page-slug="home-page" location="middle_body" />
       <!-- Layout → Product Blocks linked to the Home Page (entry → Page Assn.) -->
       <PageProductBlocks page-slug="home-page" />
+      <!-- Layout → Media entries linked to the Home Page (entry → Page Assn.) -->
+      <PageMedia page-slug="home-page" />
       <CmsWidgets page-slug="home-page" location="after_content" />
       <CmsWidgets page-slug="home-page" location="lower_body" />
     </template>
@@ -136,6 +138,7 @@ import RecentlyViewed from 'modules/storefront/components/RecentlyViewed.vue'
 import MarketingSlider from 'modules/storefront/components/layout/MarketingSlider.vue'
 import CmsWidgets from 'modules/storefront/components/layout/CmsWidgets.vue'
 import PageProductBlocks from 'modules/storefront/components/layout/PageProductBlocks.vue'
+import PageMedia from 'modules/storefront/components/layout/PageMedia.vue'
 import { useRouter } from 'vue-router'
 import { useStorefrontSeo } from 'composables/useStorefrontSeo'
 import { cmsApi, sanitizeCmsHtml } from 'modules/storefront/cms-api'

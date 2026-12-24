@@ -113,6 +113,8 @@
     <template v-if="page">
       <!-- Layout → Product Blocks linked to this page (entry → Page Assn.) -->
       <PageProductBlocks :page-slug="page.slug" />
+      <!-- Layout → Media entries linked to this page (entry → Page Assn.) -->
+      <PageMedia :page-slug="page.slug" />
       <CmsWidgets :page-slug="page.slug" location="after_content" />
       <CmsWidgets :page-slug="page.slug" location="lower_body" />
       <!-- Custom page scripts (PHP {!! $page->scripts !!}) -->
@@ -135,6 +137,7 @@ import { cmsApi, sanitizeCmsHtml } from 'modules/storefront/cms-api'
 import { absolutizeMedia, siteUrl, isInternalUrl } from 'modules/storefront/layout-api'
 import CmsWidgets from 'modules/storefront/components/layout/CmsWidgets.vue'
 import PageProductBlocks from 'modules/storefront/components/layout/PageProductBlocks.vue'
+import PageMedia from 'modules/storefront/components/layout/PageMedia.vue'
 import CmsCtas from 'modules/storefront/components/layout/CmsCtas.vue'
 import CmsRawHtml from 'modules/storefront/components/layout/CmsRawHtml.vue'
 import EntryExtras from 'modules/storefront/components/layout/EntryExtras.vue'

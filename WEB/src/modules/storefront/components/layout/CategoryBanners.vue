@@ -35,7 +35,7 @@
 /*
  * Category Banners component entries attached to a catalog category (PHP Ecommerce/category banners:
  * background image2, logo image, summary, button). Emits the count so the page can drop its own banner
- * image when CMS banners exist, as PHP did.
+ * image when CMS banners exist, as PHP did. Pass `items` to show already-loaded entries instead.
  */
 import { ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
@@ -43,15 +43,19 @@ import { mediaUrl } from 'services/api'
 import { layoutApi, siteUrl, isInternalUrl } from 'modules/storefront/layout-api'
 import CmsHtml from './CmsHtml.vue'
 
-const props = defineProps({ categoryId: { type: String, default: null } })
+const props = defineProps({
+  categoryId: { type: String, default: null },
+  items: { type: Array, default: null }
+})
 const emit = defineEmits(['loaded'])
 const router = useRouter()
 const banners = ref([])
 const slide = ref(0)
 
-watch(() => props.categoryId, async (id) => {
-  banners.value = []
+watch([() => props.categoryId, () => props.items], async ([id, items]) => {
+  banners.value = items || []
   slide.value = 0
+  if (items) return
   if (!id) { emit('loaded', 0); return }
   try {
     const rows = await layoutApi.entries('category-banners', { productCategoryId: id })

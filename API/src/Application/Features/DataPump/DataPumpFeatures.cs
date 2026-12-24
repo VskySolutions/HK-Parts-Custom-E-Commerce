@@ -7,6 +7,7 @@ using HKPartsEcommerce.Application.Common.Exceptions;
 using HKPartsEcommerce.Application.Common.Interfaces;
 using HKPartsEcommerce.Application.Common.Models;
 using HKPartsEcommerce.Application.Common.Utilities;
+using HKPartsEcommerce.Application.Features.Inventory;
 using HKPartsEcommerce.Application.Features.Products;
 using HKPartsEcommerce.Domain.Entities;
 using HKPartsEcommerce.Domain.Enums;
@@ -202,6 +203,7 @@ public class ImportInventoryCommandHandler : IRequestHandler<ImportInventoryComm
 
         var stores = await _db.Stores.AsNoTracking().Select(s => new { s.Id, s.Name }).ToListAsync(ct);
         if (stores.All(s => s.Id != r.StoreId)) throw new NotFoundException(nameof(Store), r.StoreId);
+        var single = await SingleStoreStock.StoreIdAsync(_db, ct);
         var skus = await DataPumpMap.SkuIndexAsync(_db, ct);
 
         for (var i = 1; i < rows.Count; i++)
@@ -240,8 +242,9 @@ public class ImportInventoryCommandHandler : IRequestHandler<ImportInventoryComm
             }
 
             var oldQty = await _db.InventoryLevels.AsNoTracking()
-                .Where(l => l.ProductId == target.ProductId && l.ProductVariantId == target.VariantId && l.StoreId == storeId)
-                .Select(l => (int?)l.StockQuantity).FirstOrDefaultAsync(ct);
+                .Where(l => l.ProductId == target.ProductId && l.ProductVariantId == target.VariantId
+                    && (l.StoreId == storeId || storeId == single)) // single-store mode: the primary's stock is the total
+                .SumAsync(l => (int?)l.StockQuantity, ct);
             await _inventory.SetStockLevelAsync(target.ProductId, target.VariantId, storeId, qty, null, ct);
             if (setStatus && target.VariantId is null)
             {
@@ -283,10 +286,17 @@ public class ExportInventoryQueryHandler : IRequestHandler<ExportInventoryQuery,
 
     public async Task<FileExportDto> Handle(ExportInventoryQuery r, CancellationToken ct)
     {
-        var levels = await _db.InventoryLevels.AsNoTracking()
-            .Where(l => r.StoreId == null || l.StoreId == r.StoreId)
-            .Select(l => new { l.ProductId, l.ProductVariantId, Store = l.Store!.Name, l.StockQuantity, l.ReservedQuantity })
+        // Single-store mode: one row per item with its total, so exporting and re-importing keeps the numbers.
+        var single = await SingleStoreStock.StoreIdAsync(_db, ct);
+        var merge = single is not null && (r.StoreId is null || r.StoreId == single);
+        var stored = await _db.InventoryLevels.AsNoTracking()
+            .Where(l => merge || r.StoreId == null || l.StoreId == r.StoreId)
             .ToListAsync(ct);
+        if (merge) stored = SingleStoreStock.Merge(stored, single!.Value);
+        var storeNames = await _db.Stores.AsNoTracking().ToDictionaryAsync(s => s.Id, s => s.Name, ct);
+        var levels = stored
+            .Select(l => new { l.ProductId, l.ProductVariantId, Store = storeNames.GetValueOrDefault(l.StoreId), l.StockQuantity, l.ReservedQuantity })
+            .ToList();
         var products = await _db.Products.AsNoTracking().Where(p => p.Sku != null && p.Sku != "")
             .Select(p => new { p.Id, p.Sku, p.Name, p.StockStatusOverride }).OrderBy(p => p.Sku).ToListAsync(ct);
         var variants = await _db.ProductVariants.AsNoTracking().Where(v => v.Sku != null && v.Sku != "")

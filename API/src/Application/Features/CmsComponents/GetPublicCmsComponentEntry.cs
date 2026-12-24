@@ -40,6 +40,7 @@ public class GetPublicCmsComponentEntryQueryHandler : IRequestHandler<GetPublicC
                 && (e.ExpireAtUtc == null || e.ExpireAtUtc > now), ct)
             ?? throw new NotFoundException(nameof(CMSComponentEntry), slug);
         var dto = (await CmsPublicEntries.BuildAsync(_db, entry.Component!, new[] { entry }, _cookies.All, now, ct))[0];
+        await CmsPublicEntries.FillRelatedAsync(_db, dto, _cookies.All, now, ct);
         // "All entries" security withholds the SEO block too (it can carry the summary as its description).
         if (!dto.AccessDenied) dto.Seo = await SeoEntities.GetStorefrontSeoAsync(_db, SeoEntityType.ComponentEntry, entry.Id, ct);
         dto.CommentsEnabled = !dto.AccessDenied && CmsComponentFields.IsOn(entry.Component!.FieldsJson, "comments");

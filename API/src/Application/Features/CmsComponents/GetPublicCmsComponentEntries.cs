@@ -179,7 +179,7 @@ internal static class CmsPublicEntries
                 .OrderBy(r => r.DisplayOrder).ThenBy(r => r.RelatedEntry!.Name)
                 .Select(r => new CmsRelatedEntryDto
                 {
-                    Id = r.RelatedEntryId, ComponentId = r.RelatedEntry!.ComponentId, ComponentAlias = r.RelatedEntry.Component!.Alias,
+                    Id = r.RelatedEntryId, ComponentId = r.RelatedEntry!.ComponentId, ComponentAlias = r.RelatedEntry.Component!.Alias, ComponentName = r.RelatedEntry.Component.Name,
                     Name = r.RelatedEntry.Name, Slug = r.RelatedEntry.Slug, DisplayOrder = r.DisplayOrder,
                 }).ToList();
 
@@ -187,6 +187,27 @@ internal static class CmsPublicEntries
             result.Add(dto);
         }
         return result;
+    }
+
+    /// <summary>
+    /// Component Relations on a detail page: loads each linked entry's content so the page can show it, not just its
+    /// name. The linked entry's own component security applies; entries it withholds entirely are left out.
+    /// </summary>
+    public static async Task FillRelatedAsync(
+        IApplicationDbContext db, CmsComponentEntryPublicDto dto, IReadOnlyDictionary<string, string>? cookies, DateTime now, CancellationToken ct)
+    {
+        if (dto.Related.Count == 0) return;
+
+        var ids = dto.Related.Select(r => r.Id).ToList();
+        var rows = await db.CMSComponentEntries.AsNoTracking().Include(e => e.Component).WithPublicDetails()
+            .Where(e => ids.Contains(e.Id)).ToListAsync(ct);
+        var built = new Dictionary<Guid, CmsComponentEntryPublicDto>();
+        foreach (var g in rows.GroupBy(e => e.ComponentId))
+            foreach (var x in await BuildAsync(db, g.First().Component!, g.ToList(), cookies, now, ct))
+                if (!x.AccessDenied) built[x.Id] = x;
+
+        dto.Related = dto.Related.Where(r => built.ContainsKey(r.Id)).ToList();
+        foreach (var r in dto.Related) r.Entry = built[r.Id];
     }
 
     /// <summary>PHP security levels: 1 = whole entry withheld (identity fields stay), 2 = only images/files withheld.</summary>
@@ -209,6 +230,7 @@ internal static class CmsPublicEntries
 /// <summary>
 /// Storefront: live entries of an active component. Optional filters: component category slug, featured only,
 /// CMS page slug (entries attached to that page, in page order), catalog category id (Category Banners),
+/// catalog product id (entries linked to that product on Catalog Assn.),
 /// parent entry (sub-component entries of one parent entry).
 /// </summary>
 public record GetPublicCmsComponentEntriesQuery(
@@ -220,7 +242,8 @@ public record GetPublicCmsComponentEntriesQuery(
     int Limit = 50,
     string? OrderBy = null,
     bool? OrderDescending = null,
-    Guid? ParentEntryId = null) : IRequest<IReadOnlyList<CmsComponentEntryPublicDto>>;
+    Guid? ParentEntryId = null,
+    Guid? ProductId = null) : IRequest<IReadOnlyList<CmsComponentEntryPublicDto>>;
 
 public class GetPublicCmsComponentEntriesQueryHandler : IRequestHandler<GetPublicCmsComponentEntriesQuery, IReadOnlyList<CmsComponentEntryPublicDto>>
 {
@@ -251,6 +274,7 @@ public class GetPublicCmsComponentEntriesQueryHandler : IRequestHandler<GetPubli
         if (!string.IsNullOrWhiteSpace(r.CategorySlug)) q = q.Where(e => e.ComponentCategories.Any(c => c.Category!.Slug == r.CategorySlug && c.Category.IsActive));
         if (r.FeaturedOnly == true) q = q.Where(e => e.IsFeatured);
         if (r.ProductCategoryId.HasValue) q = q.Where(e => e.ProductCategories.Any(c => c.CategoryId == r.ProductCategoryId));
+        if (r.ProductId.HasValue) q = q.Where(e => e.Products.Any(p => p.ProductId == r.ProductId));
         if (r.ParentEntryId.HasValue) q = q.Where(e => e.ParentEntryId == r.ParentEntryId);
 
         IOrderedQueryable<CMSComponentEntry> ordered;

@@ -22,7 +22,8 @@
 
 <script setup>
 /* One Media Center entry as a card — PHP latest-media / media list "brick": links to the external URL
-   (new tab), else the document download, else the on-site article page. */
+   (new tab), else the document download, else the on-site article page. An entry with Component Relations
+   or linked products always opens its article page: that is where they show (it keeps a button to the URL / document). */
 import { computed } from 'vue'
 import { mediaUrl } from 'services/api'
 import { youtubeId } from 'modules/storefront/layout-api'
@@ -31,9 +32,11 @@ const props = defineProps({ entry: { type: Object, required: true } })
 
 const link = computed(() => {
   const e = props.entry
+  const article = { external: false, to: { name: 'shop-media-detail', params: { slug: e.slug || e.id } } }
+  if (e.slug && (e.related?.length || e.products?.length)) return article
   if (e.url) return { external: true, href: e.url }
   if (e.documentUrl) return { external: true, href: mediaUrl(e.documentUrl) }
-  return { external: false, to: { name: 'shop-media-detail', params: { slug: e.slug || e.id } } }
+  return article
 })
 const linkAttrs = computed(() => link.value.external
   ? { href: link.value.href, target: '_blank', rel: 'noopener' }

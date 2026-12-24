@@ -148,6 +148,7 @@ public class InventoryService : IInventoryService
         level.StockQuantity = quantity;
         if (lowStockThreshold.HasValue)
             level.LowStockThreshold = lowStockThreshold.Value;
+        await SingleStoreStock.AbsorbOtherStoresAsync(_db, level, keepThreshold: lowStockThreshold is null, ct);
 
         ClearAlertIfReplenished(level);
         await _db.SaveChangesAsync(ct);

@@ -49,15 +49,7 @@
     </div>
 
     <!-- Component Relations -->
-    <div v-if="entry.related?.length" class="q-mb-md">
-      <h2 class="cms-media-detail__heading">Related</h2>
-      <ul class="cms-entry-extras__related">
-        <li v-for="r in entry.related" :key="r.id">
-          <router-link v-if="r.componentAlias === 'media' && r.slug" :to="{ name: 'shop-media-detail', params: { slug: r.slug } }">{{ r.name }}</router-link>
-          <span v-else>{{ r.name }}</span>
-        </li>
-      </ul>
-    </div>
+    <RelatedEntries v-if="entry.related?.length" :related="entry.related" />
   </div>
 </template>
 
@@ -68,6 +60,7 @@
  */
 import { computed } from 'vue'
 import CmsHtml from 'modules/storefront/components/layout/CmsHtml.vue'
+import RelatedEntries from 'modules/storefront/components/layout/RelatedEntries.vue'
 
 const props = defineProps({ entry: { type: Object, required: true } })
 
@@ -119,5 +112,4 @@ function dayText (d) {
 .cms-entry-extras__hours th { text-align: left; padding: 2px 16px 2px 0; font-weight: 600; }
 .cms-entry-extras__hours td { padding: 2px 0; }
 .cms-entry-extras__thumb img { max-width: 220px; max-height: 160px; border-radius: 4px; display: block; }
-.cms-entry-extras__related { margin: 0; padding-left: 20px; }
 </style>

@@ -244,9 +244,12 @@ public class CmsRelatedEntryDto
     public Guid Id { get; set; }
     public Guid ComponentId { get; set; }
     public string? ComponentAlias { get; set; }
+    public string? ComponentName { get; set; }
     public string Name { get; set; } = string.Empty;
     public string? Slug { get; set; }
     public int DisplayOrder { get; set; }
+    /// <summary>The linked entry's own content; filled on the storefront detail response only.</summary>
+    public CmsComponentEntryPublicDto? Entry { get; set; }
 }
 
 public class CmsLinkRefDto
