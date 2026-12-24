@@ -1,9 +1,11 @@
-using MediatR;
-using Microsoft.EntityFrameworkCore;
 using HKPartsEcommerce.Application.Common.Interfaces;
+using HKPartsEcommerce.Application.Common.Extensions;
 using HKPartsEcommerce.Application.Common.Models;
 using HKPartsEcommerce.Domain.Entities;
 using HKPartsEcommerce.Domain.Enums;
+using MediatR;
+using Microsoft.EntityFrameworkCore;
+using static Microsoft.EntityFrameworkCore.DbLoggerCategory;
 
 namespace HKPartsEcommerce.Application.Features.Checkout;
 
@@ -58,12 +60,21 @@ public class CustomerBlacklistHistoryEventDto
     public string? ChangedBy { get; set; }
 }
 
-public record ListCustomerBlacklistHistoryQuery(string? Search = null, int Page = 1, int PageSize = 25)
+public record ListCustomerBlacklistHistoryQuery(string? Search = null, int Page = 1, int PageSize = 20, string? SortBy = null, bool SortDescending = false)
     : IRequest<PaginatedList<CustomerBlacklistHistorySummaryDto>>;
 
 public class ListCustomerBlacklistHistoryQueryHandler
     : IRequestHandler<ListCustomerBlacklistHistoryQuery, PaginatedList<CustomerBlacklistHistorySummaryDto>>
 {
+    private static readonly IReadOnlyDictionary<string, string> SortMap = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+    {
+        ["email"] = "Email",
+        ["timesBlocked"] = "TimesBlocked",
+        ["timesUnblocked"] = "TimesUnblocked",
+        ["lastAction"] = "LastAction",
+        ["lastActionUtc"] = "LastActionUtc"
+    };
+
     private readonly IApplicationDbContext _db;
 
     public ListCustomerBlacklistHistoryQueryHandler(IApplicationDbContext db) => _db = db;
@@ -71,28 +82,68 @@ public class ListCustomerBlacklistHistoryQueryHandler
     public async Task<PaginatedList<CustomerBlacklistHistorySummaryDto>> Handle(ListCustomerBlacklistHistoryQuery request, CancellationToken ct)
     {
         var events = _db.CustomerBlacklistEvents.AsNoTracking();
+
         if (!string.IsNullOrWhiteSpace(request.Search))
         {
             var s = request.Search.Trim();
-            var keys = events.Where(e => (e.Email != null && e.Email.Contains(s))
-                                         || (e.FirstName != null && e.FirstName.Contains(s))
-                                         || (e.LastName != null && e.LastName.Contains(s)))
+            var searchParts = s.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+
+            var keys = events
+                .Where(e =>
+                    (e.Email != null && e.Email.Contains(s)) ||
+                    (e.FirstName != null && e.FirstName.Contains(s)) ||
+                    (e.LastName != null && e.LastName.Contains(s)) ||
+                    (
+                        searchParts.Length > 1 &&
+                        e.FirstName != null &&
+                        e.LastName != null &&
+                        (
+                            (e.FirstName + " " + e.LastName).Contains(s) ||
+                            (e.LastName + " " + e.FirstName).Contains(s)
+                        )
+                    ))
                 .Select(e => e.SubjectKey);
+
             events = events.Where(e => keys.Contains(e.SubjectKey));
         }
+
+        //var grouped = events
+        //    .GroupBy(e => e.SubjectKey)
+        //    .Select(g => new HistoryAggregate
+        //    {
+        //        SubjectKey = g.Key,
+        //        TimesBlocked = g.Count(e => e.Action == CustomerBlacklistAction.Blocked),
+        //        TimesUnblocked = g.Count(e => e.Action == CustomerBlacklistAction.Unblocked),
+        //        LastActionUtc = g.Max(e => e.AtUtc),
+        //    })
+        //    .OrderByDescending(x => x.LastActionUtc);
 
         var grouped = events
             .GroupBy(e => e.SubjectKey)
             .Select(g => new HistoryAggregate
             {
                 SubjectKey = g.Key,
+                FirstName = g.OrderByDescending(e => e.AtUtc).ThenByDescending(e => e.CreatedOnUtc).Select(e => e.FirstName).FirstOrDefault(),
+                LastName = g.OrderByDescending(e => e.AtUtc).ThenByDescending(e => e.CreatedOnUtc).Select(e => e.LastName).FirstOrDefault(),
                 TimesBlocked = g.Count(e => e.Action == CustomerBlacklistAction.Blocked),
                 TimesUnblocked = g.Count(e => e.Action == CustomerBlacklistAction.Unblocked),
                 LastActionUtc = g.Max(e => e.AtUtc),
-            })
-            .OrderByDescending(x => x.LastActionUtc);
+                LastAction = g.OrderByDescending(e => e.AtUtc).ThenByDescending(e => e.CreatedOnUtc).Select(e => e.Action.ToString()).FirstOrDefault(),
+                Email = g.OrderByDescending(e => e.AtUtc).ThenByDescending(e => e.CreatedOnUtc).Select(e => e.Email).FirstOrDefault()
+            });
 
-        var page = await PaginatedList<HistoryAggregate>.CreateAsync(grouped, request.Page, Math.Clamp(request.PageSize, 1, 200), ct);
+        IQueryable<HistoryAggregate> ordered;
+
+        if (string.Equals(request.SortBy, "name", StringComparison.OrdinalIgnoreCase))
+        {
+            ordered = request.SortDescending ? grouped.OrderByDescending(x => x.FirstName).ThenByDescending(x => x.LastName) : grouped.OrderBy(x => x.FirstName).ThenBy(x => x.LastName);
+        }
+        else
+        {
+            ordered = grouped.ApplySort(request.SortBy, request.SortDescending, SortMap, defaultSort: q => q.OrderByDescending(x => x.LastActionUtc));
+        }
+
+        var page = await PaginatedList<HistoryAggregate>.CreateAsync(ordered, request.Page, request.PageSize, ct);
 
         // Name / email / latest action from each person's most recent event.
         var keysOnPage = page.Items.Select(x => x.SubjectKey).ToList();
@@ -101,8 +152,8 @@ public class ListCustomerBlacklistHistoryQueryHandler
                 .OrderByDescending(e => e.AtUtc).ThenByDescending(e => e.CreatedOnUtc)
                 .Select(e => new { e.SubjectKey, e.CustomerId, e.FirstName, e.LastName, e.Email, e.Action })
                 .ToListAsync(ct))
-            .GroupBy(e => e.SubjectKey)
-            .ToDictionary(g => g.Key, g => g.First());
+                .GroupBy(e => e.SubjectKey)
+                .ToDictionary(g => g.Key, g => g.First());
 
         var items = page.Items.Select(x =>
         {
@@ -116,7 +167,8 @@ public class ListCustomerBlacklistHistoryQueryHandler
                 Email = last?.Email,
                 TimesBlocked = x.TimesBlocked,
                 TimesUnblocked = x.TimesUnblocked,
-                LastAction = last?.Action.ToString() ?? string.Empty,
+                //LastAction = last?.Action.ToString() ?? string.Empty,
+                LastAction = x.LastAction ?? string.Empty,
                 LastActionUtc = x.LastActionUtc,
             };
         }).ToList();
@@ -126,10 +178,14 @@ public class ListCustomerBlacklistHistoryQueryHandler
 
     public class HistoryAggregate
     {
+        public string? FirstName { get; set; }
+        public string? LastName { get; set; }
         public string SubjectKey { get; set; } = string.Empty;
         public int TimesBlocked { get; set; }
         public int TimesUnblocked { get; set; }
         public DateTime LastActionUtc { get; set; }
+        public string? LastAction { get; set; }
+        public string? Email { get; set; }
     }
 }
 

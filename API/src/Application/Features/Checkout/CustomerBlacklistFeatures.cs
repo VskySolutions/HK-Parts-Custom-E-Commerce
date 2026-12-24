@@ -1,11 +1,13 @@
 using FluentValidation;
-using MediatR;
-using Microsoft.EntityFrameworkCore;
 using HKPartsEcommerce.Application.Common.Exceptions;
+using HKPartsEcommerce.Application.Common.Extensions;
 using HKPartsEcommerce.Application.Common.Interfaces;
 using HKPartsEcommerce.Application.Common.Models;
 using HKPartsEcommerce.Domain.Entities;
 using HKPartsEcommerce.Domain.Enums;
+using MediatR;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 
 namespace HKPartsEcommerce.Application.Features.Checkout;
 
@@ -106,11 +108,21 @@ public static class CustomerBlacklistMatcher
     private static string? Norm(string? v) => string.IsNullOrWhiteSpace(v) ? null : v.Trim().ToLowerInvariant();
 }
 
-public record ListCustomerBlacklistQuery(string? Search = null, CustomerBlacklistStatus? Status = null, int Page = 1, int PageSize = 25)
+public record ListCustomerBlacklistQuery(string? Search = null, CustomerBlacklistStatus? Status = null, int Page = 1, int PageSize = 20, string? SortBy = null, bool SortDescending = false)
     : IRequest<PaginatedList<CustomerBlacklistEntryDto>>;
 
 public class ListCustomerBlacklistQueryHandler : IRequestHandler<ListCustomerBlacklistQuery, PaginatedList<CustomerBlacklistEntryDto>>
 {
+    private static readonly IReadOnlyDictionary<string, string> SortMap = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+    {
+        ["email"] = "Email",
+        ["reason"] = "Reason",
+        ["source"] = "Source",
+        ["status"] = "Status",
+        ["firstname"] = "FirstName",
+        ["lastname"] = "LastName"
+    };
+
     private readonly IApplicationDbContext _db;
 
     public ListCustomerBlacklistQueryHandler(IApplicationDbContext db) => _db = db;
@@ -118,19 +130,45 @@ public class ListCustomerBlacklistQueryHandler : IRequestHandler<ListCustomerBla
     public async Task<PaginatedList<CustomerBlacklistEntryDto>> Handle(ListCustomerBlacklistQuery request, CancellationToken ct)
     {
         var query = _db.CustomerBlacklistEntries.AsNoTracking();
+
         if (!string.IsNullOrWhiteSpace(request.Search))
         {
             var s = request.Search.Trim();
-            query = query.Where(x => (x.Email != null && x.Email.Contains(s))
-                                     || (x.FirstName != null && x.FirstName.Contains(s))
-                                     || (x.LastName != null && x.LastName.Contains(s))
-                                     || (x.Reason != null && x.Reason.Contains(s)));
+            var searchParts = s.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+
+            query = query.Where(e =>
+                (e.Email != null && e.Email.Contains(s)) ||
+                (e.FirstName != null && e.FirstName.Contains(s)) ||
+                (e.LastName != null && e.LastName.Contains(s)) ||
+                (e.Reason != null && e.Reason.Contains(s)) ||
+                (e.Notes != null && e.Notes.Contains(s)) ||
+                (e.Source != null && e.Source.Contains(s)) ||
+                (
+                    searchParts.Length > 1 &&
+                    e.FirstName != null &&
+                    e.LastName != null &&
+                    (
+                        (e.FirstName + " " + e.LastName).Contains(s) ||
+                        (e.LastName + " " + e.FirstName).Contains(s)
+                    )
+                )
+            );
         }
+
         if (request.Status is CustomerBlacklistStatus status)
             query = query.Where(x => x.Status == status);
 
-        var page = await PaginatedList<CustomerBlacklistEntry>.CreateAsync(
-            query.OrderByDescending(x => x.CreatedOnUtc), request.Page, Math.Clamp(request.PageSize, 1, 200), ct);
+        IQueryable<CustomerBlacklistEntry> ordered;
+
+        if (string.Equals(request.SortBy, "name", StringComparison.OrdinalIgnoreCase))
+        {
+            ordered = request.SortDescending ? query.OrderByDescending(x => x.FirstName).ThenByDescending(x => x.LastName) : query.OrderBy(x => x.FirstName).ThenBy(x => x.LastName);
+        }
+        else
+        {
+            ordered = query.ApplySort(request.SortBy, request.SortDescending, SortMap, defaultSort: q => q.OrderByDescending(x => x.CreatedOnUtc));
+        }
+        var page = await PaginatedList<CustomerBlacklistEntry>.CreateAsync(ordered, request.Page, request.PageSize, ct);
 
         var ids = page.Items.Select(x => x.Id).ToList();
 
