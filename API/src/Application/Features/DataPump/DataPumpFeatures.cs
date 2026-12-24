@@ -27,6 +27,7 @@ public static class DataBatchTypes
     public const string PriceImport = "price-import";
     public const string PriceExport = "price-export";
     public const string ImageImport = "image-import";
+    public const string ProductExport = "product-export";
 }
 
 public class DataBatchDto

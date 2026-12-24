@@ -14,7 +14,7 @@
           outlined
           debounce="400"
           placeholder="Quick search by name or SKU"
-          class="q-mr-sm"
+          class="admin-search-input"
           style="min-width: 240px"
           @update:model-value="reload"
         >
@@ -30,7 +30,7 @@
       </template>
     </AppListHeader>
 
-    <AppFilterDrawer v-model="filtersOpen" title="Filter products" @clear="clearFilters">
+    <AppFilterDrawer v-model="filtersOpen" title="Filter products" :clear-disabled="activeFilterCount === 0" @clear="clearFilters">
       <AppSelect
         v-model="typeFilter"
         label="Product type"
@@ -51,6 +51,62 @@
         :options="featuredOptions"
         @update:model-value="reload"
       />
+      <!-- Category filter -->
+      <AppSelect
+        v-model="categoryFilter"
+        label="Category"
+        clearable
+        placeholder="Any category"
+        :options="categoryOptions"
+        @update:model-value="reload"
+      />
+
+      <!-- Brand / Manufacturer filter -->
+      <AppSelect
+        v-model="manufacturerFilter"
+        label="Brand"
+        clearable
+        placeholder="Any brand"
+        :options="manufacturerOptions"
+        @update:model-value="reload"
+      />
+
+      <!-- Stock status filter -->
+      <AppSelect
+        v-model="stockStatusFilter"
+        label="Stock status"
+        :options="stockStatusOptions"
+        @update:model-value="reload"
+      />
+
+      <!-- Price range filters (Min / Max) -->
+      <div class="row q-col-gutter-sm">
+        <div class="col-6">
+          <q-input
+            v-model.number="minPriceFilter"
+            type="number"
+            dense
+            outlined
+            clearable
+            debounce="400"
+            label="Min price"
+            @update:model-value="reload"
+          />
+        </div>
+        <div class="col-6">
+          <q-input
+            v-model.number="maxPriceFilter"
+            type="number"
+            dense
+            outlined
+            clearable
+            debounce="400"
+            label="Max price"
+            @update:model-value="reload"
+          />
+        </div>
+      </div>
+      
     </AppFilterDrawer>
 
     <!-- Bulk selection bar: shown while products are ticked (the header checkbox ticks the current page). -->
@@ -161,12 +217,13 @@
 import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { getApiErrorMessage } from 'services/api'
-import { productApi, productTypeOptions } from 'modules/catalog/api'
+// import { productApi, productTypeOptions } from 'modules/catalog/api'
 import { catalogSettingsApi } from 'modules/tools/api'
 import { usePermissions } from 'composables/usePermissions'
 import { useNotify } from 'composables/useNotify'
 import { deleteConfirmation } from 'dialogs/delete_confirmation'
 import { confirmation } from 'dialogs/confirmation'
+import { productApi, productTypeOptions, categoryApi, manufacturerApi } from 'modules/catalog/api'
 
 const router = useRouter()
 const notify = useNotify()
@@ -196,12 +253,32 @@ const featuredOptions = [
   { label: 'Not featured', value: false }
 ]
 
+// Options for stock status filter dropdown
+const stockStatusOptions = [
+  { label: 'All', value: null },
+  { label: 'In stock', value: 'in_stock' },
+  { label: 'Out of stock', value: 'out_of_stock' },
+  { label: 'Low stock', value: 'low_stock' }
+]
+
+// Dynamic options loaded from API
+const categoryOptions = ref([])
+const manufacturerOptions = ref([])
+
 const rows = ref([])
 const loading = ref(false)
 const search = ref('')
 const typeFilter = ref(null)
 const publishedFilter = ref(null)
 const featuredFilter = ref(null)
+
+// New advanced filter states
+const categoryFilter = ref(null)
+const manufacturerFilter = ref(null)
+const stockStatusFilter = ref(null)
+const minPriceFilter = ref(null)
+const maxPriceFilter = ref(null)
+
 const filtersOpen = ref(false)
 const copyingId = ref(null)
 const pagination = ref({ page: 1, rowsPerPage: 10, rowsNumber: 0 })
@@ -211,13 +288,23 @@ const bulkBusy = ref(null)
 
 // Count of active advanced filters (drives the "Advanced" button badge).
 const activeFilterCount = computed(() =>
-  (typeFilter.value ? 1 : 0) + (publishedFilter.value !== null ? 1 : 0) + (featuredFilter.value !== null ? 1 : 0)
+  (typeFilter.value ? 1 : 0) + (publishedFilter.value !== null ? 1 : 0) + (featuredFilter.value !== null ? 1 : 0)+
+  (categoryFilter.value ? 1 : 0) +
+  (manufacturerFilter.value ? 1 : 0) +
+  (stockStatusFilter.value ? 1 : 0) +
+  (minPriceFilter.value !== null && minPriceFilter.value !== '' ? 1 : 0) +
+  (maxPriceFilter.value !== null && maxPriceFilter.value !== '' ? 1 : 0)
 )
 
 function clearFilters () {
   typeFilter.value = null
   publishedFilter.value = null
   featuredFilter.value = null
+  categoryFilter.value = null
+  manufacturerFilter.value = null
+  stockStatusFilter.value = null
+  minPriceFilter.value = null
+  maxPriceFilter.value = null
   reload()
 }
 
@@ -237,6 +324,14 @@ async function fetch (props) {
       type: typeFilter.value || undefined,
       isPublished: publishedFilter.value === null ? undefined : publishedFilter.value,
       isFeatured: featuredFilter.value === null ? undefined : featuredFilter.value,
+
+      // New advanced filter query parameters
+      categoryId: categoryFilter.value || undefined,
+      manufacturerId: manufacturerFilter.value || undefined,
+      stockStatus: stockStatusFilter.value || undefined,
+      minPrice: minPriceFilter.value !== null && minPriceFilter.value !== '' ? minPriceFilter.value : undefined,
+      maxPrice: maxPriceFilter.value !== null && maxPriceFilter.value !== '' ? maxPriceFilter.value : undefined,
+
       sortBy: p.sortBy || undefined,
       sortDescending: !!p.descending
     })
@@ -353,8 +448,25 @@ async function onBulkDelete () {
   }
 }
 
-// Catalog Config "Default Listing Sort" sets the grid's starting order (stock sort is not supported server-side).
+// Load categories and manufacturers for filter dropdowns
+async function loadFilterOptions () {
+  try {
+    const [cats, mfrs] = await Promise.all([
+      categoryApi.list({ page: 1, pageSize: 200 }),
+      manufacturerApi.list({ page: 1, pageSize: 200 })
+    ])
+    const catItems = Array.isArray(cats) ? cats : cats?.items || []
+    const mfrItems = Array.isArray(mfrs) ? mfrs : mfrs?.items || []
+
+    categoryOptions.value = catItems.map((c) => ({ label: c.name, value: c.id }))
+    manufacturerOptions.value = mfrItems.map((m) => ({ label: m.name, value: m.id }))
+  } catch {
+    // Keep dropdowns empty if lookup fails so the product list still loads
+  }
+}
+
 onMounted(async () => {
+  loadFilterOptions()
   try {
     const s = await catalogSettingsApi.productList()
     if (s?.defaultSort && s.defaultSort !== 'stock') {
@@ -363,4 +475,15 @@ onMounted(async () => {
   } catch { /* defaults stay */ }
   fetch()
 })
+
+// Catalog Config "Default Listing Sort" sets the grid's starting order (stock sort is not supported server-side).
+// onMounted(async () => {
+//   try {
+//     const s = await catalogSettingsApi.productList()
+//     if (s?.defaultSort && s.defaultSort !== 'stock') {
+//       pagination.value = { ...pagination.value, sortBy: s.defaultSort, descending: s.defaultSortDir === 'desc' }
+//     }
+//   } catch { /* defaults stay */ }
+//   fetch()
+// })
 </script>

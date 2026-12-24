@@ -41,8 +41,9 @@
           </div>
 
           <div class="col-12 col-md-6">
-            <AppSection title="Import Inventory" subtitle="CSV: sku, qty_in_stock, stock_status (1 in stock, 0 out of stock, 2 backordered), optional store. Quantities are set, not added.">
-              <AppSelect v-model="inventoryStore" label="Store (when the row has no store column)" :options="storeOptions" :disable="!canWrite" />
+            <AppSection title="Import Inventory" subtitle="CSV: sku, qty_in_stock, stock_status (1 in stock, 0 out of stock, 2 backordered). Quantities are set, not added.">
+              <!-- For Multiple Stores 
+              <AppSelect v-model="inventoryStore" label="Store (when the row has no store column)" :options="storeOptions" :disable="!canWrite" /> -->
               <q-file v-model="files.inventory" dense outlined accept=".csv" label="Inventory CSV" clearable class="q-mt-sm" :disable="!canWrite" />
               <div class="row justify-end q-mt-sm">
                 <q-btn unelevated color="primary" no-caps icon="o_upload" label="Import inventory" :disable="!files.inventory || !inventoryStore || !canWrite" :loading="busy === 'inventory'" @click="run('inventory', () => dataPumpApi.importInventory(files.inventory, inventoryStore))" />
@@ -87,8 +88,10 @@
             </AppSection>
           </div>
           <div class="col-12 col-md-4">
-            <AppSection title="Export Inventory" subtitle="One row per product and store, in the Import Inventory format.">
-              <AppSelect v-model="exportStore" label="Store" :options="[{ label: 'All stores', value: null }, ...storeOptions]" />
+            <AppSection title="Export Inventory" subtitle="One row per product, in the Import Inventory format.">
+
+              <!-- For Multiple Stores 
+              <AppSelect v-model="exportStore" label="Store" :options="[{ label: 'All stores', value: null }, ...storeOptions]" /> -->
               <q-btn outline color="primary" no-caps icon="o_download" label="Download inventory.csv" class="q-mt-sm" :loading="busy === 'x-inventory'" @click="run('x-inventory', () => dataPumpApi.exportInventory(exportStore), true)" />
             </AppSection>
           </div>

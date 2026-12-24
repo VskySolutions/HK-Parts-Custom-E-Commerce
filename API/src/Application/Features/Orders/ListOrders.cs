@@ -18,7 +18,10 @@ public record ListOrdersQuery(string? Status, int Page = 1, int PageSize = 20, s
     /// <summary>Guest checkout A-20: "Guest", "Registered", or null / "All".</summary>
     string? CustomerType = null,
     /// <summary>PHP order list "Customer Group" filter: the group recorded on the order.</summary>
-    Guid? CustomerGroupId = null)
+    Guid? CustomerGroupId = null,
+    bool? HasFflItems = null,
+    DateTime? DateFrom = null,
+    DateTime? DateTo = null)
     : IRequest<PaginatedList<OrderSummaryDto>>;
 
 public class ListOrdersQueryHandler : IRequestHandler<ListOrdersQuery, PaginatedList<OrderSummaryDto>>
@@ -59,6 +62,30 @@ public class ListOrdersQueryHandler : IRequestHandler<ListOrdersQuery, Paginated
             query = query.PlacedAsGuest();
         else if (string.Equals(request.CustomerType, "Registered", StringComparison.OrdinalIgnoreCase))
             query = query.PlacedAsRegistered();
+
+        if (request.HasFflItems is bool hasFfl)
+        {
+            var fflProductIds = _db.Products
+                .AsNoTracking()
+                .Where(p => p.IsFflRequired)
+                .Select(p => p.Id);
+
+            query = hasFfl
+                ? query.Where(o => o.Lines.Any(l => fflProductIds.Contains(l.ProductId)))
+                : query.Where(o => !o.Lines.Any(l => fflProductIds.Contains(l.ProductId)));
+        }
+
+        if (request.DateFrom.HasValue)
+        {
+            var fromUtc = DateTime.SpecifyKind(request.DateFrom.Value.Date, DateTimeKind.Utc);
+            query = query.Where(o => o.PlacedOnUtc >= fromUtc);
+        }
+
+        if (request.DateTo.HasValue)
+        {
+            var toExclusiveUtc = DateTime.SpecifyKind(request.DateTo.Value.Date.AddDays(1), DateTimeKind.Utc);
+            query = query.Where(o => o.PlacedOnUtc < toExclusiveUtc);
+        }
 
         //if (!string.IsNullOrWhiteSpace(request.Search))
         //{

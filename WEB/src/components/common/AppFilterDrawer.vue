@@ -14,6 +14,7 @@
       <div class="row items-center q-px-md q-py-sm bg-primary text-white">
         <q-icon name="o_tune" class="q-mr-sm" />
         <div class="text-subtitle1 text-weight-medium col ellipsis">{{ title }}</div>
+
         <q-btn flat round dense icon="o_close" aria-label="Close" @click="$emit('update:modelValue', false)" />
       </div>
       <q-separator />
@@ -28,8 +29,8 @@
       <!-- Footer: Clear all only (no apply — filters apply on change) -->
       <q-separator />
       <div class="row justify-between items-center q-pa-md">
-        <q-btn flat no-caps color="grey-8" icon="o_restart_alt" label="Clear all" @click="$emit('clear')" />
-        <q-btn flat no-caps color="primary" label="Done" @click="$emit('update:modelValue', false)" />
+        <q-btn flat no-caps color="grey-8" icon="o_restart_alt" label="Clear all" :disable="clearDisabled" @click="$emit('clear')" />
+        <q-btn flat unelevated no-caps color="primary" label="Done" @click="$emit('update:modelValue', false)" />
       </div>
     </div>
   </q-drawer>
@@ -45,8 +46,16 @@
 defineProps({
   modelValue: { type: Boolean, default: false },
   title: { type: String, default: 'Filters' },
-  width: { type: Number, default: 340 }
+  width: { type: Number, default: 420 },
+  clearDisabled: { type: Boolean, default: false }
 })
 
 defineEmits(['update:modelValue', 'clear'])
 </script>
+
+<style scoped>
+/* Prevent drawer from exceeding viewport on narrower screens */
+.app-filter-drawer :deep(.q-drawer) {
+  max-width: 95vw;
+}
+</style>

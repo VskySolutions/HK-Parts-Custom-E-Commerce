@@ -46,8 +46,8 @@
           dense
           outlined
           debounce="400"
-          placeholder="Search"
-          style="min-width: 220px"
+          placeholder="Search By Name or Review "
+          style="min-width: 250px"
           @update:model-value="reload"
         >
           <template #prepend><q-icon name="o_search" /></template>
@@ -64,13 +64,13 @@
     <AppFilterDrawer v-model="filtersOpen" title="Filter reviews" @clear="clearFilters">
       <AppSelect v-model="statusFilter" label="Status" :options="statusOptions" @update:model-value="reload" />
       <AppSelect v-model="ratingFilter" label="Rating" :options="ratingOptions" @update:model-value="reload" />
-      <AppTextField
+      <!-- <AppTextField
         v-model="productIdFilter"
         label="Product ID"
         placeholder="Filter by product id"
         clearable
         @update:model-value="reloadDebounced"
-      />
+      /> -->
       <AppDateField v-model="dateFrom" label="From date" @update:model-value="reload" />
       <AppDateField v-model="dateTo" label="To date" @update:model-value="reload" />
     </AppFilterDrawer>

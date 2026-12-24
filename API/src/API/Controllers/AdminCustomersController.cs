@@ -43,16 +43,16 @@ public class AdminCustomersController : ApiControllerBase
     [HttpGet("guests")]
     public async Task<ActionResult<PaginatedList<GuestCustomerDto>>> ListGuests(
         [FromQuery] int page = 1, [FromQuery] int pageSize = 25, [FromQuery] string? search = null,
-        [FromQuery] GuestStatusFilter status = GuestStatusFilter.All, [FromQuery] GuestAccountFilter account = GuestAccountFilter.All, [FromQuery] string? sortBy = null, [FromQuery] bool sortDescending = false)
-        => Ok(await Mediator.Send(new ListGuestCustomersQuery(page, pageSize, search, status, account, sortBy, sortDescending)));
+        [FromQuery] GuestStatusFilter status = GuestStatusFilter.All, [FromQuery] GuestAccountFilter account = GuestAccountFilter.All, [FromQuery] DateTime? lastOrderFrom = null, [FromQuery] DateTime? lastOrderTo = null, [FromQuery] string? sortBy = null, [FromQuery] bool sortDescending = false)
+        => Ok(await Mediator.Send(new ListGuestCustomersQuery(page, pageSize, search, status, account, lastOrderFrom, lastOrderTo, sortBy, sortDescending)));
 
     /// <summary>A-17: the filtered guest list as a download: <c>format=csv</c> (default) or <c>format=xlsx</c> (Excel).</summary>
     [HttpGet("guests/export")]
     public async Task<IActionResult> ExportGuests(
         [FromQuery] string? search = null, [FromQuery] GuestStatusFilter status = GuestStatusFilter.All,
-        [FromQuery] GuestAccountFilter account = GuestAccountFilter.All, [FromQuery] GuestExportFormat format = GuestExportFormat.Csv)
+        [FromQuery] GuestAccountFilter account = GuestAccountFilter.All, [FromQuery] DateTime? lastOrderFrom = null, [FromQuery] DateTime? lastOrderTo = null, [FromQuery] GuestExportFormat format = GuestExportFormat.Csv)
     {
-        var bytes = await Mediator.Send(new ExportGuestCustomersQuery(search, status, account, format));
+        var bytes = await Mediator.Send(new ExportGuestCustomersQuery(search, status, account, lastOrderFrom, lastOrderTo, format));
         var name = $"guest-customers-{DateTime.UtcNow:yyyyMMdd}";
         return format == GuestExportFormat.Xlsx
             ? File(bytes, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", name + ".xlsx")

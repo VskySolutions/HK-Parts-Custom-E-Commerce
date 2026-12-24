@@ -18,6 +18,13 @@ public record ListProductsQuery(
     Guid? CategoryId = null,
     Guid? ManufacturerId = null,
     bool? IsFeatured = null,
+
+    //New Added
+    decimal? MinPrice = null,          
+    decimal? MaxPrice = null,          
+    string? StockStatus = null,
+
+
     string? SortBy = null,
     bool SortDescending = false,
     // Restrict to these ids (resolving the rows behind already-picked related / sub products).
@@ -84,6 +91,28 @@ public class ListProductsQueryHandler : IRequestHandler<ListProductsQuery, Pagin
 
         if (request.CategoryId.HasValue)
             query = query.Where(p => p.ProductCategories.Any(c => c.CategoryId == request.CategoryId.Value));
+
+        //Added For New Advanced Filters
+
+        if (request.MinPrice.HasValue)
+            query = query.Where(p => p.Price >= request.MinPrice.Value);
+
+        if (request.MaxPrice.HasValue)
+            query = query.Where(p => p.Price <= request.MaxPrice.Value);
+
+        if (!string.IsNullOrWhiteSpace(request.StockStatus))
+        {
+            var status = request.StockStatus.Trim().ToLowerInvariant();
+            if (status == "in_stock")
+                query = query.Where(p => p.InventoryLevels.Sum(i => i.StockQuantity - i.ReservedQuantity) > 0);
+            else if (status == "out_of_stock")
+                query = query.Where(p => p.InventoryLevels.Sum(i => i.StockQuantity - i.ReservedQuantity) <= 0);
+            else if (status == "low_stock")
+                query = query.Where(p => p.InventoryLevels.Sum(i => i.StockQuantity) > 0
+                                     && p.InventoryLevels.Sum(i => i.StockQuantity) <= 5);
+            //query = query.Where(p => p.InventoryLevels.Sum(i => i.StockQuantity - i.ReservedQuantity) > 0
+            //                          && p.InventoryLevels.Sum(i => i.StockQuantity - i.ReservedQuantity) <= 5);
+        }
 
         var ordered = query.ApplySort(request.SortBy, request.SortDescending, SortMap);
 
