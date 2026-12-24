@@ -244,7 +244,7 @@ internal static class GuestListQuery
 }
 
 public record ListGuestCustomersQuery(int Page = 1, int PageSize = 25, string? Search = null, GuestStatusFilter Status = GuestStatusFilter.All,
-    GuestAccountFilter Account = GuestAccountFilter.All, string? SortBy = null, bool SortDescending = false)
+    GuestAccountFilter Account = GuestAccountFilter.All, DateTime? LastOrderFrom = null, DateTime? LastOrderTo = null, string? SortBy = null, bool SortDescending = false)
     : IRequest<PaginatedList<GuestCustomerDto>>;
 
 public class ListGuestCustomersQueryHandler : IRequestHandler<ListGuestCustomersQuery, PaginatedList<GuestCustomerDto>>
@@ -265,6 +265,17 @@ public class ListGuestCustomersQueryHandler : IRequestHandler<ListGuestCustomers
     public async Task<PaginatedList<GuestCustomerDto>> Handle(ListGuestCustomersQuery request, CancellationToken ct)
     {
         var query = GuestListQuery.Build(_db, request.Search, request.Status, request.Account);
+        if (request.LastOrderFrom.HasValue)
+        {
+            var fromUtc = DateTime.SpecifyKind(request.LastOrderFrom.Value.Date, DateTimeKind.Utc);
+            query = query.Where(m => m.LastOrderUtc >= fromUtc);
+        }
+
+        if (request.LastOrderTo.HasValue)
+        {
+            var toExclusiveUtc = DateTime.SpecifyKind(request.LastOrderTo.Value.Date.AddDays(1), DateTimeKind.Utc);
+            query = query.Where(m => m.LastOrderUtc < toExclusiveUtc);
+        }
         var ordered = query.ApplySort(request.SortBy, request.SortDescending, SortMap,
            defaultSort: q => q.OrderByDescending(m => m.LastOrderUtc));
         var page = await PaginatedList<GuestRow>.CreateAsync(ordered, request.Page, request.PageSize, ct);
@@ -275,7 +286,7 @@ public class ListGuestCustomersQueryHandler : IRequestHandler<ListGuestCustomers
 
 /// <summary>A-17: the filtered guest list as CSV (UTF-8 with BOM so Excel opens it with the right characters) or Excel (.xlsx).</summary>
 public record ExportGuestCustomersQuery(string? Search = null, GuestStatusFilter Status = GuestStatusFilter.All,
-    GuestAccountFilter Account = GuestAccountFilter.All, GuestExportFormat Format = GuestExportFormat.Csv) : IRequest<byte[]>;
+    GuestAccountFilter Account = GuestAccountFilter.All, DateTime? LastOrderFrom = null, DateTime? LastOrderTo = null, GuestExportFormat Format = GuestExportFormat.Csv) : IRequest<byte[]>;
 
 public class ExportGuestCustomersQueryHandler : IRequestHandler<ExportGuestCustomersQuery, byte[]>
 {

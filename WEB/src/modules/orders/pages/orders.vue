@@ -12,7 +12,7 @@
           debounce="400"
           placeholder="Search by order # or customer"
           class="q-mr-sm"
-          style="min-width: 260px"
+          style="min-width: 280px"
           @update:model-value="reload"
         >
           <template #prepend><q-icon name="o_search" /></template>
@@ -50,6 +50,35 @@
         clearable
         placeholder="Any group"
         :options="groupOptions"
+        @update:model-value="reload"
+      />
+      <AppSelect
+        v-model="fflFilter"
+        label="FFL requirement"
+        class="q-mt-md"
+        clearable
+        placeholder="Any"
+        :options="fflOptions"
+        @update:model-value="reload"
+      />
+      <q-input
+        v-model="dateFrom"
+        label="Date from"
+        type="date"
+        dense
+        outlined
+        clearable
+        class="q-mt-md"
+        @update:model-value="reload"
+      />
+      <q-input
+        v-model="dateTo"
+        label="Date to"
+        type="date"
+        dense
+        outlined
+        clearable
+        class="q-mt-md"
         @update:model-value="reload"
       />
     </AppFilterDrawer>
@@ -151,9 +180,18 @@ const customerTypeOptions = [
 ]
 const groupFilter = ref(null)
 const groupOptions = ref([])
-const activeFilterCount = computed(() => (statusFilter.value ? 1 : 0) + (customerTypeFilter.value !== 'All' ? 1 : 0) + (groupFilter.value ? 1 : 0))
+const activeFilterCount = computed(() => (statusFilter.value ? 1 : 0) + (customerTypeFilter.value !== 'All' ? 1 : 0) + (groupFilter.value ? 1 : 0)
++(fflFilter.value !== null && fflFilter.value !== undefined ? 1 : 0) +(dateFrom.value ? 1 : 0) + (dateTo.value ? 1 : 0))
 const filtersOpen = ref(false)
 const pagination = ref({ page: 1, rowsPerPage: 20, rowsNumber: 0 })
+
+const fflFilter = ref(null)
+const fflOptions = [
+  { label: 'FFL required', value: true },
+  { label: 'Non-FFL', value: false }
+]
+const dateFrom = ref('')
+const dateTo = ref('')
 
 async function fetch (props) {
   const p = props?.pagination || pagination.value
@@ -166,6 +204,9 @@ async function fetch (props) {
       customerType: customerTypeFilter.value !== 'All' ? customerTypeFilter.value : undefined,
       customerGroupId: groupFilter.value || undefined,
       search: search.value || undefined,
+      hasFflItems: fflFilter.value !== null ? fflFilter.value : undefined,
+  dateFrom: dateFrom.value || undefined,
+  dateTo: dateTo.value || undefined,
       sortBy: p.sortBy || undefined,
       sortDescending: !!p.descending
     })
@@ -182,7 +223,7 @@ async function fetch (props) {
 
 function onRequest (props) { fetch(props) }
 function reload () { fetch({ pagination: { ...pagination.value, page: 1 } }) }
-function clearFilters () { statusFilter.value = null; customerTypeFilter.value = 'All'; groupFilter.value = null; reload() }
+function clearFilters () { statusFilter.value = null; customerTypeFilter.value = 'All'; groupFilter.value = null; fflFilter.value = null; dateFrom.value = ''; dateTo.value = ''; reload() }
 
 async function loadGroups () {
   try {

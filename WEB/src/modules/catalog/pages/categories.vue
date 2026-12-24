@@ -96,6 +96,7 @@
  */
 import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
+import { Dialog } from 'quasar'
 import { getApiErrorMessage } from 'services/api'
 import { categoryApi } from 'modules/catalog/api'
 import { usePermissions } from 'composables/usePermissions'
@@ -185,6 +186,23 @@ function onManage (row) {
   router.push({ name: 'catalog-category-detail', params: { id: row.id } })
 }
 
+// async function toggleEnabled (row) {
+//   try {
+//     await categoryApi.update(row.id, {
+//       name: row.name,
+//       parentId: row.parentId || null,
+//       slug: row.slug || null,
+//       description: row.description || null,
+//       displayOrder: row.displayOrder || 0,
+//       isEnabled: !row.isEnabled
+//     })
+//     notify.success(row.isEnabled ? 'Category disabled' : 'Category enabled')
+//     await fetch()
+//   } catch (err) {
+//     notify.error(getApiErrorMessage(err))
+//   }
+// }
+
 async function toggleEnabled (row) {
   try {
     await categoryApi.update(row.id, {
@@ -198,7 +216,12 @@ async function toggleEnabled (row) {
     notify.success(row.isEnabled ? 'Category disabled' : 'Category enabled')
     await fetch()
   } catch (err) {
-    notify.error(getApiErrorMessage(err))
+    const message = getApiErrorMessage(err)
+    if (message.includes('Cannot disable this category')) {
+      showCategoryProductsDialog(message, 'disable')
+      return
+    }
+    notify.error(message)
   }
 }
 
@@ -209,8 +232,55 @@ async function onDelete (row) {
     notify.success('Category deleted')
     await Promise.all([loadTree(), fetch()])
   } catch (err) {
-    notify.error(getApiErrorMessage(err))
+    const message = getApiErrorMessage(err)
+    if (message.includes('Cannot delete this category')) {
+      showCategoryProductsDialog(message, 'delete')
+      return
+    }
+    notify.error(message)
   }
+}
+
+function showCategoryProductsDialog (message, action = 'disable') {
+  const productNames = message
+    .split('products:')[1]
+    ?.trim()
+    .split('\n') || []
+
+  const productList = productNames
+    .map(name => `<li>${escapeHtml(name)}</li>`)
+    .join('')
+
+  Dialog.create({
+    title: `Cannot ${action} Category`,
+    message: `
+      <div>
+        <p>This category is currently associated with the following products:</p>
+        <p style="color: #C62828; font-weight: 600; margin-bottom: 12px;">
+          To ${action} this category, first remove its category reference from the products listed below.
+        </p>
+        <ul style="padding-left: 20px; margin-bottom: 0;">
+          ${productList}
+        </ul>
+      </div>
+    `,
+    html: true,
+    persistent: true,
+    ok: {
+      label: 'Close',
+      color: 'primary'
+    }
+  })
+}
+
+function escapeHtml (value) {
+  return String(value).replace(/[&<>"']/g, char => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;'
+  })[char])
 }
 
 onMounted(() => {

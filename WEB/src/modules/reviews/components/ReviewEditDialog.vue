@@ -19,7 +19,7 @@
               <AppSelect v-model="form.status" label="Status" :options="statusOptions" />
             </div>
           </div>
-          <div class="q-mt-md">
+          <div class="q-my-md">
             <div class="text-caption text-grey-7">Rating</div>
             <q-rating v-model="form.rating" size="28px" color="amber" icon="o_star_border" icon-selected="o_star" />
           </div>

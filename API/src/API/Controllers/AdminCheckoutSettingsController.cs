@@ -49,8 +49,8 @@ public class AdminCustomerBlacklistController : ApiControllerBase
     [HttpGet]
     public async Task<ActionResult<PaginatedList<CustomerBlacklistEntryDto>>> List(
         [FromQuery] string? search, [FromQuery] CustomerBlacklistStatus? status,
-        [FromQuery] int page = 1, [FromQuery] int pageSize = 25, CancellationToken ct = default)
-        => Ok(await Mediator.Send(new ListCustomerBlacklistQuery(search, status, page, pageSize), ct));
+        [FromQuery] int page = 1, [FromQuery] int pageSize = 20, [FromQuery] string? sortBy = null, [FromQuery] bool sortDescending = false, CancellationToken ct = default)
+        => Ok(await Mediator.Send(new ListCustomerBlacklistQuery(search, status, page, pageSize, sortBy, sortDescending), ct));
 
     [HttpPost]
     public async Task<ActionResult<CustomerBlacklistEntryDto>> Create([FromBody] SaveCustomerBlacklistEntryCommand command, CancellationToken ct)
@@ -70,8 +70,8 @@ public class AdminCustomerBlacklistController : ApiControllerBase
     /// <summary>Block / unblock history: one row per person with how many times they were blocked and unblocked.</summary>
     [HttpGet("history")]
     public async Task<ActionResult<PaginatedList<CustomerBlacklistHistorySummaryDto>>> History(
-        [FromQuery] string? search, [FromQuery] int page = 1, [FromQuery] int pageSize = 25, CancellationToken ct = default)
-        => Ok(await Mediator.Send(new ListCustomerBlacklistHistoryQuery(search, page, pageSize), ct));
+        [FromQuery] string? search, [FromQuery] int page = 1, [FromQuery] int pageSize = 20, [FromQuery] string? sortBy = null, [FromQuery] bool sortDescending = false, CancellationToken ct = default)
+        => Ok(await Mediator.Send(new ListCustomerBlacklistHistoryQuery(search, page, pageSize, sortBy, sortDescending), ct));
 
     /// <summary>Every block / unblock (date, reason, changed by) of one person from the history list.</summary>
     [HttpGet("history/events")]

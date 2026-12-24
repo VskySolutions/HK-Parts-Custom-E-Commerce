@@ -74,7 +74,8 @@ export const batchTypeLabels = {
   'inventory-export': 'Export Inventory',
   'price-import': 'Import Group Pricing',
   'price-export': 'Export Group Pricing',
-  'image-import': 'Import Images'
+  'image-import': 'Import Images',
+  'product-export': 'Export Products',
 }
 
 export const catalogSettingsApi = {

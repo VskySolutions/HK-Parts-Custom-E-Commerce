@@ -65,6 +65,27 @@ public class UpdateCategoryCommandHandler : IRequestHandler<UpdateCategoryComman
         entity.ParentId = request.ParentId;
         entity.Slug = slug;
         entity.DisplayOrder = request.DisplayOrder;
+        if (!request.IsEnabled)
+        {
+            var associatedProducts = await (
+                from pc in _db.ProductCategories
+                join p in _db.Products on pc.ProductId equals p.Id
+                where pc.CategoryId == request.Id && !p.Deleted
+                select p.Name
+            )
+            .Distinct()
+            .ToListAsync(cancellationToken);
+
+            if (associatedProducts.Any())
+            {
+                var productNames = string.Join("\n", associatedProducts);
+
+                throw new ConflictException(
+                    $"Cannot disable this category because it is associated with the following products: {productNames}."
+                );
+            }
+        }
+
         entity.IsEnabled = request.IsEnabled;
         entity.Summary = request.Summary;
         entity.ShowInMenu = request.ShowInMenu;

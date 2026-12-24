@@ -6,6 +6,7 @@ using HKPartsEcommerce.Application.Common.Interfaces;
 using HKPartsEcommerce.Application.Common.Utilities;
 using HKPartsEcommerce.Domain.Entities;
 using HKPartsEcommerce.Domain.Enums;
+using HKPartsEcommerce.Application.Features.DataPump;
 
 namespace HKPartsEcommerce.Application.Features.Products;
 
@@ -25,7 +26,15 @@ public class ExportProductsQueryHandler : IRequestHandler<ExportProductsQuery, F
 {
     private readonly IApplicationDbContext _db;
 
-    public ExportProductsQueryHandler(IApplicationDbContext db) => _db = db;
+    private readonly ICurrentUserService _user;
+    private readonly IDateTimeProvider _clock;
+
+    public ExportProductsQueryHandler(IApplicationDbContext db, ICurrentUserService user, IDateTimeProvider clock)
+    {
+        _db = db;           
+        _user = user;
+        _clock = clock;
+    } 
 
     public async Task<FileExportDto> Handle(ExportProductsQuery request, CancellationToken cancellationToken)
     {
@@ -72,7 +81,27 @@ public class ExportProductsQueryHandler : IRequestHandler<ExportProductsQuery, F
             taxNames.TryGetValue(p.TaxCategoryId, out var name) ? name : p.TaxCategoryId.ToString(),
         });
 
-        var csv = Csv.Write(header, rows);
+        //var csv = Csv.Write(header, rows);
+        //return new FileExportDto(Encoding.UTF8.GetBytes(csv), "text/csv", "products.csv")
+
+
+        var rowList = rows.ToList();
+        var csv = Csv.Write(header, rowList);
+
+        var now = _clock.UtcNow;
+        _db.DataBatches.Add(new DataBatch
+        {
+            Type = DataBatchTypes.ProductExport,
+            FileName = "products.csv",
+            Status = DataBatchStatus.Completed,
+            Processed = rowList.Count,
+            Summary = $"{rowList.Count} rows exported",
+            StartedBy = _user.Email,
+            StartedOnUtc = now,
+            FinishedOnUtc = now,
+        });
+        await _db.SaveChangesAsync(cancellationToken);
+
         return new FileExportDto(Encoding.UTF8.GetBytes(csv), "text/csv", "products.csv");
     }
 }

@@ -79,6 +79,7 @@ import { useNotify } from 'composables/useNotify'
 import { usePermissions } from 'composables/usePermissions'
 import { deleteConfirmation } from 'dialogs/delete_confirmation'
 import { required, maxLength } from 'validators'
+import { Dialog } from 'quasar'
 
 const notify = useNotify()
 const { has } = usePermissions()
@@ -193,8 +194,55 @@ async function onDelete (row) {
     notify.success('Page group deleted')
     await reload()
   } catch (err) {
-    notify.error(getApiErrorMessage(err))
+    const message = getApiErrorMessage(err)
+    if (message.includes('Cannot delete this page group')) {
+      showPageGroupAssociatedPagesDialog(message)
+      return
+    }
+    notify.error(message)
   }
+}
+
+function showPageGroupAssociatedPagesDialog (message) {
+  const pageNames = message
+    .split('following pages:')[1]
+    ?.trim()
+    .split('\n')
+    .filter(name => name.trim()) || []
+
+  const pageList = pageNames
+    .map(name => `<li>${escapeHtml(name.trim())}</li>`)
+    .join('')
+
+  Dialog.create({
+    title: 'Cannot Delete Page Group',
+    message: `
+      <div>
+        <p>This page group is associated with the following CMS pages:</p>
+        <ul style="padding-left: 20px;">
+          ${pageList}
+        </ul>
+        <p style="color: #C62828; font-weight: 600;">
+          Remove these page group references before deleting this group.
+        </p>
+      </div>
+    `,
+    html: true,
+    persistent: true,
+    ok: {
+      label: 'Close',
+      color: 'primary'
+    }
+  })
+}
+
+function escapeHtml (value) {
+  return String(value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#039;')
 }
 
 onMounted(() => fetch())

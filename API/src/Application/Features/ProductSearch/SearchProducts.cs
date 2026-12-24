@@ -114,6 +114,8 @@ public class SearchProductsQueryHandler : IRequestHandler<SearchProductsQuery, S
             .AsSplitQuery();
 
         var pageResult = await PaginatedList<Product>.CreateAsync(sorted, page, pageSize, cancellationToken);
+        // For debug
+        var debugPrices = await sorted.Select(p => new { p.Name, p.Price }).Take(20).ToListAsync(cancellationToken);
 
         // A group member must see their price in search results, not just in the cart (AC-CUS-003.5).
         // Overlaid on the projected page in one batch; a no-op for guests, so the anonymous path is

@@ -46,8 +46,8 @@
           dense
           outlined
           debounce="400"
-          placeholder="Search"
-          style="min-width: 220px"
+          placeholder="Search By Name or Review "
+          style="min-width: 250px"
           @update:model-value="reload"
         >
           <template #prepend><q-icon name="o_search" /></template>
@@ -64,13 +64,13 @@
     <AppFilterDrawer v-model="filtersOpen" title="Filter reviews" @clear="clearFilters">
       <AppSelect v-model="statusFilter" label="Status" :options="statusOptions" @update:model-value="reload" />
       <AppSelect v-model="ratingFilter" label="Rating" :options="ratingOptions" @update:model-value="reload" />
-      <AppTextField
+      <!-- <AppTextField
         v-model="productIdFilter"
         label="Product ID"
         placeholder="Filter by product id"
         clearable
         @update:model-value="reloadDebounced"
-      />
+      /> -->
       <AppDateField v-model="dateFrom" label="From date" @update:model-value="reload" />
       <AppDateField v-model="dateTo" label="To date" @update:model-value="reload" />
     </AppFilterDrawer>
@@ -146,7 +146,7 @@
           <q-tooltip>View full review</q-tooltip>
         </q-btn>
         <!-- PHP Reviews: Edit / Delete -->
-        <q-btn flat round dense icon="o_edit" color="primary" @click="onEdit(row)">
+        <q-btn flat round dense icon="o_tune" color="primary" @click="onEdit(row)">
           <q-tooltip>Edit</q-tooltip>
         </q-btn>
         <q-btn flat round dense icon="o_delete" color="negative" :loading="deletingId === row.id" @click="onDelete(row)">
@@ -162,12 +162,12 @@
           <div class="text-caption text-grey-7">Product</div>
           <div class="text-weight-medium">{{ viewRow.productName || '—' }}</div>
         </div>
-        <div class="row q-col-gutter-md">
-          <div class="col">
+        <div class="column">
+          <div>
             <div class="text-caption text-grey-7">Reviewer</div>
             <div>{{ viewRow.reviewerName || '—' }}</div>
           </div>
-          <div class="col">
+          <div class="q-mt-md">
             <div class="text-caption text-grey-7">Date</div>
             <div>{{ $datetime(viewRow.createdOnUtc) }}</div>
           </div>
@@ -188,10 +188,14 @@
           <q-badge :color="statusColor(viewRow.status)" :label="viewRow.status" />
         </div>
         <q-separator />
-        <div>
-          <div class="text-subtitle1 text-weight-medium">{{ viewRow.title || '(no title)' }}</div>
-          <div class="q-mt-sm" style="white-space: pre-wrap">{{ viewRow.body || '—' }}</div>
-        </div>
+          <div>
+            <div class="text-caption text-grey-7">Title</div>
+            <div class="text-subtitle1 text-weight-medium">{{ viewRow.title || '(no title)' }}</div>
+          </div>
+          <div>
+            <div class="text-caption text-grey-7">Review</div>
+            <div class="q-mt-sm" style="white-space: pre-wrap">{{ viewRow.body || '—' }}</div>
+          </div>
         <div v-if="viewRow.reply">
           <div class="text-caption text-grey-7">Store response</div>
           <div style="white-space: pre-wrap">{{ viewRow.reply }}</div>

@@ -11,7 +11,7 @@
           <q-input v-model="filters.search" dense outlined debounce="400" placeholder="Search name, email, phone or order #" style="min-width: 260px" @update:model-value="reload">
             <template #prepend><q-icon name="o_search" /></template>
           </q-input>
-          <q-select
+          <!-- <q-select
             v-model="filters.status"
             dense
             outlined
@@ -32,7 +32,21 @@
             aria-label="Account"
             @update:model-value="reload"
           />
-          <q-btn flat no-caps color="primary" label="Clear" :disable="!hasFilters" @click="clearFilters" />
+          <q-btn flat no-caps color="primary" label="Clear" :disable="!hasFilters" @click="clearFilters" /> -->
+          <!-- Advanced Filters -->
+          <q-btn
+            outline
+            no-caps
+            color="primary"
+            icon="o_tune"
+            label="Advanced"
+            @click="filterOpen = true"
+          >
+            <q-badge v-if="activeFilterCount > 0" color="primary" floating rounded>
+              {{ activeFilterCount }}
+            </q-badge>
+          </q-btn>
+
           <q-btn-dropdown outline no-caps color="primary" icon="o_download" label="Export" :loading="exporting">
             <q-list dense>
               <q-item v-close-popup clickable @click="exportList('csv')"><q-item-section>CSV</q-item-section></q-item>
@@ -42,6 +56,76 @@
         </div>
       </template>
     </AppListHeader>
+
+    <!-- Advanced Filters -->
+     <!-- Advanced Filters -->
+    <AppFilterDrawer
+      v-model="filterOpen"
+      title="Filter guest customers"
+     
+      :clear-disabled="!hasFilters"
+      @clear="clearFilters"
+    >
+          <AppSelect
+        v-model="filters.status"
+        label="Status"
+        placeholder="All"
+        :options="statusOptions"
+        @update:model-value="reload"
+      />
+      <AppSelect
+        v-model="filters.account"
+        label="Account type"
+        class="q-mt-md"
+        placeholder="Any account"
+        :options="accountOptions"
+        @update:model-value="reload"
+      />
+          <q-input
+            v-model="filters.lastOrderFrom"
+            label="Last order from"
+            type="date"
+            dense
+            outlined
+            clearable
+            @update:model-value="reload"
+          />
+          <q-input
+            v-model="filters.lastOrderTo"
+            label="Last order to"
+            type="date"
+            dense
+            outlined
+            clearable
+            @update:model-value="reload"
+          />
+      <q-input
+        v-model="filters.lastOrderFrom"
+        label="Last order from"
+        type="date"
+        dense
+        outlined
+        clearable
+        class="q-mt-md"
+        @update:model-value="reload"
+      />
+      <q-input
+        v-model="filters.lastOrderTo"
+        label="Last order to"
+        type="date"
+        dense
+        outlined
+        clearable
+        class="q-mt-md"
+        @update:model-value="reload"
+      />
+
+        <q-separator />
+        <!-- <div class="row items-center justify-between q-px-md q-py-sm">
+          <q-btn flat no-caps color="grey-7" icon="o_restart_alt" label="Clear all" :disable="!hasFilters" @click="clearFilters" />
+          <q-btn unelevated no-caps color="primary" label="Done" @click="applyFilters" />
+        </div> -->
+      </AppFilterDrawer>
 
     <AppDataTable
       page-key="admin-guest-customers"
@@ -198,6 +282,7 @@ import { blacklistApi } from 'modules/settings/checkout-api'
 import { confirmation } from 'dialogs/confirmation'
 import { formatDateTime as formatDate } from 'src/utils/datetime'
 import { formatMoney } from 'modules/orders/api'
+import AppFilterDrawer from 'components/common/AppFilterDrawer.vue'
 
 const notify = useNotify()
 const router = useRouter()
@@ -238,9 +323,9 @@ const orderColumns = [
 function loadFilters () {
   try {
     const saved = JSON.parse(sessionStorage.getItem(FILTER_KEY) || 'null')
-    if (saved && typeof saved === 'object') return { search: saved.search || '', status: saved.status || 'All', account: saved.account || 'All' }
+    if (saved && typeof saved === 'object') return { search: saved.search || '', status: saved.status || 'All', account: saved.account || 'All' , lastOrderFrom: saved.lastOrderFrom || '',lastOrderTo: saved.lastOrderTo || ''}
   } catch (e) { /* storage unavailable: start clean */ }
-  return { search: '', status: 'All', account: 'All' }
+  return { search: '', status: 'All', account: 'All' ,lastOrderFrom: '', lastOrderTo: ''}
 }
 function saveFilters () {
   try { sessionStorage.setItem(FILTER_KEY, JSON.stringify(filters.value)) } catch (e) { /* ignore */ }
@@ -250,7 +335,7 @@ const rows = ref([])
 const loading = ref(false)
 const filters = ref(loadFilters())
 const pagination = ref({ page: 1, rowsPerPage: 25, rowsNumber: 0 })
-const hasFilters = computed(() => !!filters.value.search || filters.value.status !== 'All' || filters.value.account !== 'All')
+const hasFilters = computed(() => !!filters.value.search || filters.value.status !== 'All' || filters.value.account !== 'All' || !!filters.value.lastOrderFrom || !!filters.value.lastOrderTo)
 
 const ordersOpen = ref(false)
 const selected = ref(null)
@@ -279,7 +364,7 @@ function locationOf (r) {
 }
 
 function queryParams () {
-  return { search: filters.value.search || undefined, status: filters.value.status, account: filters.value.account }
+  return { search: filters.value.search || undefined, status: filters.value.status, account: filters.value.account ,lastOrderFrom: filters.value.lastOrderFrom || undefined,lastOrderTo: filters.value.lastOrderTo || undefined}
 }
 
 async function fetch (props) {
@@ -302,7 +387,7 @@ async function fetch (props) {
 function onRequest (props) { fetch(props) }
 function reload () { fetch({ pagination: { ...pagination.value, page: 1 } }) }
 function clearFilters () {
-  filters.value = { search: '', status: 'All', account: 'All' }
+  filters.value = { search: '', status: 'All', account: 'All',lastOrderFrom: '', lastOrderTo: '' }
   reload()
 }
 
@@ -450,6 +535,30 @@ function viewOrder (order) {
 function viewAccount (row) {
   router.push({ name: 'admin-customer-detail', params: { id: row.registeredCustomerId } })
 }
+
+
+//Advanced filters drawer (A-11): filters apply on change, Clear resets them, Done closes the drawer.
+const filterOpen = ref(false)
+
+const activeFilterCount = computed(() => {
+  let count = 0
+  if (filters.value.status !== 'All') count++
+  if (filters.value.account !== 'All') count++
+  if (filters.value.lastOrderFrom) count++
+  if (filters.value.lastOrderTo) count++
+  return count
+})
+
+// function applyFilters () {
+//   filterOpen.value = false
+//   reload()
+// }
+
+// function clearFilters () {
+//   filters.value = { search: '', status: 'All', account: 'All', lastOrderFrom: '', lastOrderTo: '' }
+//   filterOpen.value = false
+//   reload()
+// }
 
 onMounted(fetch)
 </script>

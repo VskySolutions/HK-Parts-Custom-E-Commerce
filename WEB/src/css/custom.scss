@@ -67,6 +67,29 @@
 //   }
 // }
 
+
+// Admin toolbar / products quick search box width & height fix.
+.admin-search-input {
+  width: 300px;
+  max-width: 100%;
+
+  .q-field__control {
+    height: 36px; 
+    min-height: 36px;
+    border-radius: 8px;
+    background-color: #fff;
+  }
+
+  .q-field__marginal {
+    height: 36px;
+  }
+
+  input::placeholder {
+    color: #6b7280;
+    font-size: 13px;
+  }
+}
+
 .contact-us-page{
   .q-field--dense .q-field__control, .q-field--dense .q-field__marginal {
     background-color: #fff !important;

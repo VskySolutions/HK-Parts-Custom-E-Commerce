@@ -96,8 +96,8 @@ public class AdminOperationalReportsController : ApiControllerBase
     [HttpGet("abandoned-carts")]
     public async Task<ActionResult<PaginatedList<AbandonedCartDto>>> AbandonedCarts(
         [FromQuery] int page = 1, [FromQuery] int pageSize = 25, [FromQuery] int idleHours = 1,
-        [FromQuery] string? customerType = null, [FromQuery] string? search = null, [FromQuery] bool onlyWithEmail = false)
-        => Ok(await Mediator.Send(new ListAbandonedCartsQuery(page, pageSize, idleHours, customerType, search, onlyWithEmail)));
+        [FromQuery] string? customerType = null, [FromQuery] string? search = null, [FromQuery] bool onlyWithEmail = false, [FromQuery] string? sortBy = null, [FromQuery] bool sortDescending = false)
+        => Ok(await Mediator.Send(new ListAbandonedCartsQuery(page, pageSize, idleHours, customerType, search, onlyWithEmail, sortBy, sortDescending)));
 
     [HttpGet("abandoned-carts.csv")]
     public async Task<IActionResult> AbandonedCartsCsv(

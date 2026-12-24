@@ -17,7 +17,7 @@ public class GetCategoryTreeQueryHandler : IRequestHandler<GetCategoryTreeQuery,
     public async Task<List<CategoryTreeNodeDto>> Handle(GetCategoryTreeQuery request, CancellationToken cancellationToken)
     {
         var categories = await _db.Categories
-            .AsNoTracking()
+            .AsNoTracking().Where(c => c.IsEnabled == true)
             .OrderBy(c => c.DisplayOrder)
             .ThenBy(c => c.Name)
             .ToListAsync(cancellationToken);

@@ -530,15 +530,15 @@ const cartOnlyWithEmail = ref(false)
 const cartRows = ref([])
 const cartLoading = ref(false)
 const cartExporting = ref(false)
-const cartPagination = ref({ page: 1, rowsPerPage: 25, rowsNumber: 0 })
+const cartPagination = ref({ page: 1, rowsPerPage: 10, rowsNumber: 0 })
 const cartColumns = [
-  { name: 'customer', label: 'Customer', field: 'name', align: 'left' },
-  { name: 'email', label: 'Email', field: 'email', align: 'left' },
-  { name: 'itemCount', label: 'Items', field: 'itemCount', align: 'right' },
-  { name: 'subtotal', label: 'Subtotal', field: 'subtotal', align: 'right' },
-  { name: 'reachedCheckout', label: 'Reached checkout', field: (r) => (r.reachedCheckout ? 'Yes' : 'No'), align: 'center' },
-  { name: 'lastActivityUtc', label: 'Last activity', field: 'lastActivityUtc', align: 'left' },
-  { name: 'recoveryEmailSentUtc', label: 'Recovery email', field: 'recoveryEmailSentUtc', align: 'left' }
+  { name: 'customer', label: 'Customer', field: 'name', align: 'left', sortable: true },
+  { name: 'email', label: 'Email', field: 'email', align: 'left', sortable: true },
+  { name: 'itemCount', label: 'Items', field: 'itemCount', align: 'right', sortable: true },
+  { name: 'subtotal', label: 'Subtotal', field: 'subtotal', align: 'right', sortable: true },
+  { name: 'reachedCheckout', label: 'Reached checkout', field: r => (r.reachedCheckout ? 'Yes' : 'No'), align: 'center', sortable: true },
+  { name: 'lastActivityUtc', label: 'Last activity', field: 'lastActivityUtc', align: 'left', sortable: true },
+  { name: 'recoveryEmailSentUtc', label: 'Recovery email', field: 'recoveryEmailSentUtc', align: 'left', sortable: true }
 ]
 function cartParams () {
   return {
@@ -552,7 +552,13 @@ async function loadCarts (props) {
   const p = props?.pagination || cartPagination.value
   cartLoading.value = true
   try {
-    const r = await operationalReportsApi.abandonedCarts({ page: p.page, pageSize: p.rowsPerPage, ...cartParams() })
+    const r = await operationalReportsApi.abandonedCarts({
+      page: p.page,
+      pageSize: p.rowsPerPage,
+      sortBy: p.sortBy || undefined,
+      sortDescending: !!p.descending,
+      ...cartParams()
+    })
     cartRows.value = asArray(r)
     cartPagination.value = { ...p, rowsNumber: r?.totalCount ?? cartRows.value.length }
   } catch (e) { notify.error(getApiErrorMessage(e)) } finally { cartLoading.value = false }
