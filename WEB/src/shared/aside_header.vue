@@ -1,7 +1,7 @@
 <template>
   <router-link
     :to="{ name: 'shop-home' }"
-    class="aside-header row items-center no-wrap q-px-md q-py-md bg-10"
+    class="aside-header row items-center no-wrap q-pa-sm bg-10"
     aria-label="Go to storefront"
   >
     <!-- <q-avatar
@@ -16,7 +16,7 @@
       v-if="tenant.logoUrl"
       square
     >
-      <img :src="$media(tenant.logoUrl)" alt="logo" width="80%" height="80%" />
+      <img :src="$media(tenant.logoUrl)" alt="logo" width="100%" height="100%" style="object-fit: contain;" />
     </div>
     <q-icon
       v-else

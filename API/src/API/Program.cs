@@ -81,6 +81,8 @@ if (Directory.Exists(seedAssetsRoot))
 app.UseMiddleware<CorrelationIdMiddleware>();
 app.UseSerilogRequestLogging();
 app.UseMiddleware<GlobalExceptionHandlingMiddleware>();
+// CORS must run before auth so the browser's preflight (and cross-origin login) succeeds.
+app.UseCors(SpaCorsPolicy);
 app.UseStaticFiles(new StaticFileOptions
 {
     FileProvider = new PhysicalFileProvider(uploadsRoot),
@@ -90,9 +92,6 @@ app.UseMiddleware<SetupGuardMiddleware>();
 
 app.MapOpenApi();               // /openapi/v1.json
 app.MapScalarApiReference();    // interactive docs UI
-
-// CORS must run before auth so the browser's preflight (and cross-origin login) succeeds.
-app.UseCors(SpaCorsPolicy);
 
 // In Development the SPA calls the plain-HTTP endpoint (http://localhost:5144); forcing an HTTPS
 // redirect there breaks the cross-origin preflight. Only redirect to HTTPS outside Development.

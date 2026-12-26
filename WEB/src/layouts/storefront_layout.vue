@@ -9,10 +9,17 @@
         <div class="sf-topbar">
           <div class="sf-container row items-center justify-between q-py-xs">
             <div class="row items-center q-gutter-md">
-              <a v-if="branding.supportPhone" :href="`tel:${branding.supportPhone}`" class="sf-topbar__item gt-xs">
+              <!-- <div v-if="block('company-phone')" class="row no-wrap q-mb-xs">
+                <q-icon name="o_call" size="16px" class="q-mr-xs q-mt-xs" /><CmsBlock alias="company-phone" class="sf-footer__contact" />
+              </div>
+              <a v-else-if="branding.supportPhone" :href="`tel:${branding.supportPhone}`" class="sf-topbar__item gt-xs">
                 <q-icon name="o_call" size="16px" /> {{ branding.supportPhone }}
+              </a> -->
+              <a v-if="block('company-email')" :href="`mailto:${branding.supportEmail}`" class="sf-topbar__item gt-sm">
+                <q-icon name="o_mail" size="16px" />
+                <CmsBlock alias="company-email" class="sf-footer__contact" style="transform: translateY(8px);" />
               </a>
-              <a v-if="branding.supportEmail" :href="`mailto:${branding.supportEmail}`" class="sf-topbar__item gt-sm">
+              <a v-else-if="branding.supportEmail" :href="`mailto:${branding.supportEmail}`" class="sf-topbar__item gt-sm">
                 <q-icon name="o_mail" size="16px" /> {{ branding.supportEmail }}
               </a>
               <span v-if="!branding.supportPhone && !branding.supportEmail" class="sf-topbar__item">
@@ -289,10 +296,11 @@
             <!-- <CmsBlock alias="footer-tagline" class="text-body2">
               <div class="text-body2" v-html="branding.tagline" />
             </CmsBlock> -->
-            <div class="text-body2" v-html="branding.tagline" />
+            <CmsBlock v-if="block('footer-tagline')" alias="footer-tagline" class="sf-footer__block-links" />
+            <div v-else class="text-body2" v-html="branding.tagline" />
             <div class="text-center q-mt-sm">
-                <q-img src="~modules/storefront/heckler-koch-logo.png" width="100px" height="64px" />
-              </div>
+              <q-img src="~modules/storefront/heckler-koch-logo.png" width="100px" height="64px" />
+            </div>
           </div>
 
           <!-- Quick links — Layout → Blocks "footer-links" only, as the PHP footer (LayoutCache::cmsBlock): when the
@@ -348,7 +356,8 @@
         <!-- Bottom bar -->
         <div class="sf-footer__bottom column items-center justify-between">
           <!-- <div>&copy; {{ year }} {{ branding.brandName }}. All rights reserved.</div> -->
-          <div class="q-mb-md">&copy; {{ year }}. {{ branding.brandName }} | HKPartsPro.com. All Rights Reserved.</div>
+          <CmsBlock v-if="block('footer-copyright')" alias="footer-copyright" class="sf-footer__block-links q-mb-md" />
+          <div v-else class="q-mb-md">&copy; {{ year }}. {{ branding.brandName }} | HKPartsPro.com. All Rights Reserved.</div>
           <!-- <div class="row items-center q-gutter-xs">
             <span class="sf-footer__pay">VISA</span>
             <span class="sf-footer__pay">MC</span>

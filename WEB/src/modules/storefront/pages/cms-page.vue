@@ -108,7 +108,9 @@
         </div>
       </article>
     </div>
-    <ContactUsForm v-if="page && page.slug === 'contact-us'" />
+    <template v-if="page && page.slug === 'contact-us'">
+      <ContactUsForm />
+    </template>
     <!-- Layout → Widgets placed "after_content" / "lower_body" (PHP layouts/default widgets include) -->
     <template v-if="page">
       <!-- Layout → Product Blocks linked to this page (entry → Page Assn.) -->

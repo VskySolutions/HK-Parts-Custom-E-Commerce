@@ -70,6 +70,14 @@
           />
         </q-td>
       </template>
+      <template #body-cell-emailVerified="cell">
+        <q-td :props="cell">
+          <q-badge
+            :color="cell.row.emailVerified ? 'orange' : 'grey'"
+            :label="cell.row.emailVerified ? 'Yes' : 'No'"
+          />
+        </q-td>
+      </template>
 
       <template #actions="{ row }">
         <q-btn flat round dense icon="o_tune" @click="onManage(row)">
@@ -108,7 +116,8 @@ const columns = [
   { name: 'email', label: 'Email', field: 'email', align: 'left', sortable: true },
   { name: 'fullName', label: 'Name', field: 'fullName', align: 'left', sortable: true },
   { name: 'roles', label: 'Role', field: 'roles', align: 'left' },
-  { name: 'isActive', label: 'Status', field: 'isActive', align: 'center', sortable: true }
+  { name: 'isActive', label: 'Status', field: 'isActive', align: 'center', sortable: true },
+  { name: 'emailVerified', label: 'Email Verified', field: 'emailVerified', align: 'center', sortable: true }
 ]
 
 const statusOptions = [

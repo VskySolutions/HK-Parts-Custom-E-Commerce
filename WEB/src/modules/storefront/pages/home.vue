@@ -235,6 +235,7 @@ async function load () {
   try {
     const payload = await homeApi.get()
     sections.value = Array.isArray(payload?.sections) ? payload.sections : []
+    console.log("Featured Categories Section:", sections.value)
   } catch (e) {
     // Endpoint unavailable / error: leave sections empty so the graceful fallback
     // renders rather than an error (AC-CNT-008.6).
