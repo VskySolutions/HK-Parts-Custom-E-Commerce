@@ -7,7 +7,8 @@ namespace HKPartsEcommerce.Application.Features.Inventory;
 
 /// <summary>
 /// Creates or updates the stock level (and optional low-stock threshold) for a product/variant at a
-/// store; the admin + Store Manager inventory update path (AC-STR-002.2, AC-CAT-011).
+/// store; the admin + Store Manager inventory update path (AC-STR-002.2, AC-CAT-011). In single-store mode the
+/// quantity is always the item's total, saved at the primary store whatever store the caller sent.
 /// </summary>
 public record UpsertInventoryLevelCommand(
     Guid ProductId,
@@ -40,8 +41,9 @@ public class UpsertInventoryLevelCommandHandler : IRequestHandler<UpsertInventor
 
     public async Task<InventoryLevelDto> Handle(UpsertInventoryLevelCommand request, CancellationToken cancellationToken)
     {
+        var storeId = await SingleStoreStock.StoreIdAsync(_db, cancellationToken) ?? request.StoreId;
         await _inventory.SetStockLevelAsync(
-            request.ProductId, request.ProductVariantId, request.StoreId,
+            request.ProductId, request.ProductVariantId, storeId,
             request.StockQuantity, request.LowStockThreshold, cancellationToken);
 
         var level = await _db.InventoryLevels
@@ -49,7 +51,7 @@ public class UpsertInventoryLevelCommandHandler : IRequestHandler<UpsertInventor
             .FirstAsync(
                 l => l.ProductId == request.ProductId
                     && l.ProductVariantId == request.ProductVariantId
-                    && l.StoreId == request.StoreId,
+                    && l.StoreId == storeId,
                 cancellationToken);
 
         return InventoryLevelDto.From(level);

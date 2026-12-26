@@ -264,6 +264,8 @@
         </div>
       </template>
     </div>
+    <!-- Layout → Media entries linked to this product (entry → Catalog Assn. → Products) -->
+    <PageMedia v-if="product" :product-id="product.id" />
   </q-page>
 </template>
 
@@ -308,6 +310,7 @@ import RecentlyViewed from 'modules/storefront/components/RecentlyViewed.vue'
 import ProductBadges from 'modules/storefront/components/ProductBadges.vue'
 import StarRating from 'modules/storefront/components/StarRating.vue'
 import ReviewsSection from 'modules/storefront/components/ReviewsSection.vue'
+import PageMedia from 'modules/storefront/components/layout/PageMedia.vue'
 import QASection from 'modules/storefront/components/QASection.vue'
 
 const route = useRoute()

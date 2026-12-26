@@ -101,14 +101,17 @@ public class ListOrdersQueryHandler : IRequestHandler<ListOrdersQuery, Paginated
 
         if (!string.IsNullOrWhiteSpace(request.Search))
         {
-            var terms = request.Search.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            var search = request.Search.Trim();
+            var terms = search.Split(' ', StringSplitOptions.RemoveEmptyEntries);
 
-            query = query.Where(o => o.OrderNumber.Contains(request.Search.Trim()) || (o.ShippingAddress != null && terms.All(term =>
+            query = query.Where(o => o.OrderNumber.Contains(search)
+                || (o.ShippingAddress != null &&
+                    // Email must contain the whole search text
+                    ((o.ShippingAddress.Email != null && o.ShippingAddress.Email.Contains(search))
+                    // Or every word must be in the first or last name
+                    || terms.All(term =>
                         (o.ShippingAddress.FirstName != null && o.ShippingAddress.FirstName.Contains(term)) ||
-                        (o.ShippingAddress.LastName != null && o.ShippingAddress.LastName.Contains(term)) ||
-                        (o.ShippingAddress.Email != null && o.ShippingAddress.Email.Contains(term))
-                    ))
-            );
+                        (o.ShippingAddress.LastName != null && o.ShippingAddress.LastName.Contains(term))))));
         }
 
         var ordered = query.ApplySort(request.SortBy, request.SortDescending, SortMap,

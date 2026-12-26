@@ -35,8 +35,9 @@ public class StorefrontLayoutController : ApiControllerBase
     [HttpGet("components/{alias}/entries")]
     public async Task<ActionResult<IReadOnlyList<CmsComponentEntryPublicDto>>> ComponentEntries(string alias,
         [FromQuery] string? categorySlug = null, [FromQuery] bool? featuredOnly = null, [FromQuery] string? pageSlug = null,
-        [FromQuery] Guid? productCategoryId = null, [FromQuery] int limit = 50, [FromQuery] Guid? parentEntryId = null)
-        => Ok(await Mediator.Send(new GetPublicCmsComponentEntriesQuery(alias, categorySlug, featuredOnly, pageSlug, productCategoryId, limit, ParentEntryId: parentEntryId)));
+        [FromQuery] Guid? productCategoryId = null, [FromQuery] int limit = 50, [FromQuery] Guid? parentEntryId = null,
+        [FromQuery] Guid? productId = null)
+        => Ok(await Mediator.Send(new GetPublicCmsComponentEntriesQuery(alias, categorySlug, featuredOnly, pageSlug, productCategoryId, limit, ParentEntryId: parentEntryId, ProductId: productId)));
 
     /// <summary>One live entry by slug, e.g. a Media Center article: <c>/components/media/entries/by-slug/{slug}</c>.</summary>
     [HttpGet("components/{alias}/entries/by-slug/{slug}")]

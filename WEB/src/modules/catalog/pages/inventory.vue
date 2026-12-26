@@ -130,16 +130,16 @@
             <q-tr v-if="variantLoading[p.row.id]" :props="p" no-hover>
               <q-td colspan="100%" class="text-grey-6"><q-spinner size="16px" class="q-mr-xs" /> Loading variants…</q-td>
             </q-tr>
-            <q-tr v-else-if="!(variantsOf[p.row.id] || []).length" :props="p" no-hover>
+            <q-tr v-else-if="!stockRowsOf(p.row.id).length" :props="p" no-hover>
               <q-td colspan="100%" class="text-grey-6 text-caption">No variants generated for this product yet.</q-td>
             </q-tr>
-            <q-tr v-for="vr in (variantsOf[p.row.id] || [])" :key="vr.id" :props="p" no-hover class="inv-variant-row">
+            <q-tr v-for="vr in stockRowsOf(p.row.id)" :key="vr.id || 'product'" :props="p" no-hover class="inv-variant-row">
               <q-td />
               <q-td class="text-left text-grey-8">
                 <q-icon name="o_subdirectory_arrow_right" size="16px" class="q-mr-xs text-grey-5" />{{ vr.label }}
               </q-td>
               <q-td class="text-left text-grey-7">{{ vr.sku || '—' }}</q-td>
-              <q-td class="text-left text-grey-5 text-caption">Variant</q-td>
+              <q-td class="text-left text-grey-5 text-caption">{{ vr.id ? 'Variant' : 'Product' }}</q-td>
               <q-td>
                 <q-input
                   :model-value="entry(p.row.id, vr.id).qty"
@@ -175,7 +175,8 @@
  * one grid — simple/grouped/downloadable/gift-card products get a single per-store quantity; variant
  * products expand to per-variant quantities. Edits are staged (dirty-tracked) and persisted in a batch
  * via the inventory upsert endpoint. This is the authoritative fulfillment stock the checkout routing
- * engine reads (distinct from the catalog-level Products.StockQuantity display field).
+ * engine reads. In single-store mode the API returns each item's total stock, the same number the product
+ * list shows.
  */
 import { ref, reactive, computed, onMounted, defineComponent, h } from 'vue'
 import { debounce, QSpinner, QIcon, QTooltip } from 'quasar'
@@ -299,14 +300,23 @@ function queueSave (productId, variantId) {
   invSavers[k]()
 }
 
-// Total on-hand for a variant product at the store: sum of its variant levels (staged edit wins over
-// the persisted level). Works whether or not the row is expanded, since levelMap holds all store levels.
+// Rows under a variant product: its variants, plus stock recorded on the product itself (no variant).
+// The product list counts that stock too, so it must be visible and editable here.
+function stockRowsOf (productId) {
+  const list = variantsOf[productId] || []
+  const k = key(productId, null)
+  const own = edits[k] || Number(levelMap[k]?.stockQuantity)
+  return own ? [{ id: null, sku: null, label: 'No variant (stock on the product itself)' }, ...list] : list
+}
+
+// Total on-hand for a variant product at the store: sum of its variant levels and any product-level
+// stock, as in the product list (staged edit wins over the persisted level). Works whether or not the row is expanded, since levelMap holds all store levels.
 function variantProductTotal (productId) {
   const prefix = `${productId}|`
   const keys = new Set([...Object.keys(edits), ...Object.keys(levelMap)])
   let total = 0
   for (const k of keys) {
-    if (!k.startsWith(prefix) || k === prefix) continue // skip other products + the null-variant key
+    if (!k.startsWith(prefix)) continue // skip other products
     total += edits[k] ? num(edits[k].qty) : (Number(levelMap[k]?.stockQuantity) || 0)
   }
   return total
@@ -320,7 +330,7 @@ function variantProductReserved (productId) {
   const prefix = `${productId}|`
   let total = 0
   for (const k of Object.keys(levelMap)) {
-    if (k.startsWith(prefix) && k !== prefix) total += Number(levelMap[k].reservedQuantity) || 0
+    if (k.startsWith(prefix)) total += Number(levelMap[k].reservedQuantity) || 0
   }
   return total
 }
@@ -387,7 +397,7 @@ async function loadStoreLevels () {
   for (const k of Object.keys(levelMap)) delete levelMap[k]
   if (!storeId.value) return
   try {
-    const result = await inventoryApi.list({ storeId: storeId.value, page: 1, pageSize: 1000 })
+    const result = await inventoryApi.list({ storeId: storeId.value, page: 1, pageSize: 0 }) // 0 = all
     const items = Array.isArray(result) ? result : result?.items || []
     for (const l of items) {
       levelMap[key(l.productId, l.productVariantId)] = { stockQuantity: l.stockQuantity, lowStockThreshold: l.lowStockThreshold, reservedQuantity: l.reservedQuantity }

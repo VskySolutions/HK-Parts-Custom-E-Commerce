@@ -139,6 +139,7 @@ const sections = [
       { label: 'Blocks', icon: 'o_grid_view', to: '/layout/blocks', permissions: [Permissions.CmsRead] },
       { label: 'Marketing Panels', icon: 'o_crop_free', to: '/layout/marketing-panels', permissions: [Permissions.CmsRead] },
       { label: 'CTAS', icon: 'o_mouse', to: '/layout/ctas', permissions: [Permissions.CmsRead] },
+      { label: 'Featured Category', icon: 'o_star', to: '/cms/featured', permissions: [Permissions.CmsRead] },
       { label: 'Widgets', icon: 'o_speed', to: '/layout/widgets', permissions: [Permissions.CmsRead] },
       { label: 'Overlay Manager', icon: 'o_web_asset', to: '/layout/overlays', permissions: [Permissions.CmsRead] },
       { label: 'Manage Components', icon: 'o_build', to: '/layout/components', permissions: [Permissions.CmsWrite] }
@@ -236,7 +237,7 @@ const sections = [
       // { label: 'Banners', icon: 'o_view_carousel', to: '/cms/banners', permissions: [Permissions.CmsRead] },
       { label: 'Home Sections', icon: 'o_dashboard_customize', to: '/cms/home-sections', permissions: [Permissions.CmsRead] },
       { label: 'Collections', icon: 'o_collections_bookmark', to: '/cms/collections', permissions: [Permissions.CmsRead] },
-      { label: 'Featured', icon: 'o_star', to: '/cms/featured', permissions: [Permissions.CmsRead] },
+      // { label: 'Featured', icon: 'o_star', to: '/cms/featured', permissions: [Permissions.CmsRead] },
       { label: 'Category Config', icon: 'o_category', to: '/cms/category-config', permissions: [Permissions.CmsRead] },
       { label: 'Search Content', icon: 'o_search', to: '/cms/search-content', permissions: [Permissions.CmsRead] },
       { label: 'Product Q&A', icon: 'o_forum', to: '/cms/product-qa', permissions: [Permissions.CmsRead] },

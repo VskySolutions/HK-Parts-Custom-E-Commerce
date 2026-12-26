@@ -119,13 +119,35 @@ function fileNameFromUrl (url) {
 
 // Download the image. Fetch to a blob first (so it saves rather than navigates, even cross-origin
 // on the API host); fall back to opening in a new tab if the fetch is blocked.
+// async function download () {
+//   const url = mediaUrl(imageUrl.value)
+//   if (!url) return
+//   const name = meta.value?.originalFileName || fileNameFromUrl(imageUrl.value)
+//   try {
+//     const res = await fetch(url)
+//     if (!res.ok) throw new Error('fetch failed')
+//     const blob = await res.blob()
+//     const href = URL.createObjectURL(blob)
+//     const a = document.createElement('a')
+//     a.href = href
+//     a.download = name
+//     document.body.appendChild(a)
+//     a.click()
+//     a.remove()
+//     URL.revokeObjectURL(href)
+//   } catch (e) {
+//     window.open(url, '_blank', 'noopener')
+//   }
+// }
+
 async function download () {
   const url = mediaUrl(imageUrl.value)
   if (!url) return
   const name = meta.value?.originalFileName || fileNameFromUrl(imageUrl.value)
   try {
-    const res = await fetch(url)
-    if (!res.ok) throw new Error('fetch failed')
+    // skip the cached copy that <img> loaded, which may lack CORS headers
+    const res = await fetch(url, { cache: 'no-store' })
+    if (!res.ok) throw new Error(`HTTP ${res.status}`)
     const blob = await res.blob()
     const href = URL.createObjectURL(blob)
     const a = document.createElement('a')
@@ -134,9 +156,10 @@ async function download () {
     document.body.appendChild(a)
     a.click()
     a.remove()
-    URL.revokeObjectURL(href)
+    setTimeout(() => URL.revokeObjectURL(href), 1000) // give the browser time to start
   } catch (e) {
-    window.open(url, '_blank', 'noopener')
+    console.error('Image download failed:', url, e)
+    notify.error('Could not download the image')
   }
 }
 

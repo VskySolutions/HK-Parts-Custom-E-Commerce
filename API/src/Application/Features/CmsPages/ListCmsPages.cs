@@ -28,6 +28,7 @@ public class ListCmsPagesQueryHandler : IRequestHandler<ListCmsPagesQuery, Pagin
         ["title"] = "Title",
         ["slug"] = "Slug",
         ["status"] = "Status",
+        ["template"] = "Template",
         ["displayOrder"] = "DisplayOrder",
         ["createdOnUtc"] = "CreatedOnUtc",
     };

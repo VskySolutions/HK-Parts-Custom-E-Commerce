@@ -3,7 +3,7 @@
     <AppListHeader
       title="Featured"
       subtitle="Hand-pick the products and categories highlighted across the storefront."
-      :breadcrumbs="[{ label: 'Home', icon: 'o_home', to: '/dashboard' }, { label: 'Featured' }]"
+      :breadcrumbs="[{ label: 'Home', icon: 'o_home', to: '/dashboard' }, { label: 'Layout' }, { label: 'Featured Category' }]"
     />
 
     <q-card flat bordered class="app-section">
@@ -16,14 +16,14 @@
         no-caps
         inline-label
       >
-        <q-tab name="products" icon="o_star" label="Featured products" />
+        <!-- <q-tab name="products" icon="o_star" label="Featured products" /> -->
         <q-tab name="categories" icon="o_category" label="Featured categories" />
       </q-tabs>
       <q-separator />
 
       <q-tab-panels v-model="tab" animated keep-alive>
         <!-- ============ FEATURED PRODUCTS ============ -->
-        <q-tab-panel name="products">
+        <!-- <q-tab-panel name="products">
           <div class="row items-center q-mb-md">
             <div class="col">
               <div class="app-section__title">Featured products</div>
@@ -81,7 +81,7 @@
               </q-item-section>
             </q-item>
           </q-list>
-        </q-tab-panel>
+        </q-tab-panel> -->
 
         <!-- ============ FEATURED CATEGORIES ============ -->
         <q-tab-panel name="categories">
@@ -154,7 +154,7 @@ const notify = useNotify()
 const { has } = usePermissions()
 const canWrite = computed(() => has('Cms.Write'))
 
-const tab = ref('products')
+const tab = ref('categories')
 
 // ---- Featured products -----------------------------------------------------
 const products = ref([])

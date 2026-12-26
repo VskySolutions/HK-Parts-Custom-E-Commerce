@@ -54,6 +54,74 @@ public class CmsLayoutStorefrontTests : CatalogTestBase
     }
 
     [Fact]
+    public async Task Media_detail_carries_the_content_of_its_component_relations()
+    {
+        using (var db = NewContext())
+        {
+            var media = new CMSComponent { Name = "Media", Alias = "media", IsActive = true };
+            var features = new CMSComponent { Name = "Features", Alias = "features", IsActive = true };
+            var secret = new CMSComponent
+            {
+                Name = "Members", Alias = "members", IsActive = true,
+                SecurityLevel = CmsComponentSecurity.AllEntries, SecurityCheckName = "access",
+            };
+            CMSComponentEntry Of(CMSComponent c, string name, DateTime? expires = null) =>
+                new() { Component = c, Name = name, Summary = $"<p>{name}</p>", IsActive = true, ExpireAtUtc = expires };
+            var entry = new CMSComponentEntry { Component = media, Name = "Pistols", Slug = "pistols", IsActive = true, Url = "https://youtu.be/x" };
+            var linked = new[]
+            {
+                Of(features, "Shipping"), Of(secret, "Hidden"), Of(features, "Expired", Now.AddDays(-1)), Of(features, "Checkout"),
+            };
+            for (var i = 0; i < linked.Length; i++)
+                entry.Relations.Add(new CMSComponentEntryRelation { RelatedEntry = linked[i], DisplayOrder = i });
+            db.CMSComponentEntries.Add(entry);
+            await db.SaveChangesAsync();
+        }
+
+        using (var db = NewContext())
+        {
+            var dto = await new GetPublicCmsComponentEntryQueryHandler(db, new FixedClock(Now), new FakeRequestCookies())
+                .Handle(new GetPublicCmsComponentEntryQuery("media", "pistols"), CancellationToken.None);
+
+            // Saved order; expired and access-restricted entries are left out.
+            Assert.Equal(new[] { "Shipping", "Checkout" }, dto.Related.Select(r => r.Name));
+            Assert.All(dto.Related, r => Assert.Equal("Features", r.ComponentName));
+            Assert.Equal(new[] { "<p>Shipping</p>", "<p>Checkout</p>" }, dto.Related.Select(r => r.Entry!.Summary));
+        }
+    }
+
+    [Fact]
+    public async Task Media_is_listed_by_its_linked_product_and_catalog_category()
+    {
+        var linked = SeedProduct(p => p.IsPublished = true);
+        var other = SeedProduct(p => p.IsPublished = true);
+        var category = SeedCategory("Pistols");
+        var otherCategory = SeedCategory("Rifles");
+        using (var db = NewContext())
+        {
+            var media = new CMSComponent { Name = "Media", Alias = "media", IsActive = true };
+            var entry = new CMSComponentEntry { Component = media, Name = "Linked", Slug = "linked", IsActive = true };
+            entry.Products.Add(new CMSComponentEntryProduct { ProductId = linked });
+            entry.ProductCategories.Add(new CMSComponentEntryCategory { CategoryId = category });
+            db.CMSComponentEntries.AddRange(entry, new CMSComponentEntry { Component = media, Name = "Unlinked", Slug = "unlinked", IsActive = true });
+            await db.SaveChangesAsync();
+        }
+
+        async Task<string[]> NamesAsync(Guid? product = null, Guid? cat = null)
+        {
+            using var db = NewContext();
+            var rows = await new GetPublicCmsComponentEntriesQueryHandler(db, new FixedClock(Now), new FakeRequestCookies())
+                .Handle(new GetPublicCmsComponentEntriesQuery("media", ProductCategoryId: cat, ProductId: product), CancellationToken.None);
+            return rows.Select(r => r.Name).ToArray();
+        }
+
+        Assert.Equal(new[] { "Linked" }, await NamesAsync(product: linked));
+        Assert.Empty(await NamesAsync(product: other));
+        Assert.Equal(new[] { "Linked" }, await NamesAsync(cat: category));
+        Assert.Empty(await NamesAsync(cat: otherCategory));
+    }
+
+    [Fact]
     public async Task Media_entry_by_slug_is_found_only_while_live()
     {
         using (var db = NewContext())

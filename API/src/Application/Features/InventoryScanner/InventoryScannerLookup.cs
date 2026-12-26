@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using HKPartsEcommerce.Application.Common.Interfaces;
+using HKPartsEcommerce.Application.Features.Inventory;
 using HKPartsEcommerce.Domain.Entities;
 using HKPartsEcommerce.Domain.Enums;
 
@@ -102,11 +103,12 @@ internal static class InventoryScannerLookup
     }
 
     /// <summary>
-    /// The store the scanner writes stock to: the first store by name — the same "primary store" the
-    /// admin product page's single "Qty in stock" field edits.
+    /// The store the scanner writes stock to — the one the admin product page's single "Qty in stock" field
+    /// edits: the primary store in single-store mode (<paramref name="singleStoreId"/>), else the first by name.
     /// </summary>
-    internal static Task<Store?> PrimaryStoreAsync(IApplicationDbContext db, CancellationToken ct) =>
-        db.Stores.AsNoTracking().OrderBy(s => s.Name).FirstOrDefaultAsync(ct);
+    internal static Task<Store?> PrimaryStoreAsync(IApplicationDbContext db, Guid? singleStoreId, CancellationToken ct) =>
+        db.Stores.AsNoTracking().Where(s => singleStoreId == null || s.Id == singleStoreId)
+            .OrderBy(s => s.Name).FirstOrDefaultAsync(ct);
 
     /// <summary>Builds the snapshot for a product/variant; null when it no longer exists.</summary>
     internal static async Task<ScannedProductDto?> BuildAsync(IApplicationDbContext db, Guid productId, Guid? variantId, CancellationToken ct)
@@ -127,13 +129,15 @@ internal static class InventoryScannerLookup
             if (variant is null) return null;
         }
 
-        var store = await PrimaryStoreAsync(db, ct);
+        var single = await SingleStoreStock.StoreIdAsync(db, ct);
+        var store = await PrimaryStoreAsync(db, single, ct);
         var levels = await db.InventoryLevels.AsNoTracking()
             .Where(l => l.ProductId == productId && l.ProductVariantId == variantId)
             .Select(l => new { l.StoreId, l.StockQuantity })
             .ToListAsync(ct);
-        var primaryQty = store is null ? 0 : levels.Where(l => l.StoreId == store.Id).Sum(l => l.StockQuantity);
-        var split = levels.Any(l => (store is null || l.StoreId != store.Id) && l.StockQuantity > 0);
+        // Single-store mode: the item's quantity is the total, whichever store's rows hold it.
+        var primaryQty = store is null ? 0 : levels.Where(l => single != null || l.StoreId == store.Id).Sum(l => l.StockQuantity);
+        var split = single is null && levels.Any(l => (store is null || l.StoreId != store.Id) && l.StockQuantity > 0);
 
         // Qty can't be edited when: no store exists; stock lives in several stores; or a variant
         // product was scanned by its own code (stock is per variant — scan the variant's barcode).

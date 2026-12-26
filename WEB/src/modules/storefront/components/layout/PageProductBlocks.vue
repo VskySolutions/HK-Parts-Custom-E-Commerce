@@ -24,7 +24,7 @@ watch(() => props.pageSlug, async (slug) => {
   if (!slug) return
   try {
     const [rows, widgets] = await Promise.all([
-      layoutApi.entries('product-blocks', { pageSlug: slug }),
+      layoutApi.entries('featured-products', { pageSlug: slug }),
       fetchPageWidgets(slug)
     ])
     if (slug !== props.pageSlug) return

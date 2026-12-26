@@ -18,15 +18,21 @@ public static class StoreMode
     public static async Task<bool> IsMultiStoreAsync(ISettingsService? settings, CancellationToken ct)
     {
         if (settings is null) return false;
-        var v = await settings.GetValueAsync(MultiStoreEnabledKey, ct);
-        return v is not null && (v.Equals("true", StringComparison.OrdinalIgnoreCase) || v == "1");
+        return IsOn(await settings.GetValueAsync(MultiStoreEnabledKey, ct));
     }
+
+    /// <summary>Whether a stored <see cref="MultiStoreEnabledKey"/> value means multi-store mode.</summary>
+    internal static bool IsOn(string? value)
+        => value is not null && (value.Equals("true", StringComparison.OrdinalIgnoreCase) || value == "1");
+
+    internal static Task<Guid?> PrimaryStoreIdAsync(IApplicationDbContext db, CancellationToken ct)
+        => db.Stores.AsNoTracking().PrimaryFirst().Select(s => (Guid?)s.Id).FirstOrDefaultAsync(ct);
 
     /// <summary>The primary store's id in single-store mode (the store everything belongs to); null in multi-store mode.</summary>
     public static async Task<Guid?> SingleStoreIdAsync(ISettingsService? settings, IApplicationDbContext db, CancellationToken ct)
         => await IsMultiStoreAsync(settings, ct)
             ? null
-            : await db.Stores.AsNoTracking().PrimaryFirst().Select(s => (Guid?)s.Id).FirstOrDefaultAsync(ct);
+            : await PrimaryStoreIdAsync(db, ct);
 }
 
 /// <summary>What every admin page needs to know about store mode (no module check: pickers on many pages read it).</summary>

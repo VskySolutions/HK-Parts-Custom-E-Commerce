@@ -33,6 +33,7 @@ public interface IInventoryService
     /// <summary>
     /// Sets (creating when absent) the stock level and optional low-stock threshold for a
     /// (product/variant, store); the admin / store-manager path. Returns the new stock quantity.
+    /// In single-store mode the primary store's quantity is the item's total: rows at other stores are emptied.
     /// </summary>
     Task<int> SetStockLevelAsync(Guid productId, Guid? variantId, Guid storeId, int quantity, int? lowStockThreshold, CancellationToken ct = default);
 

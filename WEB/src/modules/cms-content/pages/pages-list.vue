@@ -52,9 +52,10 @@
       :rows="visibleRows"
       :columns="columns"
       :loading="loading"
-      :pagination="{ page: 1, rowsPerPage: 0, rowsNumber: visibleRows.length }"
+      :pagination="pagination"
       show-actions
       no-data-label="No pages yet."
+      @request="onRequest"
       @refresh="load"
     >
       <template #body-cell-title="cell">
@@ -149,10 +150,10 @@ const canWrite = computed(() => has('Cms.Write'))
 const isSuper = computed(() => auth.roles.includes('SuperAdmin'))
 
 const columns = [
-  { name: 'title', label: 'Name', field: 'title', align: 'left' },
-  { name: 'slug', label: 'Page URL', field: 'slug', align: 'left' },
-  { name: 'template', label: 'Template', field: 'template', align: 'left' },
-  { name: 'status', label: 'Status', field: 'status', align: 'center' },
+  { name: 'title', label: 'Name', field: 'title', align: 'left', sortable: true },
+  { name: 'slug', label: 'Page URL', field: 'slug', align: 'left', sortable: true },
+  { name: 'template', label: 'Template', field: 'template', align: 'left', sortable: true },
+  { name: 'status', label: 'Status', field: 'status', align: 'center', sortable: true },
   { name: 'shownIn', label: 'Shows in', field: 'showInTopBar', align: 'center' },
   { name: 'draftCount', label: 'Drafts', field: 'draftCount', align: 'center' }
 ]
@@ -160,6 +161,7 @@ const columns = [
 const pages = ref([])
 const loading = ref(false)
 const search = ref('')
+const pagination = ref({ page: 1, rowsPerPage: 10, rowsNumber: 0 })
 const statusFilter = ref(null)
 const groupFilter = ref(null)
 const filtersOpen = ref(false)
@@ -250,11 +252,23 @@ async function loadGroups () {
     groups.value = Array.isArray(result) ? result : result?.items || result?.data || []
   } catch { groups.value = [] }
 }
-async function load () {
+
+async function load (props) {
+  const p = props?.pagination || pagination.value
   loading.value = true
   try {
-    const result = await cmsPageApi.list({ page: 1, pageSize: 0 })
-    pages.value = Array.isArray(result) ? result : result?.items || []
+    const result = await cmsPageApi.list({    page: p.page,
+      pageSize: p.rowsPerPage,
+      search: search.value || undefined,
+      sortBy: p.sortBy || undefined,
+      sortDescending: !!p.descending
+    })
+    // pages.value = Array.isArray(result) ? result : result?.items || []
+
+    const items = Array.isArray(result) ? result : result?.items || []
+    const total = Array.isArray(result) ? result.length : result?.totalCount ?? items.length
+    pages.value = items
+    pagination.value = { ...p, rowsNumber: total }
   } catch (err) {
     pages.value = []
     notify.error(getApiErrorMessage(err))
@@ -282,6 +296,9 @@ const dupOpen = ref(false)
 const dupSource = ref(null)
 function openDuplicate (row) { dupSource.value = row; dupOpen.value = true }
 function onDuplicated (page) { router.push({ name: 'cms-page-detail', params: { id: page.id } }) }
+
+function onRequest (props) { load(props) }
+function reload () { fetch({ pagination: { ...pagination.value, page: 1 } }) }
 
 onMounted(() => {
   loadGroups()

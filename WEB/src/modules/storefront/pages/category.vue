@@ -303,6 +303,9 @@
       </template>
     </div>
 
+    <!-- Layout → Media entries linked to this category (entry → Catalog Assn. → Categories) -->
+    <PageMedia v-if="!notFound" :product-category-id="categoryId" />
+
     <!-- PHP category.blade: the Features section on the "All" category, Testimonials on every other one. -->
     <TemplateWidget v-if="categoryId" :template="bottomWidgetTemplate" />
   </q-page>
@@ -342,6 +345,7 @@ import CategoryBanners from 'modules/storefront/components/layout/CategoryBanner
 import CmsCtas from 'modules/storefront/components/layout/CmsCtas.vue'
 import ListingToolbar from 'modules/storefront/components/ListingToolbar.vue'
 import TemplateWidget from 'modules/storefront/components/layout/TemplateWidget.vue'
+import PageMedia from 'modules/storefront/components/layout/PageMedia.vue'
 import { useQuickView } from 'modules/storefront/composables/useQuickView'
 import { useCommerceMode } from 'modules/storefront/composables/useCommerceMode'
 import ProductBadges from 'modules/storefront/components/ProductBadges.vue'

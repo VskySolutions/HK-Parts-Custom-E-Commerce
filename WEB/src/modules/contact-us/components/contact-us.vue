@@ -1,5 +1,5 @@
 <template>
-    <q-page class="sf-container contact-us-page">
+    <div class="sf-container contact-us-page q-pb-xl">
         <q-form v-if="!isSubmitted" @submit.prevent="onSubmit">
             <div class="row bg-ed q-pa-lg">
                 <div class="col-md-6 col-sm-12 col-xs-12" :class="$q.screen.width > 1023 ? 'q-pr-md' : ''">
@@ -22,7 +22,7 @@
                 </div>
             </div>
         </q-form>
-        <div v-else class="contact-success text-center q-pa-xl bg-ed">
+        <div v-else class="contact-success text-center q-pa-xl">
           <q-icon name="o_check_circle" color="positive" size="64px" />
 
           <div class="text-h5 text-weight-bold q-mt-md">
@@ -34,7 +34,7 @@
             Our team will review your message and get back to you soon.
           </p>
       </div>
-    </q-page>
+    </div>
 </template>
 <script setup>
 import { ref } from 'vue'

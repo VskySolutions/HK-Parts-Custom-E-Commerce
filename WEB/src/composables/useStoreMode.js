@@ -9,6 +9,7 @@ import { ref, computed } from 'vue'
 import { api, unwrap } from 'services/api'
 
 const state = ref(null) // { multiStoreEnabled, primaryStoreId, primaryStoreName }
+const asked = ref(false) // a request has finished, successfully or not (so no page waits forever)
 let pending = null
 
 export function loadStoreMode (force = false) {
@@ -16,8 +17,10 @@ export function loadStoreMode (force = false) {
   if (pending && !force) return pending
   pending = api.get('/api/admin/store-mode').then(unwrap)
     .then((dto) => { state.value = dto || { multiStoreEnabled: false }; return state.value })
-    .catch(() => { state.value = state.value || { multiStoreEnabled: false }; return state.value })
-    .finally(() => { pending = null })
+    // Never remember a failure (e.g. the 401 before login): without primaryStoreId pages would act on the wrong
+    // store. Leaving the state empty makes the next page ask again.
+    .catch(() => state.value || { multiStoreEnabled: false })
+    .finally(() => { pending = null; asked.value = true })
   return pending
 }
 
@@ -28,7 +31,7 @@ export function setStoreMode (patch) {
 
 export function useStoreMode () {
   if (!state.value) loadStoreMode()
-  const loaded = computed(() => state.value !== null)
+  const loaded = computed(() => state.value !== null || asked.value)
   const multiStore = computed(() => state.value?.multiStoreEnabled === true)
   const singleStore = computed(() => !multiStore.value)
   const primaryStoreId = computed(() => state.value?.primaryStoreId || null)

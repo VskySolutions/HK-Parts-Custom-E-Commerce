@@ -2,6 +2,7 @@ using System.Text;
 using Microsoft.EntityFrameworkCore;
 using HKPartsEcommerce.Application.Features.Products;
 using HKPartsEcommerce.Application.Features.StorefrontCatalog;
+using HKPartsEcommerce.Application.Tests.Common;
 using HKPartsEcommerce.Application.Tests.GiftCertificates;
 using Xunit;
 
@@ -34,7 +35,7 @@ public class MsrpTests : GiftCertificateTestBase
 
         await using (var db = NewContext())
         {
-            var csv = Encoding.UTF8.GetString((await new ExportProductsQueryHandler(db).Handle(new ExportProductsQuery(), default)).Content);
+            var csv = Encoding.UTF8.GetString((await new ExportProductsQueryHandler(db, new FakeCurrentUser(), new FixedClock(DateTime.UtcNow)).Handle(new ExportProductsQuery(), default)).Content);
             Assert.Contains("Price,Msrp,StockQuantity", csv);
             Assert.Contains($"{sku},Simple,90.00,120.50,", csv);
         }
