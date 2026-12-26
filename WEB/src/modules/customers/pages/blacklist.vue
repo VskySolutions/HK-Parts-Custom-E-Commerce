@@ -6,7 +6,7 @@
       :breadcrumbs="[{ label: 'Home', icon: 'o_home', to: '/dashboard' }, { label: 'Customers', to: '/customers' }, { label: 'Blocked customers' }]"
     >
       <template #actions>
-        <q-input v-model="search" dense outlined debounce="300" placeholder="Search" style="min-width: 240px">
+        <q-input v-model="search" dense outlined debounce="300" placeholder="Search name or email" style="min-width: 240px">
           <template #prepend><q-icon name="o_search" /></template>
           <template v-if="search" #append><q-icon name="o_close" class="cursor-pointer" @click="search = ''" /></template>
         </q-input>

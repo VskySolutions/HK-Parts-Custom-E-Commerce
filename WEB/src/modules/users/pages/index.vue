@@ -14,7 +14,7 @@
           dense
           outlined
           debounce="400"
-          placeholder="Search"
+          placeholder="Search email"
           style="min-width: 240px"
           @update:model-value="reload"
         >

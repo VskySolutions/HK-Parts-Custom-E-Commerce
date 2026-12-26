@@ -14,8 +14,8 @@
           dense
           outlined
           debounce="300"
-          placeholder="Search"
-          style="min-width: 240px"
+          placeholder="Search name or pricing rule"
+          style="min-width: 260px"
           @update:model-value="reload"
         >
           <template #prepend><q-icon name="o_search" /></template>
