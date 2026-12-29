@@ -3,7 +3,7 @@
     <section v-for="g in groups" :key="g.alias" class="cms-related__group">
       <FeaturesSection v-if="g.alias === 'features'" :widget="{ heading: g.name, entries: g.entries }" />
       <TestimonialsFader v-else-if="g.alias === 'testimonials'" :widget="{ entries: g.entries }" />
-      <template v-else-if="g.alias === 'product-blocks'">
+      <template v-else-if="g.alias === 'featured-products'">
         <PageRelatedProducts v-for="b in g.entries" :key="b.id" :widget="{ heading: b.name, entries: [b] }" />
       </template>
       <CategoryBanners v-else-if="g.alias === 'category-banners'" :items="g.entries" />
@@ -54,6 +54,8 @@ const groups = computed(() => {
   }
   return [...map.values()]
 })
+
+console.log("Media Feature Bg Image URL:", groups.value)
 </script>
 
 <style scoped lang="scss">

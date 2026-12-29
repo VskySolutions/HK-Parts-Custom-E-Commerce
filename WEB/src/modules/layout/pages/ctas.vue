@@ -85,11 +85,11 @@ const locationFilter = ref(null)
 const locationFilterOptions = [{ label: 'All locations', value: null }, ...ctaLocationOptions]
 
 const columns = [
-  { name: 'name', label: 'Name', field: 'name', align: 'left' },
-  { name: 'location', label: 'Location', field: 'location', align: 'left' },
-  { name: 'pages', label: 'Pages', field: 'pages', align: 'left' },
-  { name: 'window', label: 'Active window', field: 'activeAtUtc', align: 'left' },
-  { name: 'isActive', label: 'Status', field: 'isActive', align: 'center' }
+  { name: 'name', label: 'Name', field: 'name', align: 'left', sortable: true },
+  { name: 'location', label: 'Location', field: 'location', align: 'left', sortable: true },
+  { name: 'pages', label: 'Pages', field: 'pages', align: 'left', sortable: true },
+  { name: 'window', label: 'Active window', field: 'activeAtUtc', align: 'left', sortable: true },
+  { name: 'isActive', label: 'Status', field: 'isActive', align: 'center', sortable: true }
 ]
 
 const listParams = () => ({ pageId: pageFilter.value || undefined, location: locationFilter.value || undefined })

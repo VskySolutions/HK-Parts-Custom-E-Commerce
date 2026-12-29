@@ -1,10 +1,11 @@
-using Microsoft.AspNetCore.Mvc;
 using HKPartsEcommerce.API.Authorization;
 using HKPartsEcommerce.Application.Common.Authorization;
 using HKPartsEcommerce.Application.Common.Models;
 using HKPartsEcommerce.Application.Features.CmsBlocks;
 using HKPartsEcommerce.Application.Features.CmsCtas;
 using HKPartsEcommerce.Application.Features.CmsMarketingPanels;
+using Microsoft.AspNetCore.Mvc;
+using System.Globalization;
 
 namespace HKPartsEcommerce.API.Controllers;
 
@@ -83,8 +84,8 @@ public class AdminLayoutCtasController : ApiControllerBase
 {
     [HttpGet]
     public async Task<ActionResult<PaginatedList<CmsCtaDto>>> List([FromQuery] int page = 1, [FromQuery] int pageSize = 20,
-        [FromQuery] string? search = null, [FromQuery] bool? isActive = null, [FromQuery] string? location = null, [FromQuery] Guid? pageId = null)
-        => Ok(await Mediator.Send(new ListCmsCtasQuery(page, pageSize, search, isActive, location, pageId)));
+        [FromQuery] string? search = null, [FromQuery] string? sortBy = null, [FromQuery] bool sortDescending = false,[FromQuery] bool? isActive = null, [FromQuery] string? location = null, [FromQuery] Guid? pageId = null)
+        => Ok(await Mediator.Send(new ListCmsCtasQuery(page, pageSize, search, sortBy, sortDescending, isActive, location, pageId)));
 
     [HttpGet("{id:guid}")]
     public async Task<ActionResult<CmsCtaDto>> Get(Guid id) => Ok(await Mediator.Send(new GetCmsCtaQuery(id)));

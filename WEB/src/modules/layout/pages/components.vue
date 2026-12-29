@@ -16,10 +16,10 @@
       :rows="rows"
       :columns="columns"
       :loading="loading"
-      :pagination="{ page: 1, rowsPerPage: 0 }"
+      :pagination="pagination"
       show-actions
-      hide-pagination
-      @refresh="load"
+      @request="onRequest"
+      @refresh="reload"
     >
       <template #body-cell-name="cell">
         <q-td :props="cell">
@@ -80,16 +80,45 @@ const columns = [
 
 const rows = ref([])
 const loading = ref(false)
+const search = ref('')
+const pagination = ref({ page: 1, rowsPerPage: 10, rowsNumber: 0 })
 
-async function load () {
+// async function load () {
+//   loading.value = true
+//   try { 
+//     rows.value = await componentApi.list()
+//    } catch (err) 
+//    { 
+//     notify.error(getApiErrorMessage(err)) 
+//   } finally { loading.value = false }
+// }
+
+async function fetch (props) {
+  const p = props?.pagination || pagination.value
   loading.value = true
-  try { 
-    rows.value = await componentApi.list()
-   } catch (err) 
-   { 
-    notify.error(getApiErrorMessage(err)) 
-  } finally { loading.value = false }
+  try {
+    const result = await componentApi.list({
+      page: p.page,
+      pageSize: p.rowsPerPage,
+      search: search.value || undefined,
+      sortBy: p.sortBy || undefined,
+      sortDescending: !!p.descending
+    })
+    const items = Array.isArray(result) ? result : result?.items || []
+    const total = Array.isArray(result) ? result.length : result?.totalCount ?? items.length
+    rows.value = items
+    pagination.value = { ...p, rowsNumber: total }
+  } catch (err) {
+    rows.value = []
+    pagination.value = { ...p, rowsNumber: 0 }
+    notify.error(getApiErrorMessage(err))
+  } finally {
+    loading.value = false
+  }
 }
+
+function onRequest (props) { fetch(props) }
+function reload () { fetch({ pagination: { ...pagination.value, page: 1 } }) }
 
 function indexOf (row) { return rows.value.findIndex((r) => r.id === row.id) }
 
@@ -100,7 +129,7 @@ async function move (row, direction) {
   try {
     await componentApi.reorder(next.map((r) => r.id))
     menu.refresh()
-  } catch (err) { notify.error(getApiErrorMessage(err)); load() }
+  } catch (err) { notify.error(getApiErrorMessage(err)); reload() }
 }
 
 function open (row) { router.push({ name: 'layout-component-detail', params: { id: row.id } }) }
@@ -112,9 +141,9 @@ async function onDelete (row) {
     await componentApi.remove(row.id)
     notify.success('Component deleted')
     menu.refresh()
-    load()
+    reload()
   } catch (err) { notify.error(getApiErrorMessage(err)) }
 }
 
-onMounted(load)
+onMounted(() => fetch())
 </script>

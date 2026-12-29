@@ -74,12 +74,12 @@ const typeFilterOptions = [{ label: 'All types', value: null }, ...campaignTypeO
 
 const columns = [
   { name: 'name', label: 'Name', field: 'name', align: 'left', sortable: true },
-  { name: 'type', label: 'Type', field: 'type', align: 'left' },
-  { name: 'targeting', label: 'Shown', field: 'targeting', align: 'left' },
-  { name: 'window', label: 'Active window', field: 'activeAtUtc', align: 'left' },
-  { name: 'overlayCount', label: 'Overlays', field: 'overlayCount', align: 'right' },
-  { name: 'stats', label: 'Views / conversions', field: 'views', align: 'right' },
-  { name: 'isActive', label: 'Status', field: 'isActive', align: 'center' }
+  { name: 'type', label: 'Type', field: 'type', align: 'left', sortable: true },
+  { name: 'targeting', label: 'Shown', field: 'targeting', align: 'left', sortable: true },
+  { name: 'window', label: 'Active window', field: 'activeAtUtc', align: 'left', sortable: true },
+  { name: 'overlayCount', label: 'Overlays', field: 'overlayCount', align: 'right', sortable: true },
+  { name: 'stats', label: 'Views / conversions', field: 'views', align: 'right', sortable: true },
+  { name: 'isActive', label: 'Status', field: 'isActive', align: 'center', sortable: true }
 ]
 
 const { rows, loading, search, sortBy, pagination, fetch, onRequest, reload, refresh } =

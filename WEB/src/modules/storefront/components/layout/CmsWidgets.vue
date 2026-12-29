@@ -50,14 +50,3 @@ function widgetCss (w) {
   return css.replace(/<\/?[a-z][^>]*>/gi, '')
 }
 </script>
-
-<style lang="scss">
-.cms-w-heading {
-  text-align: center;
-  font-size: 26px;
-  font-weight: 800;
-  text-transform: uppercase;
-  margin: 0 0 24px;
-  &::after { content: ''; display: block; width: 60px; height: 3px; background: var(--sf-accent); margin: 10px auto 0; }
-}
-</style>
