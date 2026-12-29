@@ -18,8 +18,8 @@ public class AdminLayoutComponentsController : ApiControllerBase
     // ---- Definitions ------------------------------------------------------------------------------
 
     [HttpGet]
-    public async Task<ActionResult<IReadOnlyList<CmsComponentDto>>> List([FromQuery] bool activeOnly = false)
-        => Ok(await Mediator.Send(new ListCmsComponentsQuery(activeOnly)));
+    public async Task<ActionResult<PaginatedList<CmsComponentDto>>> List([FromQuery] bool activeOnly = false, [FromQuery] int page = 1, [FromQuery] int pageSize = 20, [FromQuery] string? search = null, [FromQuery] string? sortBy = null, [FromQuery] bool sortDescending = false)
+        => Ok(await Mediator.Send(new ListCmsComponentsQuery(activeOnly, page, pageSize, search, sortBy, sortDescending)));
 
     /// <summary>Active components for the admin Layout menu.</summary>
     [HttpGet("menu")]

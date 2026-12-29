@@ -57,7 +57,7 @@
           <q-btn flat round dense size="sm" icon="o_arrow_upward" :disable="indexOf(row) === 0" @click="move(row, -1)"><q-tooltip>Move up</q-tooltip></q-btn>
           <q-btn flat round dense size="sm" icon="o_arrow_downward" :disable="indexOf(row) === rows.length - 1" @click="move(row, 1)"><q-tooltip>Move down</q-tooltip></q-btn>
         </template>
-        <q-btn flat round dense icon="o_edit" @click="open(row)"><q-tooltip>Edit</q-tooltip></q-btn>
+        <q-btn flat round dense icon="o_tune" @click="open(row)"><q-tooltip>Edit</q-tooltip></q-btn>
         <q-btn v-if="canWrite" flat round dense icon="o_delete" color="negative" @click="onDelete(row)"><q-tooltip>Delete</q-tooltip></q-btn>
       </template>
     </AppDataTable>
@@ -85,10 +85,10 @@ const pageFilter = ref(null)
 
 const columns = [
   { name: 'name', label: 'Name', field: 'name', align: 'left', sortable: true },
-  { name: 'componentName', label: 'Component', field: 'componentName', align: 'left' },
-  { name: 'template', label: 'Template', field: 'template', align: 'left' },
-  { name: 'pages', label: 'Pages', field: 'pages', align: 'left' },
-  { name: 'isActive', label: 'Status', field: 'isActive', align: 'center' }
+  { name: 'componentName', label: 'Component', field: 'componentName', align: 'left', sortable: true },
+  { name: 'template', label: 'Template', field: 'template', align: 'left', sortable: true },
+  { name: 'pages', label: 'Pages', field: 'pages', align: 'left', sortable: true },
+  { name: 'isActive', label: 'Status', field: 'isActive', align: 'center', sortable: true }
 ]
 
 const { rows, loading, search, sortBy, pagination, fetch, onRequest, reload, refresh } =

@@ -17,7 +17,12 @@ public class ListOverlayCampaignsQueryHandler : IRequestHandler<ListOverlayCampa
 {
     private static readonly IReadOnlyDictionary<string, string> SortMap = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
     {
-        ["name"] = "Name"
+        ["name"] = "Name",
+        ["type"] = "Type",
+        ["targeting"] = "Targeting",
+        ["window"] = "ActiveAtUtc",
+        ["isActive"] = "IsActive",
+        ["stats"] = "Views"
     };
 
     private readonly IApplicationDbContext _db;
@@ -34,8 +39,25 @@ public class ListOverlayCampaignsQueryHandler : IRequestHandler<ListOverlayCampa
         if (request.IsActive.HasValue) q = q.Where(c => c.IsActive == request.IsActive.Value);
         if (!string.IsNullOrWhiteSpace(request.Type)) q = q.Where(c => c.Type == request.Type);
 
-        var ordered = q.ApplySort(request.SortBy, request.SortDescending, SortMap,
-            defaultSort: q => q.OrderByDescending(c => c.ActiveAtUtc).ThenBy(c => c.Name));
+        //var ordered = q.ApplySort(request.SortBy, request.SortDescending, SortMap,
+        //    defaultSort: q => q.OrderByDescending(c => c.ActiveAtUtc).ThenBy(c => c.Name));
+
+        IQueryable<OverlayCampaign> ordered;
+
+        if (string.Equals(request.SortBy, "overlayCount", StringComparison.OrdinalIgnoreCase))
+        {
+            ordered = request.SortDescending ? q.OrderByDescending(c => c.Overlays.Count()).ThenBy(c => c.Name) : q.OrderBy(c => c.Overlays.Count()).ThenBy(c => c.Name);
+        }
+        else if (string.Equals(request.SortBy, "stats", StringComparison.OrdinalIgnoreCase))
+        {
+            ordered = request.SortDescending ? q.OrderByDescending(c => c.Overlays.Sum(o => (int?)o.Views) ?? 0).ThenBy(c => c.Name) : q.OrderBy(c => c.Overlays.Sum(o => (int?)o.Views) ?? 0).ThenBy(c => c.Name);
+        }
+        else
+        {
+            ordered = q.ApplySort(request.SortBy, request.SortDescending, SortMap,
+                defaultSort: q => q.OrderBy(c => c.Name)
+            );
+        }
 
         //var ordered = q.OrderByDescending(c => c.ActiveAtUtc).ThenBy(c => c.Name);
         var page = await PaginatedList<OverlayCampaign>.CreateAsync(ordered, request.Page, request.PageSize, ct);

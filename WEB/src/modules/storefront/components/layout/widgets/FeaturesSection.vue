@@ -2,7 +2,7 @@
   <section v-if="widget.entries.length" class="cms-w-features" :style="bg">
     <div class="cms-w-features__shade" />
     <div class="sf-container cms-w-features__inner">
-      <h2 class="cms-w-heading">{{ widget.heading }}</h2>
+      <h2 class="cms-w-features__heading">{{ widget.heading }}</h2>
       <CmsHtml v-if="widget.summary" :html="widget.summary" class="text-center q-mb-md" />
       <div class="row q-col-gutter-xl justify-center q-pt-md">
         <div v-for="f in widget.entries" :key="f.id" class="col-12 col-md-6 q-mt-lg">
@@ -41,7 +41,30 @@ const bg = computed(() => props.widget.imageUrl ? { backgroundImage: `url('${med
 }
 .cms-w-features__shade { position: absolute; inset: 0; background: rgba(0, 0, 0, 0.6); }
 .cms-w-features__inner { position: relative; }
-.cms-w-features :deep(.cms-w-heading) { color: #fff; margin-bottom: 30px }
+// .cms-w-features :deep(.cms-w-heading) { color: #fff; margin-bottom: 30px }
+.cms-w-features__heading {
+  text-align: center;
+  font-size: 26px;
+  font-weight: 4500;
+  line-height: 1.3;
+  text-transform: uppercase;
+  letter-spacing: normal;
+  color: #fff;
+  margin: 0 0 30px;
+
+  &::after {
+    content: '';
+    display: block;
+    width: 60px;
+    height: 3px;
+    background: var(--sf-accent);
+    margin: 10px auto 0;
+  }
+
+  @media (max-width: 600px) {
+    font-size: 22px;
+  }
+}
 .cms-w-features__icon {
   width: 100px; height: 100px; flex: 0 0 100px;
   border: 2px solid var(--sf-accent); border-radius: 50%;

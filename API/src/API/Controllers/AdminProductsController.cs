@@ -34,7 +34,7 @@ public class AdminProductsController : ApiControllerBase
         [FromQuery] decimal? maxPrice = null,
         [FromQuery] string? stockStatus = null)
         //=> Ok(await Mediator.Send(new ListProductsQuery(page, pageSize, search, type, isPublished, categoryId, manufacturerId, isFeatured, sortBy, sortDescending, ids, excludeId)));
-        => Ok(await Mediator.Send(new ListProductsQuery( Page: page,    Search: search, Type: type, IsPublished: isPublished, CategoryId: categoryId, ManufacturerId: manufacturerId, IsFeatured: isFeatured, MinPrice: minPrice, MaxPrice: maxPrice, StockStatus: stockStatus, SortBy: sortBy, SortDescending: sortDescending, Ids: ids, ExcludeId: excludeId)));
+        => Ok(await Mediator.Send(new ListProductsQuery( Page: page, PageSize: pageSize, Search: search, Type: type, IsPublished: isPublished, CategoryId: categoryId, ManufacturerId: manufacturerId, IsFeatured: isFeatured, MinPrice: minPrice, MaxPrice: maxPrice, StockStatus: stockStatus, SortBy: sortBy, SortDescending: sortDescending, Ids: ids, ExcludeId: excludeId)));
 
     /// <summary>
     /// "Preview in store": the storefront product-detail payload for an admin, including unpublished

@@ -20,7 +20,10 @@ public class ListCmsWidgetsQueryHandler : IRequestHandler<ListCmsWidgetsQuery, P
 
     private static readonly IReadOnlyDictionary<string, string> SortMap = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
     {
-        ["name"] = "Name"
+        ["name"] = "Name",
+        ["template"] = "Template",
+        ["isActive"] = "IsActive",
+        ["displayOrder"] = "DisplayOrder"
     };
 
     private readonly IApplicationDbContext _db;
@@ -39,26 +42,47 @@ public class ListCmsWidgetsQueryHandler : IRequestHandler<ListCmsWidgetsQuery, P
 
         //IOrderedQueryable<CMSWidget> ordered;
 
-        if (request.PageId is { } pageId)
-        {
-            q = q.Where(w => w.Pages.Any(p => p.PageId == pageId))
-                .OrderBy(w => w.Pages.Where(p => p.PageId == pageId).Select(p => p.DisplayOrder).FirstOrDefault())
-                .ThenBy(w => w.Name);
-        }
-
-        var ordered = q.ApplySort(request.SortBy, request.SortDescending, SortMap,
-            defaultSort: q => q.OrderBy(m => m.DisplayOrder).ThenBy(m => m.Name));
-
         //if (request.PageId is { } pageId)
         //{
-        //    ordered = q.Where(w => w.Pages.Any(p => p.PageId == pageId))
+        //    q = q.Where(w => w.Pages.Any(p => p.PageId == pageId))
         //        .OrderBy(w => w.Pages.Where(p => p.PageId == pageId).Select(p => p.DisplayOrder).FirstOrDefault())
         //        .ThenBy(w => w.Name);
         //}
-        //else
-        //{
-        //    ordered = q.OrderBy(w => w.DisplayOrder).ThenBy(w => w.Name);
-        //}
+
+        //var ordered = q.ApplySort(request.SortBy, request.SortDescending, SortMap,
+        //    defaultSort: q => q.OrderBy(m => m.DisplayOrder).ThenBy(m => m.Name));
+
+        IQueryable<CMSWidget> source = q;
+
+        if (request.PageId.HasValue)
+        {
+            var pageId = request.PageId.Value;
+            source = source.Where(w => w.Pages.Any(p => p.PageId == pageId));
+        }
+
+        IQueryable<CMSWidget> ordered;
+
+        if (string.Equals(request.SortBy, "pages", StringComparison.OrdinalIgnoreCase))
+        {
+            ordered = request.SortDescending ? source.OrderByDescending(w => w.Pages.Count).ThenBy(w => w.Name) : source.OrderBy(w => w.Pages.Count).ThenBy(w => w.Name);
+        }
+        else if (string.Equals(request.SortBy, "componentName", StringComparison.OrdinalIgnoreCase))
+        {
+            ordered = request.SortDescending ? source.OrderByDescending(w => w.Component != null ? w.Component.Name : null) : source.OrderBy(w => w.Component != null ? w.Component.Name : null);
+        }
+        else if (request.PageId.HasValue)
+        {
+            var pageId = request.PageId.Value;
+            ordered = source.ApplySort(request.SortBy, request.SortDescending, SortMap,
+                defaultSort: q => q.OrderBy(w => w.Pages.Where(p => p.PageId == pageId).Select(p => p.DisplayOrder).FirstOrDefault()).ThenBy(w => w.Name)
+            );
+        }
+        else
+        {
+            ordered = source.ApplySort(request.SortBy, request.SortDescending, SortMap,
+                defaultSort: q => q.OrderBy(w => w.DisplayOrder).ThenBy(w => w.Name)
+            );
+        }
 
         var page = await PaginatedList<CMSWidget>.CreateAsync(ordered, request.Page, request.PageSize, ct);
         return new PaginatedList<CmsWidgetDto>(page.Items.Select(CmsWidgetDto.From).ToList(), page.TotalCount, page.PageNumber, page.PageSize);

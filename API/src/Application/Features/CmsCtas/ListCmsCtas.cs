@@ -1,9 +1,13 @@
 using FluentValidation;
+using HKPartsEcommerce.Application.Common.Extensions;
 using HKPartsEcommerce.Application.Common.Exceptions;
 using HKPartsEcommerce.Application.Common.Extensions;
 using HKPartsEcommerce.Application.Common.Interfaces;
 using HKPartsEcommerce.Application.Common.Models;
 using HKPartsEcommerce.Domain.Entities;
+using MediatR;
+using Microsoft.EntityFrameworkCore;
+using static Microsoft.EntityFrameworkCore.DbLoggerCategory;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 
@@ -74,6 +78,19 @@ public class ListCmsCtasQueryHandler : IRequestHandler<ListCmsCtasQuery, Paginat
                 SortMap,
                 defaultSort: x => x.OrderBy(c => c.DisplayOrder).ThenBy(c => c.Name));
         }
+
+
+        //IOrderedQueryable<CMSCta> ordered;
+        //if (request.PageId is { } pageId)
+        //{
+        //    ordered = q.Where(c => c.Pages.Any(p => p.PageId == pageId))
+        //        .OrderBy(c => c.Pages.Where(p => p.PageId == pageId).Select(p => p.DisplayOrder).FirstOrDefault())
+        //        .ThenBy(c => c.Name);
+        //}
+        //else
+        //{
+        //    ordered = q.OrderBy(c => c.DisplayOrder).ThenBy(c => c.Name);
+        //}
 
 
         //IOrderedQueryable<CMSCta> ordered;
