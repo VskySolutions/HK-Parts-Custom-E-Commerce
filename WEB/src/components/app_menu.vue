@@ -187,7 +187,7 @@ const sections = [
     header: 'Emails',
     icon: 'o_mail',
     items: [
-      { label: 'Email Templates', icon: 'o_mail', to: '/email-templates', permissions: [Permissions.EmailTemplatesRead] },
+      { label: 'Manage Emails', icon: 'o_mail', to: '/email-templates', permissions: [Permissions.EmailTemplatesRead] },
       { label: 'Followup Emails', icon: 'o_schedule_send', to: '/followup-emails', permissions: [Permissions.EmailTemplatesRead] },
       { label: 'Email Log', icon: 'o_history', to: '/email-log', permissions: [Permissions.EmailLogRead] }
     ]

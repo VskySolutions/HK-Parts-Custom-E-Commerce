@@ -1,11 +1,12 @@
 using FluentValidation;
 using FluentValidation.Results;
-using MediatR;
-using Microsoft.EntityFrameworkCore;
 using HKPartsEcommerce.Application.Common.Exceptions;
+using HKPartsEcommerce.Application.Common.Extensions;
 using HKPartsEcommerce.Application.Common.Interfaces;
 using HKPartsEcommerce.Domain.Entities;
 using HKPartsEcommerce.Domain.Enums;
+using MediatR;
+using Microsoft.EntityFrameworkCore;
 using ValidationException = HKPartsEcommerce.Application.Common.Exceptions.ValidationException;
 
 namespace HKPartsEcommerce.Application.Features.Orders;
@@ -73,6 +74,9 @@ public record OrderAttributeAnswer(Guid OrderAttributeId, string? Value);
 // ---- Admin queries ---------------------------------------------------------------------------------------
 
 /// <summary>Every attribute, ordered by name like the PHP listing.</summary>
+//public record ListOrderAttributesQuery : IRequest<List<OrderAttributeDto>>;
+
+/// <summary>Returns all order attributes with optional dynamic sorting; defaults to alphabetical order by name.</summary>
 public record ListOrderAttributesQuery : IRequest<List<OrderAttributeDto>>;
 
 public class ListOrderAttributesQueryHandler : IRequestHandler<ListOrderAttributesQuery, List<OrderAttributeDto>>

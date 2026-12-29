@@ -82,6 +82,7 @@
       <!-- Price range filters (Min / Max) -->
       <div class="row q-col-gutter-sm">
         <div class="col-6">
+          <AppFieldLabel label="Min Price" />
           <q-input
             v-model.number="minPriceFilter"
             type="number"
@@ -89,11 +90,12 @@
             outlined
             clearable
             debounce="400"
-            label="Min price"
+           
             @update:model-value="reload"
           />
         </div>
         <div class="col-6">
+          <AppFieldLabel label="Max Price" />
           <q-input
             v-model.number="maxPriceFilter"
             type="number"
@@ -101,7 +103,7 @@
             outlined
             clearable
             debounce="400"
-            label="Max price"
+            
             @update:model-value="reload"
           />
         </div>

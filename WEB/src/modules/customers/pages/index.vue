@@ -13,18 +13,30 @@
       </template>
     </AppListHeader>
 
-    <AppFilterDrawer v-model="filtersOpen" title="Filter customers" @clear="clearFilters">
+    <AppFilterDrawer v-model="filtersOpen" title="Filter customers" :clear-disabled="activeFilterCount === 0" @clear="clearFilters">
       <AppSelect v-model="groupFilter" label="Customer group" :options="groupFilterOptions" @update:model-value="reload" />
       <AppSelect v-model="activeFilter" label="Account status" :options="activeOptions" @update:model-value="reload" />
       <AppSelect v-model="verifiedFilter" label="Email verified" :options="verifiedOptions" @update:model-value="reload" />
-      <div>
+      <!-- <div>
         <AppFieldLabel label="Registered from" />
         <q-input v-model="regFrom" dense outlined type="date" @update:model-value="reload" />
       </div>
       <div>
         <AppFieldLabel label="Registered to" />
         <q-input v-model="regTo" dense outlined type="date" @update:model-value="reload" />
+      </div> -->
+
+      <div class="row q-col-gutter-sm">
+        <div class="col-12 col-sm-6">
+          <AppFieldLabel label="Registered from" />
+          <q-input v-model="regFrom" dense outlined type="date" @update:model-value="reload" />
+        </div>
+        <div class="col-12 col-sm-6">
+          <AppFieldLabel label="Registered to" />
+          <q-input v-model="regTo" dense outlined type="date" @update:model-value="reload" />
+        </div>
       </div>
+      
     </AppFilterDrawer>
 
     <!-- Bulk selection bar: the header checkbox ticks this page; "Select all" widens it to every matching customer. -->

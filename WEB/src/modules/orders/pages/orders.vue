@@ -26,7 +26,7 @@
       </template>
     </AppListHeader>
 
-    <AppFilterDrawer v-model="filtersOpen" title="Filter orders" @clear="clearFilters">
+    <AppFilterDrawer v-model="filtersOpen" title="Filter orders" :clear-disabled="activeFilterCount === 0" @clear="clearFilters">
       <AppSelect
         v-model="statusFilter"
         label="Status"
@@ -61,9 +61,10 @@
         :options="fflOptions"
         @update:model-value="reload"
       />
+      <AppFieldLabel label="Order From" />
       <q-input
         v-model="dateFrom"
-        label="Date from"
+       
         type="date"
         dense
         outlined
@@ -71,9 +72,11 @@
         class="q-mt-md"
         @update:model-value="reload"
       />
+
+      <AppFieldLabel label="Order To" />
       <q-input
         v-model="dateTo"
-        label="Date to"
+       
         type="date"
         dense
         outlined

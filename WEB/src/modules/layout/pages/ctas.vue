@@ -51,7 +51,7 @@
         <q-td :props="cell"><q-badge :color="cell.row.isActive ? 'positive' : 'grey'" :label="cell.row.isActive ? 'Active' : 'Inactive'" /></q-td>
       </template>
       <template #actions="{ row }">
-        <template v-if="canWrite && !search && !locationFilter">
+        <template v-if="canWrite && !search && !locationFilter && !pagination.sortBy">
           <q-btn flat round dense size="sm" icon="o_arrow_upward" :disable="indexOf(row) === 0" @click="move(row, -1)"><q-tooltip>Move up</q-tooltip></q-btn>
           <q-btn flat round dense size="sm" icon="o_arrow_downward" :disable="indexOf(row) === rows.length - 1" @click="move(row, 1)"><q-tooltip>Move down</q-tooltip></q-btn>
         </template>
@@ -84,17 +84,30 @@ const pageFilter = ref(null)
 const locationFilter = ref(null)
 const locationFilterOptions = [{ label: 'All locations', value: null }, ...ctaLocationOptions]
 
+// const columns = [
+//   { name: 'name', label: 'Name', field: 'name', align: 'left' , sortable: true},
+//   { name: 'location', label: 'Location', field: 'location', align: 'left' , sortable: true},
+//   { name: 'pages', label: 'Pages', field: 'pages', align: 'left', sortable: true },
+//   { name: 'window', label: 'Active window', field: 'activeAtUtc', align: 'left' , sortable: true},
+//   { name: 'isActive', label: 'Status', field: 'isActive', align: 'center' , sortable: true}
+// ]
+
 const columns = [
-  { name: 'name', label: 'Name', field: 'name', align: 'left' },
-  { name: 'location', label: 'Location', field: 'location', align: 'left' },
+  { name: 'name', label: 'Name', field: 'name', align: 'left', sortable: true },
+  { name: 'location', label: 'Location', field: 'location', align: 'left', sortable: true },
   { name: 'pages', label: 'Pages', field: 'pages', align: 'left' },
-  { name: 'window', label: 'Active window', field: 'activeAtUtc', align: 'left' },
-  { name: 'isActive', label: 'Status', field: 'isActive', align: 'center' }
+  { name: 'activeAtUtc', label: 'Active window', field: 'activeAtUtc', align: 'left', sortable: true },
+  { name: 'isActive', label: 'Status', field: 'isActive', align: 'center', sortable: true }
 ]
 
 const listParams = () => ({ pageId: pageFilter.value || undefined, location: locationFilter.value || undefined })
 const { rows, loading, search, pagination, fetch, onRequest, reload, refresh } =
-  useLayoutList((p) => ctaApi.list({ ...p, ...listParams() }))
+  useLayoutList((p) => ctaApi.list({ ...p, ...listParams(),
+    page: p.page,
+    pageSize: p.rowsPerPage,
+    sortBy: p.sortBy || undefined,
+    sortDescending: p.sortDescending ?? p.descending ?? false
+   }))
 
 function indexOf (row) { return rows.value.findIndex((r) => r.id === row.id) }
 

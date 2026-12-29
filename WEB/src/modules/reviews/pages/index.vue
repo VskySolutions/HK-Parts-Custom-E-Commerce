@@ -61,7 +61,7 @@
       </template>
     </AppListHeader>
 
-    <AppFilterDrawer v-model="filtersOpen" title="Filter reviews" @clear="clearFilters">
+    <AppFilterDrawer v-model="filtersOpen" title="Filter reviews" :clear-disabled="activeFilterCount === 0" @clear="clearFilters">
       <AppSelect v-model="statusFilter" label="Status" :options="statusOptions" @update:model-value="reload" />
       <AppSelect v-model="ratingFilter" label="Rating" :options="ratingOptions" @update:model-value="reload" />
       <!-- <AppTextField
@@ -91,7 +91,7 @@
       @refresh="reload"
     >
       <template #body-cell-productName="cell">
-        <q-td :props="cell">
+        <q-td :props="cell" style="max-width: 180px; white-space: normal;">
           <div class="text-weight-medium">{{ cell.row.productName || '—' }}</div>
         </q-td>
       </template>
@@ -112,7 +112,7 @@
       <template #body-cell-body="cell">
         <q-td :props="cell">
           <div v-if="cell.row.title" class="text-weight-medium">{{ cell.row.title }}</div>
-          <div class="text-grey-7">{{ excerpt(cell.row.body) }}</div>
+          <div class="text-grey-7 ellipsis-2-lines">{{ excerpt(cell.row.body,70) }}</div>
         </q-td>
       </template>
 
@@ -235,12 +235,21 @@ import { useNotify } from 'composables/useNotify'
 
 const notify = useNotify()
 
+// const columns = [
+//   { name: 'productName', label: 'Product', field: 'productName', align: 'left', sortable: true },
+//   { name: 'reviewerName', label: 'Reviewer', field: 'reviewerName', align: 'left', sortable: true },
+//   { name: 'rating', label: 'Rating', field: 'rating', align: 'left', sortable: true },
+//   { name: 'body', label: 'Review', field: 'body', align: 'left' },
+//   { name: 'createdOnUtc', label: 'Date', field: 'createdOnUtc', align: 'left', sortable: true },
+//   { name: 'status', label: 'Status', field: 'status', align: 'center', sortable: true }
+// ]
+
 const columns = [
-  { name: 'productName', label: 'Product', field: 'productName', align: 'left', sortable: true },
+  { name: 'productName', label: 'Product', field: 'productName', align: 'left', sortable: true, style: 'max-width: 180px; white-space: normal' },
   { name: 'reviewerName', label: 'Reviewer', field: 'reviewerName', align: 'left', sortable: true },
   { name: 'rating', label: 'Rating', field: 'rating', align: 'left', sortable: true },
-  { name: 'body', label: 'Review', field: 'body', align: 'left' },
-  { name: 'createdOnUtc', label: 'Date', field: 'createdOnUtc', align: 'left', sortable: true },
+  { name: 'body', label: 'Review', field: 'body', align: 'left', style: 'max-width: 260px; white-space: normal' },
+  { name: 'createdOnUtc', label: 'Date', field: 'createdOnUtc', align: 'left', sortable: true, style: 'white-space: nowrap' },
   { name: 'status', label: 'Status', field: 'status', align: 'center', sortable: true }
 ]
 

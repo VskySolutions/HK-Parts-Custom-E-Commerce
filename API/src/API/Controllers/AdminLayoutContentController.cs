@@ -83,8 +83,8 @@ public class AdminLayoutCtasController : ApiControllerBase
 {
     [HttpGet]
     public async Task<ActionResult<PaginatedList<CmsCtaDto>>> List([FromQuery] int page = 1, [FromQuery] int pageSize = 20,
-        [FromQuery] string? search = null, [FromQuery] bool? isActive = null, [FromQuery] string? location = null, [FromQuery] Guid? pageId = null)
-        => Ok(await Mediator.Send(new ListCmsCtasQuery(page, pageSize, search, isActive, location, pageId)));
+        [FromQuery] string? search = null, [FromQuery] bool? isActive = null, [FromQuery] string? location = null, [FromQuery] Guid? pageId = null, [FromQuery] string? sortBy = null, [FromQuery] bool sortDescending = false)
+        => Ok(await Mediator.Send(new ListCmsCtasQuery(page, pageSize, search, isActive, location, pageId, sortBy, sortDescending)));
 
     [HttpGet("{id:guid}")]
     public async Task<ActionResult<CmsCtaDto>> Get(Guid id) => Ok(await Mediator.Send(new GetCmsCtaQuery(id)));

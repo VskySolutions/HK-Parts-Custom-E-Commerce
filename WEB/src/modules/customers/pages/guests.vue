@@ -66,6 +66,7 @@
       :clear-disabled="!hasFilters"
       @clear="clearFilters"
     >
+    <!-- <AppFieldLabel label="Status" /> -->
           <AppSelect
         v-model="filters.status"
         label="Status"
@@ -73,6 +74,7 @@
         :options="statusOptions"
         @update:model-value="reload"
       />
+      <!-- <AppFieldLabel label="Account Type" /> -->
       <AppSelect
         v-model="filters.account"
         label="Account type"
@@ -81,25 +83,33 @@
         :options="accountOptions"
         @update:model-value="reload"
       />
+      <div class="row q-col-gutter-sm">
+        <div class="col-12 col-sm-6">
+      <AppFieldLabel label="Last order from" />
           <q-input
             v-model="filters.lastOrderFrom"
-            label="Last order from"
+           
             type="date"
             dense
             outlined
             clearable
             @update:model-value="reload"
           />
+          </div>
+          <div class="col-12 col-sm-6">
+          <AppFieldLabel label="Last order to" />
           <q-input
             v-model="filters.lastOrderTo"
-            label="Last order to"
+            
             type="date"
             dense
             outlined
             clearable
             @update:model-value="reload"
           />
-      <q-input
+          </div>
+          </div>
+     <!----<q-input
         v-model="filters.lastOrderFrom"
         label="Last order from"
         type="date"
@@ -108,7 +118,7 @@
         clearable
         class="q-mt-md"
         @update:model-value="reload"
-      />
+      /
       <q-input
         v-model="filters.lastOrderTo"
         label="Last order to"
@@ -118,7 +128,7 @@
         clearable
         class="q-mt-md"
         @update:model-value="reload"
-      />
+       -->
 
         <q-separator />
         <!-- <div class="row items-center justify-between q-px-md q-py-sm">
