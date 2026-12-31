@@ -40,7 +40,7 @@
 
     <!-- Body -->
     <div class="sf-card__body">
-      <span v-if="brandName" class="sf-card__brand">{{ brandName }}asdfasdf</span>
+      <span v-if="brandName" class="sf-card__brand">{{ brandName }}</span>
       <router-link :to="detailTo" class="sf-card__title">{{ product.name }}</router-link>
       <StarRating v-if="rating != null" :value="rating" :count="reviewCount" />
 

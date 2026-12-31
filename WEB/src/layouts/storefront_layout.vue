@@ -79,7 +79,8 @@
       <div class="sf-header">
         <div class="sf-container row items-center justify-between no-wrap q-py-md" :class="$q.screen.width <= 600 ? 'justify-between' : ''">
           <router-link :to="{ name: 'shop-home' }" class="sf-header__logo" aria-label="Home">
-            <img v-if="branding.logoUrl" :src="$media(branding.logoUrl)" :alt="branding.brandName" class="sf-header__logo-img">
+            <!-- <img v-if="branding.logoUrl" :src="$media(branding.logoUrl)" :alt="branding.brandName" class="sf-header__logo-img"> -->
+             <img v-if="branding.logoUrl" :src="$media(branding.logoUrl)" :alt="branding.logoAlt || branding.brandName" :title="branding.logoTitle || branding.logoAlt || branding.brandName" class="sf-header__logo-img">
             <template v-else>
               <q-icon name="o_storefront" size="26px" />
               <span class="gt-xs">{{ branding.brandName }}</span>
@@ -286,7 +287,14 @@
           <!-- Brand + social -->
           <div class="col-12 col-sm-6 col-md-3">
             <div class="row items-center q-gutter-sm q-mb-md">
-              <img v-if="branding.logoUrl" :src="$media(branding.logoUrl)" :alt="branding.brandName" style="max-height: 34px">
+              <!-- <img v-if="branding.logoUrl" :src="$media(branding.logoUrl)" :alt="branding.brandName" style="max-height: 34px"> -->
+               <img
+  v-if="branding.logoUrl"
+  :src="$media(branding.logoUrl)"
+  :alt="branding.logoAlt || branding.brandName"
+  :title="branding.logoTitle || branding.logoAlt || branding.brandName"
+  class="sf-header__logo-img"
+>
               <template v-else>
                 <q-icon name="o_storefront" size="24px" color="primary" />
                 <span class="sf-heading text-h6 text-weight-bold">{{ branding.brandName }}</span>

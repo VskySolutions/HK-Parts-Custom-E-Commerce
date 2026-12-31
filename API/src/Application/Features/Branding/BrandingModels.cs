@@ -42,6 +42,11 @@ public class BrandingDto
     public string? LayoutOptionsJson { get; set; }
     public string? DefaultLanguage { get; set; }
 
+    public string? LogoAltText { get; set; }
+    public string? LogoTitle { get; set; }
+    public string? FaviconAltText { get; set; }
+    public string? FaviconTitle { get; set; }
+
     /// <summary>Tenant-wide IANA display timezone for UTC timestamps (whole-app default).</summary>
     public string DisplayTimeZone { get; set; } = "UTC";
 
@@ -76,5 +81,10 @@ public class BrandingDto
         LayoutOptionsJson = b.LayoutOptionsJson,
         DefaultLanguage = b.DefaultLanguage,
         DisplayTimeZone = string.IsNullOrWhiteSpace(b.DisplayTimeZone) ? "UTC" : b.DisplayTimeZone,
+
+        LogoAltText = b.LogoMedia?.AltText,
+        LogoTitle = b.LogoMedia?.Title,
+        FaviconAltText = b.FaviconMedia?.AltText,
+        FaviconTitle = b.FaviconMedia?.Title,
     };
 }

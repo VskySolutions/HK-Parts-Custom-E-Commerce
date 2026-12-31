@@ -123,7 +123,16 @@ export default function (/* ctx */) {
       port: 9000,
       // Plain HTTP in dev. NOTE: the Authorize.Net Accept.js and Square Web Payments SDKs refuse to run on an
       // http:// page, so card tokenization for those two gateways cannot be exercised locally while this is false.
-      https: false
+      https: false,
+
+      // Forward uploaded branding/media paths to the API origin during local dev
+      proxy: {
+        '/uploads': {
+          target: 'http://localhost:5144',
+          changeOrigin: true,
+          secure: false
+        }
+      }
     },
 
     // https://v2.quasar.dev/quasar-cli-vite/quasar-config-js#framework

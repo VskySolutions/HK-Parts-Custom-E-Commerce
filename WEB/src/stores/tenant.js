@@ -61,7 +61,39 @@ export const useTenantStore = defineStore('tenant', () => {
       setCssVar('accent', b.accentColor)
     }
     if (b.fontFamily) root.style.setProperty('--brand-font-family', b.fontFamily)
+
+    // Sync browser tab & touch icons on every branding load/update
+    syncFaviconLinks(b.faviconUrl)
   }
+
+  const DEFAULT_FAVICON = '/favicon.ico'
+
+function syncFaviconLinks (faviconUrl) {
+  if (typeof document === 'undefined') return
+
+  const raw = (faviconUrl || '').trim()
+  const target = raw || DEFAULT_FAVICON
+  const sep = target.includes('?') ? '&' : '?'
+  const href = `${target}${sep}v=${Date.now()}`
+
+  document
+    .querySelectorAll('link[rel="icon"], link[rel="shortcut icon"], link[rel="apple-touch-icon"]')
+    .forEach((el) => el.remove())
+
+  const iconLink = document.createElement('link')
+  iconLink.rel = 'icon'
+  const clean = target.split('?')[0].toLowerCase()
+  if (clean.endsWith('.svg')) iconLink.type = 'image/svg+xml'
+  else if (clean.endsWith('.png')) iconLink.type = 'image/png'
+  else if (clean.endsWith('.ico')) iconLink.type = 'image/x-icon'
+  iconLink.href = href
+  document.head.appendChild(iconLink)
+
+  const touchLink = document.createElement('link')
+  touchLink.rel = 'apple-touch-icon'
+  touchLink.href = raw ? href : DEFAULT_FAVICON
+  document.head.appendChild(touchLink)
+}
 
   // ---- Actions -------------------------------------------------------------
   async function loadBranding () {

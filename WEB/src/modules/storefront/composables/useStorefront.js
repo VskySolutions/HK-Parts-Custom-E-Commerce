@@ -18,6 +18,8 @@ const DEFAULTS = {
     // tagline: 'Quality products, delivered.',
   tagline: null,
   logoUrl: null,
+  logoAlt: null,
+  logoTitle: null,
   faviconUrl: null,
   supportPhone: null,
   supportEmail: null,
@@ -86,12 +88,18 @@ function normalizeSocial (raw) {
 function toModel (dto) {
   if (!dto) return { ...DEFAULTS }
   const layout = parseJson(dto.layoutOptionsJson, {})
+  const logoAlt = dto.logoAltText ?? dto.logoAlt ?? dto.logoMediaAltText ?? dto.logoMedia?.altText ?? null
+  const logoTitle = dto.logoTitle ?? dto.logoMediaTitle ?? dto.logoMedia?.title ?? null
   return {
     brandName: dto.brandName || DEFAULTS.brandName,
     // tagline: layout.tagline || layout.storefrontTagline || DEFAULTS.tagline,
     tagline: dto.tagline || null,
     // tagline: dto.tagline ?? dto.Tagline ?? null,
     logoUrl: dto.logoUrl || null,
+
+    logoAlt: logoAlt ? String(logoAlt).trim() : null,
+    logoTitle: logoTitle ? String(logoTitle).trim() : null,
+
     faviconUrl: dto.faviconUrl || null,
     supportPhone: dto.supportPhone || null,
     supportEmail: dto.supportEmail || null,
@@ -152,6 +160,8 @@ function applyTheme (model) {
   set('--sf-p', model.paragraphColor)
   set('--sf-span', model.spanColor)
   set('--sf-link', model.linkColor)
+
+  syncStoreFavicon(model.faviconUrl)
 }
 
 export function useStorefront () {
@@ -177,4 +187,35 @@ export function useStorefront () {
   }
 
   return { branding, loaded, loading, loadBranding, applyTheme }
+}
+
+const DEFAULT_STORE_FAVICON = '/favicon.ico' // Fallback default icon for storefront tabs
+
+// Replace icon links cleanly so Chromium updates/resets the tab icon reliably.
+function syncStoreFavicon (faviconUrl) {
+  if (typeof document === 'undefined') return
+
+  const raw = (faviconUrl || '').trim()
+  const target = raw || DEFAULT_STORE_FAVICON
+  const sep = target.includes('?') ? '&' : '?'
+  const href = `${target}${sep}v=${Date.now()}`
+
+  // Remove old icon links first to avoid stale browser tab caching
+  document
+    .querySelectorAll('link[rel="icon"], link[rel="shortcut icon"], link[rel="apple-touch-icon"]')
+    .forEach((el) => el.remove())
+
+  const iconLink = document.createElement('link')
+  iconLink.rel = 'icon'
+  const clean = target.split('?')[0].toLowerCase()
+  if (clean.endsWith('.svg')) iconLink.type = 'image/svg+xml'
+  else if (clean.endsWith('.png')) iconLink.type = 'image/png'
+  else if (clean.endsWith('.ico')) iconLink.type = 'image/x-icon'
+  iconLink.href = href
+  document.head.appendChild(iconLink)
+
+  const touchLink = document.createElement('link')
+  touchLink.rel = 'apple-touch-icon'
+  touchLink.href = raw ? href : DEFAULT_STORE_FAVICON
+  document.head.appendChild(touchLink)
 }
