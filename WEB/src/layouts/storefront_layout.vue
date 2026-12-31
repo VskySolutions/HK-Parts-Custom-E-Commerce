@@ -45,26 +45,26 @@
                   <q-list style="min-width: 180px">
                     <template v-if="isAdmin">
                       <q-item clickable v-close-popup :to="{ name: 'dashboard' }">
-                        <q-item-section avatar><q-icon name="o_admin_panel_settings" color="primary" /></q-item-section>
+                        <q-item-section class="avatar-custom-width-10" avatar><q-icon name="o_admin_panel_settings" color="primary" /></q-item-section>
                         <q-item-section class="text-primary text-weight-medium">Admin Portal</q-item-section>
                       </q-item>
                       <q-separator />
                     </template>
                     <q-item clickable v-close-popup :to="{ name: 'shop-account-profile' }">
-                      <q-item-section avatar><q-icon name="o_person" /></q-item-section>
+                      <q-item-section class="avatar-custom-width-10" avatar><q-icon name="o_person" /></q-item-section>
                       <q-item-section>My profile</q-item-section>
                     </q-item>
                     <q-item clickable v-close-popup :to="{ name: 'shop-account-addresses' }">
-                      <q-item-section avatar><q-icon name="o_location_on" /></q-item-section>
+                      <q-item-section class="avatar-custom-width-10" avatar><q-icon name="o_location_on" /></q-item-section>
                       <q-item-section>Addresses</q-item-section>
                     </q-item>
                     <q-item clickable v-close-popup :to="{ name: 'shop-account-orders' }">
-                      <q-item-section avatar><q-icon name="o_receipt_long" /></q-item-section>
+                      <q-item-section class="avatar-custom-width-10" avatar><q-icon name="o_receipt_long" /></q-item-section>
                       <q-item-section>Orders</q-item-section>
                     </q-item>
                     <q-separator />
                     <q-item clickable v-close-popup @click="onLogout">
-                      <q-item-section avatar><q-icon name="o_logout" /></q-item-section>
+                      <q-item-section class="avatar-custom-width-10" avatar><q-icon name="o_logout" /></q-item-section>
                       <q-item-section>Sign out</q-item-section>
                     </q-item>
                   </q-list>
@@ -141,7 +141,7 @@
                         dense
                         @click="selectSuggestion(name)"
                       >
-                        <q-item-section avatar><q-icon name="o_inventory_2" size="18px" color="grey-6" /></q-item-section>
+                        <q-item-section class="avatar-custom-width-10" avatar><q-icon name="o_inventory_2" size="18px" color="grey-6" /></q-item-section>
                         <q-item-section>{{ name }}</q-item-section>
                       </q-item>
                     </template>
@@ -155,7 +155,7 @@
                         dense
                         @click="selectSuggestion(name)"
                       >
-                        <q-item-section avatar><q-icon name="o_category" size="18px" color="grey-6" /></q-item-section>
+                        <q-item-section class="avatar-custom-width-10" avatar><q-icon name="o_category" size="18px" color="grey-6" /></q-item-section>
                         <q-item-section>{{ name }}</q-item-section>
                       </q-item>
                     </template>

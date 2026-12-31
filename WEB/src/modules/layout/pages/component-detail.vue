@@ -219,10 +219,10 @@ const catalogsPromise = Promise.all([componentApi.fieldCatalog(), componentApi.e
   .then(([fields, extras, list]) => {
     catalog.value = fields
     extraCatalog.value = extras
-    components.value = list
+    // components.value = list
+    components.value = list.items || []
     catalogReady.value = true
   })
-
 function catalogFields (stored = []) {
   return catalog.value.map((c) => {
     const s = stored.find((f) => f.key === c.key)

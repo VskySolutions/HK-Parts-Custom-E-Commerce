@@ -135,7 +135,8 @@
 
     <!-- Categories manager -->
     <AppDrawer v-model="categoriesOpen" :title="`${component?.name || ''} categories`" :saving="catSaving" :width="560" storage-key="layout-component-category" @save="saveCategory">
-      <q-input
+      <div style="max-width: 525px !important; min-width: 310px !important; width: 100%">
+              <q-input
         v-if="categories.length"
         v-model="categorySearch"
         dense outlined clearable debounce="150"
@@ -212,6 +213,7 @@
           <q-btn v-if="catForm.id" flat no-caps label="Cancel edit" @click="resetCategory" />
         </div>
       </template>
+      </div>
     </AppDrawer>
 
     <!-- Comments (toolbar button = every comment of the component; row icon = one entry) -->
