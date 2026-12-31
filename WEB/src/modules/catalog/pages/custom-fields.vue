@@ -43,11 +43,12 @@
         </q-td>
       </template>
       <template #body-cell-isActive="cell">
-        <q-td :props="cell" class="text-center">
+        <!-- <q-td :props="cell" class="text-center">
           <q-chip dense square :color="cell.row.isActive ? 'green-1' : 'grey-3'" :text-color="cell.row.isActive ? 'positive' : 'grey-8'">
             {{ cell.row.isActive ? 'Active' : 'Inactive' }}
           </q-chip>
-        </q-td>
+        </q-td> -->
+        <q-td :props="cell"><q-badge :color="cell.row.isActive ? 'positive' : 'grey'" :label="cell.row.isActive ? 'Active' : 'Inactive'" /></q-td>
       </template>
 
       <template #actions="{ row }">
@@ -103,9 +104,9 @@ const canWrite = computed(() => has('Catalog.Write'))
 const columns = [
   { name: 'name', label: 'Name', field: 'name', align: 'left', sortable: true },
   { name: 'code', label: 'Code', field: 'code', align: 'left', sortable: true },
-  { name: 'fieldType', label: 'Input type', field: (r) => (customFieldTypeOptions.find((o) => o.value === r.fieldType)?.label || r.fieldType), align: 'left' },
-  { name: 'isRequired', label: 'Required', field: 'isRequired', align: 'center' },
-  { name: 'isActive', label: 'Status', field: 'isActive', align: 'center' },
+  { name: 'fieldType', label: 'Input type', field: (r) => (customFieldTypeOptions.find((o) => o.value === r.fieldType)?.label || r.fieldType), align: 'left', sortable: true },
+  { name: 'isRequired', label: 'Required', field: 'isRequired', align: 'center', sortable: true },
+  { name: 'isActive', label: 'Status', field: 'isActive', align: 'center', sortable: true },
   { name: 'displayOrder', label: 'Display order', field: 'displayOrder', align: 'right', sortable: true }
 ]
 

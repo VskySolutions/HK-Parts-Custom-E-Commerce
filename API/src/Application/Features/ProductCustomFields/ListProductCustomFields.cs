@@ -17,7 +17,9 @@ public class ListProductCustomFieldsQueryHandler : IRequestHandler<ListProductCu
         ["name"] = "Name",
         ["code"] = "Code",
         ["displayOrder"] = "DisplayOrder",
-        ["isEnabled"] = "IsEnabled",
+        ["fieldType"] = "FieldType",
+        ["isRequired"] = "IsRequired",
+        ["isActive"] = "IsActive"
     };
 
     private readonly IApplicationDbContext _db;
